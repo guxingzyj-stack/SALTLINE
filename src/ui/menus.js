@@ -1,0 +1,652 @@
+var sL=`
+  <dl class="keys">
+    <div><dt>移动</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
+    <div><dt>视角</dt><dd>鼠标</dd></div>
+    <div><dt>切换视角</dt><dd><kbd>B</kbd> 第一人称 / 第三人称</dd></div>
+    <div><dt>左右换肩</dt><dd>第三人称时按 <kbd>Z</kbd>，可在「常用」调节跟随距离</dd></div>
+    <div><dt>开火</dt><dd>鼠标左键</dd></div>
+    <div><dt>瞄准</dt><dd>鼠标右键</dd></div>
+    <div><dt>装填</dt><dd><kbd>R</kbd></dd></div>
+    <div><dt>切换武器</dt><dd><kbd>Q</kbd>、滚轮或 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>0</kbd>（轻机枪）</dd></div>
+    <div><dt>投掷物</dt><dd>按 <kbd>5</kbd> 至 <kbd>9</kbd> 选择，<kbd>T</kbd> 轮换。按住 <kbd>G</kbd> 预览，松开投出，<kbd>X</kbd> 取消</dd></div>
+    <div><dt>补充</dt><dd>绿箱补满投掷物，切断中继或守完一波后每种补 1 个</dd></div>
+    <div><dt>拾取弹药</dt><dd>靠近金色弹药盒自动拾取。优先补当前枪，备弹全满时保留盒子</dd></div>
+    <div><dt>切断中继</dt><dd>长按 <kbd>E</kbd></dd></div>
+    <div><dt>跳跃</dt><dd><kbd>Space</kbd></dd></div>
+    <div><dt>冲刺</dt><dd><kbd>Shift</kbd></dd></div>
+    <div><dt>蹲伏</dt><dd><kbd>C</kbd> 或 <kbd>Ctrl</kbd></dd></div>
+    <div><dt>近战</dt><dd><kbd>F</kbd></dd></div>
+    <div><dt>暂停</dt><dd><kbd>Esc</kbd> 或 <kbd>P</kbd></dd></div>
+  </dl>`,oL=`
+  <dl class="keys">
+    <div><dt>移动 \xB7 视角</dt><dd>左摇杆 \xB7 右摇杆</dd></div>
+    <div><dt>左右换肩</dt><dd>第三人称时按 <kbd>View</kbd> / <kbd>Select</kbd>，视角可在「常用」切换</dd></div>
+    <div><dt>开火 \xB7 瞄准</dt><dd><kbd>RT</kbd> \xB7 <kbd>LT</kbd></dd></div>
+    <div><dt>装填</dt><dd><kbd>X</kbd></dd></div>
+    <div><dt>投掷物</dt><dd>方向键上下选择，按住 <kbd>RB</kbd> 预览，松开投出。预览时按上或下取消</dd></div>
+    <div><dt>补充</dt><dd>绿箱补满投掷物，切断中继或守完一波后每种补 1 个</dd></div>
+    <div><dt>拾取弹药</dt><dd>靠近金色弹药盒自动拾取。优先补当前枪，备弹全满时保留盒子</dd></div>
+    <div><dt>切断中继</dt><dd>在中继处长按 <kbd>X</kbd></dd></div>
+    <div><dt>切换武器</dt><dd><kbd>Y</kbd></dd></div>
+    <div><dt>跳跃</dt><dd><kbd>A</kbd></dd></div>
+    <div><dt>蹲伏</dt><dd><kbd>B</kbd> 或 <kbd>LB</kbd></dd></div>
+    <div><dt>冲刺</dt><dd>按下左摇杆</dd></div>
+    <div><dt>近战</dt><dd>按下右摇杆</dd></div>
+    <div><dt>暂停</dt><dd><kbd>Start</kbd></dd></div>
+  </dl>`,rL=`
+  <dl class="keys">
+    <div><dt>移动</dt><dd>左下拖动摇杆，默认跟随手指</dd></div>
+    <div><dt>疾跑</dt><dd>向上推到底，提示变金后松手锁定。再碰摇杆或点「停止疾跑」解除</dd></div>
+    <div><dt>转向</dt><dd>在右侧空白区滑动</dd></div>
+    <div><dt>镜头</dt><dd>点雷达旁的视角键切换人称。点「左肩」或「右肩」换肩</dd></div>
+    <div><dt>开火</dt><dd>按住任一开火键，上下左右滑动调整准星。滑出按键仍可转向，松手停止开火</dd></div>
+    <div><dt>开镜</dt><dd>默认点按切换，也能改为按住。两种方式都能拖动</dd></div>
+    <div><dt>换枪</dt><dd>点底部图标或弹量直接换枪。金色短线表示当前选择</dd></div>
+    <div><dt>动作</dt><dd>点按跳跃、蹲下或换弹。再点蹲下可起身</dd></div>
+    <div><dt>投掷物</dt><dd>点「选择」切换。轻点球图标投出，按住拖动查看落点，松手投出。滑到「取消」再松手可收回</dd></div>
+    <div><dt>补充</dt><dd>绿箱补满投掷物，切断中继或守完一波后每种补 1 个</dd></div>
+    <div><dt>拾取弹药</dt><dd>靠近金色弹药盒自动拾取。优先补当前枪，备弹全满时保留盒子</dd></div>
+    <div><dt>互动</dt><dd>靠近中继或补给箱后，长按亮起的互动键</dd></div>
+    <div><dt>布局</dt><dd>在「触屏」选双指、三指或自定义。开启左手模式后两侧对调</dd></div>
+  </dl>
+`;
+// The small-screen home shares the desktop actions and settings. A path
+// wordmark keeps the same proportions across Android and iOS system fonts.
+function slPhoneHome(){
+ const glyph={
+   squad:'M12 1 22 6.5V17L12 23 2 17V6.5Z M6 11l6-4 6 4 M6 15l6-4 6 4 M9.5 17l2.5-1.7 2.5 1.7',
+   ig:'M6 7l2-4h8l2 4 3 2v6l-3 2-3 4H9l-3-4-3-2V9Z M7 9h10l-1 4H8Z M10 17v-1m4 1v-1',
+   controls:'M8 6h8c2.8 0 4 2 4.6 5l1 5c.6 3.8-2.2 5-4.4 2.5L15 16H9l-2.2 2.5c-2.2 2.5-5 1.3-4.4-2.5l1-5C4 8 5.2 6 8 6Z M6 11h4M8 9v4 M15 12h.3M17 10h.3',
+   settings:'M3 7h4m4 0h10M3 17h10m4 0h4 M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+   crew:'M9 14v2l-5 2-1 3h18l-1-3-5-2v-2 M7 8l1-4 4-2 4 2 1 4v3l-3 3h-4l-3-3Z M7 8h10l-3 3h-4Z',
+   deploy:'M5 5l6 7-6 7m8-14 6 7-6 7',
+   map:'M2.5 5.5 9 3l6 2.5L21.5 3v15.5L15 21l-6-2.5L2.5 21Z M9 3v15.5M15 5.5V21',
+   mode:'M5 22V3m0 1c5-5 9 5 15 0v10c-6 5-10-5-15 0',
+   level:'M3 20h3v-6H3Zm7 0h3V9h-3Zm7 0h3V4h-3Z',
+   sky:'M6 16a4 4 0 1 1 0-8A6 6 0 0 1 17.7 9a3.5 3.5 0 1 1 .3 7H6Zm2 4h8',
+   arrow:'M9 5l7 7-7 7'
+ };
+ const icon=id=>`<svg class="sl-mark sl-${id}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyph[id]}"/></svg>`;
+ const nav=(id,label)=>`<button class="btn" data-act="${id}">${icon(id)}${label}</button>`;
+ const header=`<header class="sl-home-nav"><div>${icon('squad')}港务局破袭小队</div>
+   <nav aria-label="主页工具">${nav('ig','机甲展厅')}${nav('controls','操作')}${nav('settings','设置')}
+   <button id="sl-expand" type="button" hidden>全屏</button></nav></header>`;
+ const word=`<svg viewBox="0 0 323 60" fill="currentColor" aria-hidden="true">
+   <g transform="translate(6.5) skewX(-6)" fill-rule="evenodd">
+    <path d="M9 0H42V12H14V23H34L42 31V51L33 60H0V48H28V36H8L0 28V9Z"/>
+    <path d="M46 60 58 0H81L93 60H78L76 48H62L60 60ZM64 36H74L69 10Z"/>
+    <path d="M98 0H113V48H133V60H98ZM125 0H166V12H153V60H138V12H125Z"/>
+    <path d="M171 0H186V48H207V60H171ZM212 0H227V60H212Z"/>
+    <path d="M233 0H247L260 31V0H273V60H259L246 29V60H233Z"/>
+    <path d="M279 0H316V12H293V23H312V35H293V48H316V60H279Z"/>
+   </g>
+ </svg><span>盐线</span>`;
+ function brief(scenario,mode){
+   if(mode==='holdout')return '守住泊位，抵御不断来袭的机群。\n在波次间隙补给，挑战生存纪录。';
+   return scenario==='classic'?'切断港区的三条上行链路。\n击败码头首领机甲，登船撤离。':
+     '切断要塞的四条上行链路。\n击败铁卫指挥官，登船撤离。';
+ }
+ return {header,word,icon,brief};
+}
+function hT(n,e){let t=document.getElementById("ui"),i=iL(),s=document.createElement("div");
+if(n.params?.q&&fT.some(v=>v[0]===n.params.q))i.quality=n.params.q;
+const home=n.display?.phone?slPhoneHome():null;
+const symbol=id=>home?home.icon(id):'';
+s.className="menu",s.dataset.screen="none",s.innerHTML=`
+    <div class="m-veil"></div>
+    <div class="m-bars"><i></i><i></i></div>
+
+    <section class="m-screen m-title" data-s="title" aria-label="Saltline">
+      ${home?.header||''}
+      <div class="m-title-main">
+        ${home?'':`<div class="m-eyebrow"><span class="m-tag">IG</span><span>港务局破袭小队</span><span class="m-dim">盐线码头 \xB7 05:42</span></div>`}
+        <h1 class="m-word" aria-label="SALTLINE 盐线">${home?.word||'SALTLINE<span>盐线</span>'}</h1>
+        <p class="m-premise">港口的安防网络已经失控。切断它的三条上行链路，登上接应船。</p>
+        <div class="m-actions">
+          <button class="btn primary" data-act="deploy">出击${symbol('deploy')}</button>
+          ${home?'':'<button class="btn ig-enter" data-act="ig">机甲展厅</button>'}
+          <button class="btn ig-enter" data-act="bt-room">${symbol('crew')}角色与枪械</button>
+          ${home?'':`<button class="btn" data-act="settings">设置</button>
+          <button class="btn m-only-narrow" data-act="controls">操作</button>`}
+        </div>
+        <div class="m-pick">
+          ${home?'<div class="sl-home-heading">行动配置</div>':''}
+          <label id="l-ts">${symbol('map')}场景</label><div class="seg" role="group" aria-labelledby="l-ts">${scT.map(W=>`<button data-sc="${W[0]}" aria-pressed="false">${W[1]}</button>`).join("")}</div>
+          <label id="l-tm">${symbol('mode')}模式</label><div class="seg" role="group" aria-labelledby="l-tm">${uT.map(W=>`<button data-m="${W[0]}" aria-pressed="false">${W[1]}</button>`).join("")}</div>
+          <label id="l-td">${symbol('level')}难度</label><div class="seg" role="group" aria-labelledby="l-td">${ab.map(W=>`<button data-d="${W[0]}" aria-pressed="false">${W[1]}</button>`).join("")}</div>
+          ${home?`<button class="m-env-bar" data-act="settings-adv">${symbol('sky')}<b data-f="envsum"></b><span>调整环境${symbol('arrow')}</span></button>`:
+          '<div class="m-env-bar"><span>环境：<b data-f="envsum">黄昏 · 暴雨 · 标准</b></span><button class="m-env-btn" data-act="settings-adv">调整环境 ›</button></div>'}
+          <div class="m-pick-note" data-f="modenote"></div><div class="reef-note" data-f="reefnote"></div>
+        </div>
+        <p class="m-note"><span class="sl-key-hint">B 切换视角　·　Z 左右换肩</span><span class="sl-touch-hint">点雷达旁的按钮切换视角或换肩</span><span class="sl-pad-hint">View / Select 左右换肩</span>　·　设置中可调跟随距离</p>
+      </div>
+      <aside class="m-legend" aria-label="\u64cd\u4f5c\u4e00\u89c8">
+        <div><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</span><span><kbd>Mouse</kbd> 视角</span><span><kbd>LMB</kbd> 开火</span><span><kbd>RMB</kbd> 瞄准</span><span><kbd>R</kbd> 装填</span></div>
+        <div><span><kbd>Q</kbd> 换枪</span><span><kbd>E</kbd> 切断中继</span><span><kbd>Space</kbd> 跳跃</span><span><kbd>Shift</kbd> 冲刺</span><span><kbd>C</kbd> 蹲伏</span><span><kbd>Esc</kbd> 暂停</span></div>
+        <div class="lg-pad"><em>手柄</em><span>摇杆移动与视角</span><span><kbd>RT</kbd> 开火</span><span><kbd>LT</kbd> 瞄准</span><span><kbd>X</kbd> 装填 / 切断</span><span><kbd>Y</kbd> 副武器</span><span><kbd>A</kbd> 出击</span></div>
+        <div class="lg-touch"><em>触屏</em><span>左手移动 · 右手转向</span><span>点枪图标直接切换</span><span>设置里可切换双指或三指布局</span></div>
+      </aside>
+      <aside class="m-callout" aria-label="来自 Felix 的说明" hidden>
+        <button class="m-callout-tab" data-act="note" aria-expanded="false">来自 Felix 的说明</button>
+        <div class="m-callout-body">
+          <button class="m-callout-x" data-act="note" aria-label="关闭此说明">&times;</button>
+          <p>你好，我是 Felix。网上不少人都对这款游戏的一次成型版本印象深刻——Claude Fable 5.2 在没有任何人工反馈的情况下就把东西做得相当不错。不过我还是想修一修武器模型、音效和一些玩法细节，于是又多花了两个小时来改进。</p>
+          <p>如果你想看没有经过任何人工反馈的初版，请点这里：</p>
+          <button class="btn small" data-act="legacy" style="width:100%">加载内置初版（本地离线）</button>
+        </div>
+      </aside>
+    </section>
+
+    <section class="m-screen m-card" data-s="paused" aria-label="已暂停">
+      <div class="m-k">行动暂停</div>
+      <h2 class="m-h">已暂停</h2>
+      <p class="m-line" data-f="lookmode"></p>
+      <div class="m-actions col">
+        <button class="btn primary" data-act="resume">继续</button>
+        <button class="btn" data-act="settings">设置</button>
+        <button class="btn" data-act="controls">操作</button>
+        <button class="btn" data-act="restart">重新开始任务</button>
+        <button class="btn" data-act="totitle">切换场景 / 返回标题</button>
+      </div>
+    </section>
+
+    <section class="m-screen m-card m-dead" data-s="dead" aria-label="信号中断">
+      <div class="m-k">破袭手倒下</div>
+      <h2 class="m-h">信号中断</h2>
+      <dl class="m-stats"><div><dt>存活时间</dt><dd data-f="dead-time">00:00</dd></div><div data-only="mission"><dt>已切断中继</dt><dd data-f="dead-relays">0/3</dd></div><div data-only="holdout"><dt>已清波次</dt><dd data-f="dead-wave">0</dd></div><div data-only="holdout"><dt>已击毁机械</dt><dd data-f="dead-kills">0</dd></div><div data-only="holdout"><dt>得分</dt><dd data-f="dead-score">0</dd></div><div data-only="holdout"><dt>最佳</dt><dd data-f="dead-best">0</dd></div></dl>
+      <div class="m-actions col"><button class="btn primary" data-act="retry">重试</button><button class="btn" data-act="totitle">切换场景 / 返回标题</button></div>
+    </section>
+
+    <section class="m-screen m-card m-debrief" data-s="complete" aria-label="战后简报">
+      <div class="m-k">4 号泊位 \xB7 战后简报</div>
+      <h2 class="m-h">盐线断网</h2>
+      <div class="m-rating"><span>评级</span><b data-f="rating">干净</b></div>
+      <dl class="m-stats">
+        <div><dt>用时</dt><dd data-f="time">00:00</dd></div>
+        <div><dt>命中率</dt><dd data-f="acc">0%</dd></div>
+        <div><dt>已击毁机械</dt><dd data-f="kills">0</dd></div>
+        <div><dt>重试次数</dt><dd data-f="retries">0</dd></div>
+      </dl>
+      <div class="m-actions col"><button class="btn primary" data-act="redeploy">再次出击</button><button class="btn" data-act="totitle">切换场景 / 返回标题</button></div>
+    </section>
+
+    <div class="panel" role="dialog" aria-modal="true" aria-label="设置与操作" tabindex="-1" hidden>
+      <header class="panel-h">
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" data-tab="settings" aria-selected="true">常用</button>
+          <button class="tab" role="tab" data-tab="touch" aria-selected="false">触屏</button>
+          <button class="tab" role="tab" data-tab="advanced" aria-selected="false">进阶</button>
+          <button class="tab" role="tab" data-tab="controls" aria-selected="false">操作</button>
+        </div>
+        <button class="btn small" data-act="close-panel">关闭</button>
+      </header>
+      <div class="panel-b" data-pane="settings">
+        <div class="row"><label id="l-pre">快捷预设</label>
+          <div class="seg" role="group" aria-labelledby="l-pre">
+            <button data-preset="default" aria-pressed="false">推荐</button>
+            <button data-preset="perf" aria-pressed="false">流畅</button>
+            <button data-preset="hardcore" aria-pressed="false">硬核</button>
+          </div></div>
+        <div class="row"><label id="l-d">难度</label>
+          <div class="seg" role="group" aria-labelledby="l-d">${ab.map(W=>`<button data-d="${W[0]}" aria-pressed="false">${W[1]}</button>`).join("")}</div></div>
+        <div class="row sl-visual">
+          <div class="sl-qhead"><label id="l-q">画质</label><span data-f="qlive" aria-live="polite"></span><button class="sl-eye" type="button" data-act="qpreview" aria-pressed="false">实景预览</button></div>
+          <div class="seg" role="group" aria-labelledby="l-q">${fT.map(W=>`<button data-q="${W[0]}" aria-pressed="false">${W[1]}</button>`).join("")}</div></div>
+        <div class="row sl-framing">
+          <div class="sl-framing-line"><label id="l-perspective">视角</label>
+            <div class="seg" role="group" aria-labelledby="l-perspective">
+              <button data-camera="first">第一人称</button><button data-camera="left">左肩</button><button data-camera="right">右肩</button>
+            </div>
+          </div>
+          <div class="sl-framing-line"><label id="l-distance">跟随距离</label>
+            <div class="seg" role="group" aria-labelledby="l-distance">
+              <button data-follow="near">近景</button><button data-follow="standard">标准</button><button data-follow="far">远景</button>
+            </div>
+          </div>
+        </div>
+        <div class="row"><label for="s-vol">主音量</label><div class="slider"><input id="s-vol" type="range" min="0" max="100" step="1"><output data-o="vol"></output></div></div>
+        <div class="row"><label for="s-sens">视角灵敏度</label><div class="slider"><input id="s-sens" type="range" min="0.2" max="3" step="0.05"><output data-o="sens"></output></div></div>
+        <div class="row" data-row="fs"><label id="l-fs">显示</label><button class="btn small" data-act="fullscreen" aria-labelledby="l-fs fs-t"><span id="fs-t">进入全屏</span></button></div>
+        <p class="panel-note" data-f="qnote"></p>
+        <div class="p-foot"><span class="p-toast" data-f="ptast"></span><button class="btn small" data-act="reset-settings">恢复默认</button></div>
+      </div>
+      <div class="panel-b" data-pane="advanced" hidden>
+        <div class="p-grp">战场环境</div>
+        <div class="row"><label id="l-tod">时段</label>
+          <div class="seg" role="group" aria-labelledby="l-tod">${todT.map(W=>`<button data-tod="${W[0]}" aria-pressed="false">${W[1]}</button>`).join("")}</div></div>
+        <div class="row"><label id="l-wx">天气</label>
+          <div class="seg" role="group" aria-labelledby="l-wx">${wxT.map(W=>`<button data-wx="${W[0]}" aria-pressed="false">${W[1]}</button>`).join("")}</div></div>
+        <div class="row"><label id="l-dn">敌群密度</label>
+          <div class="seg" role="group" aria-labelledby="l-dn">${dnT.map(W=>`<button data-dn="${W[0]}" aria-pressed="false">${W[1]}</button>`).join("")}</div></div>
+        <div class="p-grp">瞄准与手感</div>
+        <div class="row"><label id="l-wf">武器手感</label>
+          <div class="seg" role="group" aria-labelledby="l-wf">${wfT.map(W=>`<button data-wf="${W[0]}" aria-pressed="false">${W[1]}</button>`).join("")}</div></div>
+        <div class="row"><label id="l-aa">辅助瞄准</label>
+          <div class="seg" role="group" aria-labelledby="l-aa">${aaT.map(W=>`<button data-aa="${W[0]}" aria-pressed="false">${W[1]}</button>`).join("")}</div></div>
+        <div class="row"><label id="l-as">开镜灵敏度</label>
+          <div class="seg" role="group" aria-labelledby="l-as">${asT.map(W=>`<button data-as="${W[0]}" aria-pressed="false">${W[1]}</button>`).join("")}</div></div>
+        <div class="row"><label id="l-v">武器位置</label>
+          <div class="seg" role="group" aria-labelledby="l-v">${cT.map(W=>`<button data-v="${W[0]}" aria-pressed="false">${W[1]}</button>`).join("")}</div></div>
+        <div class="row"><label for="s-fov">视野范围</label><div class="slider"><input id="s-fov" type="range" min="60" max="95" step="1"><output data-o="fov"></output></div></div>
+        <div class="row"><label id="l-inv">反转 Y 轴</label><button class="toggle" data-act="invert" aria-labelledby="l-inv" aria-pressed="false"><i></i><span>关</span></button></div>
+      </div>
+      <div class="panel-b sl-touch-options" data-pane="touch" hidden>
+        <div class="row"><label id="tp-grip">操作布局</label>
+         <div class="seg" role="group" aria-labelledby="tp-grip"><button data-grip="duo">双指</button><button data-grip="claw">三指</button><button data-grip="custom">自定义</button></div></div>
+        <p class="panel-note" data-f="gripnote"></p>
+        <div class="row"><label id="l-layout">按键位置</label><div class="seg" role="group" aria-labelledby="l-layout"><button data-act="layout-edit">拖动调整</button><button data-act="layout-reset">恢复默认</button></div></div>
+        <div class="row"><label id="tp-stick">移动摇杆</label><div class="seg" role="group" aria-labelledby="tp-stick"><button data-stick="float">跟随手指</button><button data-stick="fixed">固定位置</button></div></div>
+        <div class="row"><label id="tp-ads">开镜方式</label><div class="seg" role="group" aria-labelledby="tp-ads"><button data-scope="tap">点击切换</button><button data-scope="hold">按住开镜</button></div></div>
+        <div class="row"><label id="l-tsize">按键大小</label>
+          <div class="seg" role="group" aria-labelledby="l-tsize">${tsT.map(W=>`<button data-tsize="${W[0]}" aria-pressed="false">${W[1]}</button>`).join("")}</div></div>
+        <div class="row"><label id="l-lefty">左手模式</label><button class="toggle" data-act="lefty" aria-labelledby="l-lefty" aria-pressed="false"><i></i><span>关</span></button></div>
+        <div class="row"><label for="s-tsens">触屏灵敏度</label><div class="slider"><input id="s-tsens" type="range" min="0.4" max="2.5" step="0.05"><output data-o="tsens"></output></div></div>
+        <div class="row"><label for="s-gsens">陀螺仪灵敏度</label><div class="slider"><input id="s-gsens" type="range" min="0.3" max="3" step="0.05"><output data-o="gsens"></output></div></div>
+
+      </div>
+      <div class="panel-b" data-pane="controls" hidden>
+        ${n.display?.phone?'<h3>触屏</h3>'+rL:''}
+        <h3>键盘 \xB7 鼠标</h3>${sL}
+        <p class="panel-note">如果浏览器无法捕获鼠标，按住鼠标键拖拽即可转向（左键同时开火，右键同时瞄准）。方向键或 <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 也可转向，<kbd>Enter</kbd> 开火。</p>
+        ${n.display?.phone?'':'<h3>触屏</h3>'+rL}
+        <h3>手柄</h3>${oL}
+        <p class="panel-note">在菜单中，十字键或左摇杆移动选择，<kbd>A</kbd> 确认，<kbd>B</kbd> 返回。浏览器只有在点击或按键后才会播放声音，因此只用控制器开始游戏却没声音时，点一下鼠标即可。</p>
+      </div>
+    </div>
+
+    <div class="loc-card" aria-hidden="true"><i></i><b>盐线要塞 \xB7 7 号防波堤 \xB7 18:17</b><span>港务局破袭小队 \u2014 黄昏风暴突入，无支援</span></div>
+  `,t.appendChild(s);
+  let o=W=>s.querySelector(W),r=W=>[...s.querySelectorAll(W)],a=o(".panel"),l=o(".loc-card"),c=W=>s.querySelector(`[data-f="${W
+  }"]`),u=o("#s-sens"),f=o("#s-vol"),h=o("#s-fov"),p="none",d=null;
+  function m(W){
+    if((!W||W==="sens")&&(n.input.sensitivity=i.sens),(!W||W==="invertY")&&(n.input.invertY=i.invertY),(!W||W==="aimAssist")&&(n.input.aimAssist=i.aimAssist||"mid"),(!W||W==="adsSens")&&(n.input.adsScale=({
+      low:.42,mid:.62,high:.82,sync:1
+    })[i.adsSens]||.62,n.player&&n.player.tuning&&(n.player.tuning.adsLook=n.input.adsScale)),(!W||W==="weaponFeel")&&(n._weaponFeel=slWf[i.weaponFeel]||slWf.tactical),(!W||W==="touchSize")&&(document.documentElement.dataset.touchSize=i.touchSize||"md"),(!W||W==="lefty")&&window.__sl&&window.__sl.setLefty&&window.__sl.setLefty(!!i.lefty),(!W||W==="touchSens")&&window.__sl&&window.__sl.setTouchSens&&window.__sl.setTouchSens(i.touchSens||1),(!W||W==="gyroSens")&&window.__sl&&window.__sl.setGyroSens&&window.__sl.setGyroSens(i.gyroSens||1),(!W||W==="layout"||W==="touchSize"||W==="lefty")&&window.__sl?.setPad?.(i),(!W||W==="tod"||W==="weather")&&slApplyEnv(n,i),!W||W==="volume")try{
+      n.audio&&n.audio.setVolume&&n.audio.setVolume(i.volume)
+    }catch(J){
+      console.error(J)
+    }
+    if(!W||W==="view")try{
+      n.weapon&&n.weapon.setView&&n.weapon.setView(i.view)
+    }catch(J){
+      console.error(J)
+    }
+    if((!W||W==="fov")&&n.player&&n.player.setFov&&n.player.setFov(i.fov),W==="quality"||!W&&!n.params.shot&&i.quality!==(n.render?.stats?.().mode||i.quality)){
+      let J=i.quality==="auto"?UM():jr[i.quality];
+      if(J)try{
+        n.render&&n.render.setQuality?n.render.setQuality({
+          ...J
+        },i.quality):n.quality={
+          ...J
+        }
+      }catch(G){
+        console.error("[game] setQuality failed",G)
+      }
+    }
+  }
+  function syncCamera(){
+    const rig=n.hero12;
+    if(!rig)return;
+    const value=rig.enabled?rig.side:'first';
+    for(const btn of r('[data-camera]'))btn.setAttribute('aria-pressed',String(btn.dataset.camera===value));
+    for(const btn of r('[data-follow]')){
+      btn.setAttribute('aria-pressed',String(btn.dataset.follow===rig.distance));
+      btn.disabled=!rig.enabled;
+    }
+  }
+  function x(){
+    syncCamera();
+    let W=i.quality;
+    for(let G of r(".seg button[data-q]"))G.setAttribute("aria-pressed",String(G.dataset.q===W));
+    for(let G of r(".seg button[data-d]")){
+ G.setAttribute("aria-pressed",String(G.dataset.d===i.difficulty));
+ const d=lb[G.dataset.d];if(d){G.title=d.brief;G.setAttribute("aria-label",d.label+"，"+d.brief)}
+}
+    for(let G of r(".seg button[data-v]"))G.setAttribute("aria-pressed",String(+G.dataset.v===i.view));
+    for(let G of r(".seg button[data-aa]"))G.setAttribute("aria-pressed",String(G.dataset.aa===(i.aimAssist||"mid")));
+    for(let G of r(".seg button[data-as]"))G.setAttribute("aria-pressed",String(G.dataset.as===(i.adsSens||"mid")));
+    for(let G of r(".seg button[data-wf]"))G.setAttribute("aria-pressed",String(G.dataset.wf===(i.weaponFeel||"tactical")));
+for(let btn of r(".seg button[data-grip]"))btn.setAttribute("aria-pressed",String(btn.dataset.grip===(i.manual?"custom":i.grip)));
+for(let btn of r(".seg button[data-stick]"))btn.setAttribute("aria-pressed",String(btn.dataset.stick===i.stickMode));
+for(let btn of r(".seg button[data-scope]"))btn.setAttribute("aria-pressed",String(btn.dataset.scope===i.adsMode));
+let gripNote=c("gripnote");
+if(gripNote)gripNote.textContent=i.manual?"正在使用已保存的位置。切换预设后仍可点「自定义」找回。":i.grip==="claw"?(i.lefty?"右":"左")+"手食指按住上方开火键也能滑动转向，拇指可同时走位。":(i.lefty?"右手移动，左手滑动转向。":"左手移动，右手滑动转向。")+"按住任一开火键滑动，边开火边调整准星。";
+for(let G of r(".seg button[data-tsize]"))G.setAttribute("aria-pressed",String(G.dataset.tsize===(i.touchSize||"md")));
+    let slLy=o("[data-act=lefty]");
+    slLy&&(slLy.setAttribute("aria-pressed",String(!!i.lefty)),slLy.querySelector("span").textContent=i.lefty?"开":"关");
+    let slTs=o("#s-tsens"),slGs=o("#s-gsens");
+    slTs&&(slTs.value=i.touchSens||1,o("[data-o=tsens]").textContent=(i.touchSens||1).toFixed(2)+"×");
+    slGs&&(slGs.value=i.gyroSens||1,o("[data-o=gsens]").textContent=(i.gyroSens||1).toFixed(2)+"×");
+    for(let G of r(".seg button[data-sc]"))G.setAttribute("aria-pressed",String(G.dataset.sc===(i.scenario||"expanded")));
+    for(let G of r(".seg button[data-m]"))G.setAttribute("aria-pressed",String(G.dataset.m===i.mode));
+    for(let G of r(".seg button[data-tod]"))G.setAttribute("aria-pressed",String(G.dataset.tod===(i.tod||"dusk")));
+    for(let G of r(".seg button[data-wx]"))G.setAttribute("aria-pressed",String(G.dataset.wx===(i.weather||"storm")));
+    for(let G of r(".seg button[data-dn]"))G.setAttribute("aria-pressed",String(G.dataset.dn===(i.density||"normal")));
+    s.dataset.mode=i.mode;
+    let _sc=i.scenario==="classic"?"classic":"expanded",_pr=s.querySelector(".m-premise"),_lb=l.querySelector("b"),_ls=l.querySelector("span");
+    let _tp=slTod[i.tod]||slTod.dusk,_wp=slWx[i.weather]||slWx.storm,_dp=slDn[i.density]||slDn.normal,_dim=s.querySelector(".m-dim");
+    _dim&&(_dim.textContent=`盐线码头 · ${_tp.clock
+    } · ${_wp.label
+    }`);
+    let _es=c("envsum");
+    _es&&(_es.textContent=`${_tp.label
+    } · ${_wp.label
+    } · ${_dp.label
+    }敌群`);
+    let _pre=i.quality==="low"&&i.weather==="clear"?"perf":i.difficulty==="brutal"&&i.weaponFeel==="raw"&&i.aimAssist==="off"?"hardcore":i.quality===tL.quality&&i.difficulty===tL.difficulty&&i.tod===tL.tod&&i.weather===tL.weather&&i.density===tL.density&&i.weaponFeel===tL.weaponFeel?"default":"";
+    for(let G of r(".seg button[data-preset]"))G.setAttribute("aria-pressed",String(G.dataset.preset===_pre));
+    _pr&&(_pr.textContent=home?home.brief(_sc,i.mode):i.mode==="holdout"?"守住泊位，抵御一波波来袭的机群。利用波次间隙补给，争取更高的生存纪录。":scPremise[_sc]||""),_lb&&(_lb.textContent=(_sc==="classic"?"4 号泊位 · 经典泊位":"盐线要塞 · 7 号防波堤")+` · ${_tp.clock
+    } · ${_wp.label
+    }`),_ls&&(_ls.textContent=(i.mode==="holdout"?"固守泊位，抵御机械编队":scLoc[_sc][1])+`（敌群：${_dp.label
+    }）`),c("modenote").textContent=(_sc==="classic"?nLC:nL)[i.mode]||"",c("reefnote").textContent=lb[i.difficulty].brief+"  ·  "+lb[i.difficulty].player.regenDelay+" 秒后回血",u.value=i.sens,f.value=Math.round(i.volume*100),h.value=i.fov,o('[data-o="sens"]').textContent=i.sens.toFixed(2)+"\xD7",o('[data-o="vol"]').textContent=Math.round(i.volume*100)+"%",o('[data-o="fov"]').textContent=Math.round(i.fov)+"\xB0";
+    let J=o('[data-act="invert"]');
+    J.setAttribute("aria-pressed",String(i.invertY)),J.querySelector("span").textContent=i.invertY?"开":"关",slStatus()
+  }
+function slStatus(){
+ let v=n.render?.stats?.()||{},tier=n.quality?.name||"medium",name=({low:"流畅",medium:"均衡",high:"高清",ultra:"极高",test:"测试"})[tier]||"默认";
+ let res=v.res||[],auto=i.quality==="auto",live=c("qlive");
+ if(live)live.textContent=(auto?"自动 · ":"")+name+(res[0]?"  "+res[0]+"×"+res[1]:"");
+ const note={low:"简化倒影和雨雾，优先保证流畅度。",medium:"开启水面倒影与接触阴影。",high:"加强地面反射、云层和物体边缘细节。",ultra:"精细阴影与高分辨率倒影，耗电较高。"}[tier]||"";
+ let q=c("qnote");
+ if(q)q.textContent=(auto?(v.adaptive?"画质随帧率调整。":"自动选择画质。"):"手动画质已锁定。")+(v.advanced===false?"当前为基础渲染。":note)+" "+lb[i.difficulty].label+"档"+lb[i.difficulty].brief+"。切换难度保留敌人当前生命比例。新的增援按新难度出现。";
+}
+function slPreview(show){
+ s.classList.toggle("sl-qpeek",show);
+ const btn=o('[data-act="qpreview"]');
+ if(btn){btn.setAttribute("aria-pressed",String(show));btn.textContent=show?"返回设置":"实景预览"}
+ slStatus()
+}
+n.events.on("quality:size",()=>{if(!a.hidden)slStatus()});
+n.events.on("quality:surface",({pending})=>{s.classList.toggle("sl-loading",pending>0)});
+u.addEventListener("input",()=>{
+    i.sens=+u.value,m("sens"),x(),cc(i)
+  }),f.addEventListener("input",()=>{
+    i.volume=+f.value/100,m("volume"),x(),cc(i)
+  }),h.addEventListener("input",()=>{
+    i.fov=+h.value,m("fov"),x(),cc(i)
+  });
+  let slTs2=o("#s-tsens"),slGs2=o("#s-gsens");
+  slTs2&&slTs2.addEventListener("input",()=>{
+    i.touchSens=+slTs2.value,m("touchSens"),x(),cc(i)
+  });
+  slGs2&&slGs2.addEventListener("input",()=>{
+    i.gyroSens=+slGs2.value,m("gyroSens"),x(),cc(i)
+  });
+  let slTries=0,slWait=setInterval(function(){
+    slTries++;
+    if(window.__sl&&window.__sl.setLefty){
+      clearInterval(slWait);
+      try{
+        window.__sl.onLayoutSave=function(L){
+          i.layout=slSanLayout(L);
+          i.customGrip=i.grip;
+          i.customLefty=!!i.lefty;
+          i.manual=!!i.layout;
+          cc(i);
+          x()
+        };
+        window.__sl.onEditDone=function(){
+          try{
+            S()
+          }catch(err){}
+        };
+        window.__sl.setLefty(!!i.lefty);
+        window.__sl.setTouchSens(i.touchSens||1);
+        window.__sl.setGyroSens(i.gyroSens||1);
+        window.__sl.setPad(i)
+      }catch(err){}
+    }else if(slTries>200)clearInterval(slWait)
+  },120);
+  let v=o('[data-row="fs"]'),y=o("#fs-t"),b=()=>document.fullscreenElement||document.webkitFullscreenElement||null,g=document.getElementById("app")||document.documentElement;
+  g&&(g.requestFullscreen||g.webkitRequestFullscreen)&&document.fullscreenEnabled!==!1&&document.webkitFullscreenEnabled!==!1||(v.hidden=!0);
+  function M(){
+    y.textContent="此处无法进入全屏"
+  }
+  function _(){
+    try{
+      if(b()){
+        (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+        return
+      }
+      if(n.display?.phone)return n.display.enter();
+      let W=(g.requestFullscreen||g.webkitRequestFullscreen).call(g);
+      W&&W.catch&&W.catch(M)
+    }catch{
+      M()
+    }
+  }
+  let T=()=>{
+    y.textContent=b()?"退出全屏":"进入全屏"
+  };
+  document.addEventListener("fullscreenchange",T),document.addEventListener("webkitfullscreenchange",T);
+  T();n.display?.sync();
+  function w(W){
+    syncCamera();
+    d=document.activeElement,a.hidden=!1,slPreview(false),s.classList.add("panel-open"),R(W||"settings");
+    try{
+      a.focus({
+        preventScroll:!0
+      })
+    }catch{}
+  }
+  function S(){
+    return a.hidden?!1:(slPreview(false),a.hidden=!0,s.classList.remove("panel-open"),d&&d.focus&&s.contains(d)?d.focus():z(),!0)
+  }
+  function R(W){
+    for(let J of r(".tab"))J.setAttribute("aria-selected",String(J.dataset.tab===W));
+    for(let J of r(".panel-b"))J.hidden=J.dataset.pane!==W
+  }
+  function z(){
+    let W=s.querySelector(`.m-screen[data-s="${p
+    }"] .btn.primary`);
+    if(W)try{
+      W.focus({
+        preventScroll:!0
+      })
+    }catch{}
+  }
+  let I=s.querySelector(".m-callout"),L=I.querySelector(".m-callout-tab"),U="saltline.note";
+  function k(W,J){
+    if(I.classList.toggle("open",W),L.setAttribute("aria-expanded",String(W)),J)try{
+      localStorage.setItem(U,W?"1":"0")
+    }catch{}
+  }{
+    let W=null;
+    try{
+      W=localStorage.getItem(U)
+    }catch{}
+    k(W?W==="1":typeof matchMedia=="function"&&matchMedia("(min-width: 1100px) and (min-height: 600px)").matches,!1),I.hidden=!rT()
+  }
+  s.addEventListener("click",W=>{
+    let J=W.target.closest("button");
+    if(!J||!s.contains(J))return;
+    if(J.dataset.act==="bt-room"){
+      openBlackTide(n,J);
+      return
+    }
+    if(J.dataset.act==="ig"){
+      n.studio?.open();
+      return
+    }
+    if(J.dataset.act==="qpreview"){
+      slPreview(!s.classList.contains("sl-qpeek"));
+      return
+    }
+    if(n.events.emit("ui:click",{}),J.dataset.q){
+      i.quality=J.dataset.q,m("quality"),x(),cc(i);
+      return
+    }
+    if(J.dataset.v){
+      i.view=+J.dataset.v,m("view"),x(),cc(i);
+      return
+    }
+    if(J.dataset.camera||J.dataset.follow){
+      if(J.dataset.camera)n.hero12?.select(J.dataset.camera);
+      else n.hero12?.setDistance(J.dataset.follow);
+      syncCamera();
+      return
+    }
+    if(J.dataset.aa){
+      i.aimAssist=J.dataset.aa,m("aimAssist"),x(),cc(i);
+      return
+    }
+    if(J.dataset.as){
+      i.adsSens=J.dataset.as,m("adsSens"),x(),cc(i);
+      return
+    }
+    if(J.dataset.wf){
+      i.weaponFeel=J.dataset.wf,m("weaponFeel"),x(),cc(i);
+      return
+    }
+if(J.dataset.grip){
+ let custom=J.dataset.grip==="custom";
+ if(custom&&!i.layout){window.__sl?.setEdit(true);return}
+ i.manual=custom;i.grip=custom?i.customGrip:J.dataset.grip;m("layout");x();cc(i);return
+}
+if(J.dataset.stick||J.dataset.scope){
+ if(J.dataset.stick)i.stickMode=J.dataset.stick;else i.adsMode=J.dataset.scope;
+ m("layout");x();cc(i);return
+}
+if(J.dataset.tsize){
+      i.touchSize=J.dataset.tsize,m("touchSize"),x(),cc(i);
+      return
+    }
+    if(J.dataset.sc){
+      i.scenario=J.dataset.sc,e.scenario&&e.scenario(i.scenario),x(),cc(i);
+      return
+    }
+    if(J.dataset.m){
+      i.mode=J.dataset.m,x(),cc(i);
+      return
+    }
+    if(J.dataset.d){
+      i.difficulty=J.dataset.d,e.difficulty&&e.difficulty(i.difficulty),x(),cc(i);
+      return
+    }
+    if(J.dataset.tod){
+      i.tod=J.dataset.tod,m("tod"),x(),cc(i);
+      return
+    }
+    if(J.dataset.wx){
+      i.weather=J.dataset.wx,m("weather"),x(),cc(i);
+      return
+    }
+    if(J.dataset.dn){
+      i.density=J.dataset.dn,e.difficulty&&e.difficulty(i.difficulty),x(),cc(i);
+      return
+    }
+    if(J.dataset.preset){
+      let pr=J.dataset.preset,tm=c("ptast");
+      if(pr==="default"){
+        Object.assign(i,{
+          ...tL,mode:i.mode,scenario:i.scenario
+        });
+        tm&&(tm.textContent="已应用：推荐配置")
+      }else if(pr==="perf"){
+        Object.assign(i,{
+          quality:"low",weather:"clear",tod:"noon"
+        });
+        tm&&(tm.textContent="已应用：流畅性能（低画质·晴天）")
+      }else if(pr==="hardcore"){
+        Object.assign(i,{
+          difficulty:"brutal",weaponFeel:"raw",aimAssist:"off",density:"high"
+        });
+        tm&&(tm.textContent="已应用：硬核拟真（残酷·无辅助·密集）")
+      }
+      m(),e.difficulty&&e.difficulty(i.difficulty),x(),cc(i);
+      return
+    }
+    if(J.dataset.tab){
+      R(J.dataset.tab);
+      return
+    }
+    let G=J.dataset.act;
+    if(G==="reset-settings"&&n.hero12){
+      n.hero12.select('right');
+      n.hero12.setDistance('standard');
+    }
+    G==="settings"?w("settings"):G==="settings-adv"?w("advanced"):G==="reset-settings"?(Object.assign(i,{
+      ...tL,mode:i.mode,scenario:i.scenario
+    }),m(),e.difficulty&&e.difficulty(i.difficulty),x(),cc(i),(c("ptast")&&(c("ptast").textContent="已恢复默认设置"))):G==="controls"?w("controls"):G==="close-panel"?S():G==="invert"?(i.invertY=!i.invertY,m("invertY"),x(),cc(i)):G==="lefty"?(i.lefty=!i.lefty,m("lefty"),x(),cc(i)):G==="layout-edit"?(window.__sl&&window.__sl.setEdit&&window.__sl.setEdit(!0)):G==="layout-reset"?(i.layout=null,i.manual=false,i.grip="duo",m("layout"),x(),cc(i),c("ptast")&&(c("ptast").textContent="已恢复默认按键布局")):G==="fullscreen"?_():G==="note"?(k(!I.classList.contains("open"),!0),(I.classList.contains("open")?I.querySelector(".m-callout-x"):L).focus()):G==="legacy"?(J.disabled=!0,J.textContent="正在加载内置初版…",requestAnimationFrame(()=>setTimeout(()=>aT(n),30))):G&&e[G]&&e[G](W)
+  });
+  s.addEventListener("mouseover",W=>{
+    let J=W.target.closest("button");
+    J&&W.relatedTarget&&!J.contains(W.relatedTarget)&&n.events.emit("ui:hover",{})
+  }),s.addEventListener("keydown",W=>{
+    if(W.code==="Escape"&&!a.hidden&&(s.classList.contains("sl-qpeek")?slPreview(false):S(),W.stopPropagation(),W.preventDefault()),W.code==="Tab"&&!a.hidden){
+      let J=[...a.querySelectorAll("button, input")].filter(oe=>oe.offsetParent!==null);
+      if(!J.length)return;
+      let G=J[0],te=J[J.length-1];
+      W.shiftKey&&document.activeElement===G?(te.focus(),W.preventDefault()):!W.shiftKey&&document.activeElement===te&&(G.focus(),W.preventDefault())
+    }
+  });
+  let C=()=>{
+    let W=a.hidden?s.querySelector(`.m-screen[data-s="${p
+    }"]`):a;
+    return W?[...W.querySelectorAll("button, input")].filter(J=>!J.disabled&&J.offsetParent!==null):[]
+  };
+  function A(W){
+    let J=C();
+    if(!J.length)return;
+    s.classList.add("pad-nav");
+    let G=J.indexOf(document.activeElement);
+    G=G<0?W>0?0:J.length-1:(G+W+J.length)%J.length;
+    try{
+      J[G].focus({
+        preventScroll:!1
+      }),J[G].scrollIntoView&&J[G].scrollIntoView({
+        block:"nearest"
+      })
+    }catch{}
+    n.events.emit("ui:hover",{})
+  }
+  function F(W){
+    let J=document.activeElement;
+    if(J&&J.tagName==="INPUT"&&J.type==="range"&&s.contains(J)){
+      let G=(+J.step||1)*(J.id==="s-vol"?5:J.id==="s-sens"?2:1);
+      J.value=String(Math.min(+J.max,Math.max(+J.min,+J.value+W*G))),J.dispatchEvent(new Event("input",{
+        bubbles:!0
+      }))
+    }else A(W)
+  }
+  function H(){
+    if(!a.hidden)return;
+    let W=s.querySelector(`.m-screen[data-s="${p
+    }"] .btn.primary`);
+    W&&W.click()
+  }
+  function N(){
+    let W=document.activeElement;
+    if(W?.tagName==="BUTTON"&&C().includes(W))W.click();
+    else if(a.hidden)H()
+  }
+  s.addEventListener("mousemove",()=>{
+    s.classList.toggle("pad-nav",!1)
+  },{
+    passive:!0
+  });
+  let Z=W=>(W=Math.max(0,Math.floor(W)),String(Math.floor(W/60)).padStart(2,"0")+":"+String(W%60).padStart(2,"0")),Q={
+    root:s,settings:i,fmtTime:Z,get screen(){
+      return p
+    },get panelOpen(){
+      return!a.hidden
+    },closePanel:S,nav:A,adjust:F,accept:N,primary:H,show(W){
+      W!==p&&(p=W,s.dataset.screen=W,S(),s.classList.toggle("open",W!=="none"),W!=="none"?(x(),setTimeout(z,30)):document.activeElement&&s.contains(document.activeElement)&&document.activeElement.blur())
+    },locationCard(W){
+      l.classList.toggle("on",!!W)
+    },setLookMode(W){
+      c("lookmode").textContent=W||""
+    },setDead({
+      time:W,relays:J,total:G,holdout:te
+    }){
+      c("dead-time").textContent=Z(W),c("dead-relays").textContent=`${J
+      }/${G
+      }`,te&&(c("dead-wave").textContent=String(te.waves),c("dead-kills").textContent=String(te.kills),c("dead-score").textContent=te.score.toLocaleString("en-US"),c("dead-best").textContent=te.best.toLocaleString("en-US")+(te.record?"  新纪录":""))
+    },setDebrief({
+      time:W,accuracy:J,kills:G,retries:te,rating:oe
+    }){
+      c("time").textContent=Z(W),c("acc").textContent=J==null?"\u2014":Math.round(J*100)+"%",c("kills").textContent=String(G),c("retries").textContent=String(te),c("rating").textContent=oe
+    },applySettings:m
+  };
+  return x(),Q
+}

@@ -1,0 +1,104 @@
+{
+  "fx1": [
+    "falcon-fx1-back",
+    "falcon-fx1-front",
+    "lower-fx1"
+  ],
+  "fx2": [
+    "falcon-fx1-back",
+    "falcon-fx2-front",
+    "lower-fx2"
+  ],
+  "fx3": [
+    "falcon-fx1-back",
+    "falcon-fx3-front",
+    "lower-fx3"
+  ],
+  "fx4": [
+    "falcon-fx1-back",
+    "falcon-fx4-front",
+    "lower-fx4"
+  ],
+  "fx5": [
+    "falcon-fx1-back",
+    "falcon-fx5-front",
+    "lower-fx5"
+  ],
+  "fx6": [
+    "falcon-fx6-back",
+    "falcon-fx6-front",
+    "lower-fx6"
+  ],
+  "g1": [
+    "nova-g1-back",
+    "nova-g1-front",
+    "lower-g1"
+  ],
+  "g2": [
+    "nova-g1-back",
+    "nova-g2-front",
+    "lower-g2"
+  ],
+  "g3": [
+    "nova-g1-back",
+    "nova-g3-front",
+    "lower-g2"
+  ],
+  "g4": [
+    "nova-g1-back",
+    "nova-g4-front",
+    "lower-g4"
+  ],
+  "g5": [
+    "nova-g1-back",
+    "nova-g5-front",
+    "lower-g2"
+  ],
+  "g6": [
+    "nova-g6-front"
+  ],
+  "n1": [
+    "nova-n1-back",
+    "nova-n1-front",
+    "lower-n1"
+  ],
+  "n2": [
+    "nova-n1-back",
+    "nova-n2-front",
+    "lower-n2"
+  ],
+  "n3": [
+    "dawn-back",
+    "dawn-center",
+    "dawn-front",
+    "dawn-lower"
+  ],
+  "n4": [
+    "nova-n1-back",
+    "nova-n4-front",
+    "lower-n4"
+  ],
+  "n5": [
+    "nova-n1-back",
+    "nova-n5-front",
+    "lower-n2"
+  ],
+  "n6": [
+    "nova-n6-front"
+  ],
+  "bt9": [
+    "bt-bt9"
+  ],
+  "bt4": [
+    "bt-bt4"
+  ],
+  "bt12": [
+    "bt-bt12"
+  ],
+  "bt40": [
+    "bt-bt40"
+  ],
+  "bt86": [
+    "bt-bt86"
+  ]
+}

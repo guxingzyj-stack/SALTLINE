@@ -1,0 +1,18 @@
+
+/* Keep RC5's transparent upper touch zone and its 27-unit painted strip. */
+:root .touch.sl-pad .t-belt button[data-code]:not([data-code=""]):not([hidden]){
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.34fr);grid-template-rows:calc(11 * var(--tp-u)) calc(16 * var(--tp-u));
+ align-content:end;align-items:center;column-gap:var(--tp-u);row-gap:0;
+}
+:root .touch.sl-pad .t-belt button[data-code]:not([data-code=""]) span{
+ display:block;grid-column:2;grid-row:1;min-width:0;overflow:hidden;max-width:100%;align-self:end;
+ color:#d0dfeb;font:600 calc(9 * var(--tp-u))/1 var(--f-mono);letter-spacing:-.035em;
+}
+:root .touch.sl-pad .t-belt button[data-code]:not([data-code=""]).on span{color:#ffdca0}
+:root .touch.sl-pad .t-belt button[data-code]:not([data-code=""]) img{
+ grid-column:1;grid-row:1 / 3;top:auto;width:100%;height:calc(18 * var(--tp-u))
+}
+:root .touch.sl-pad .t-belt button[data-code]:not([data-code=""]) .t-count{
+ grid-column:2;grid-row:2;top:auto;font-size:calc(11.4 * var(--tp-u))
+}
+:root .touch.sl-pad .t-belt button[data-code]:not([data-code=""]).rc6-wide .t-count{font-size:calc(9.4 * var(--tp-u))}

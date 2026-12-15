@@ -1,0 +1,28 @@
+
+/* Pickup receipts have a separate channel from objectives and never take input. */
+.hud .h-salvage{
+ position:absolute;z-index:21;pointer-events:none;white-space:nowrap;opacity:0;
+ top:calc(50% + clamp(34px,7vh,60px));left:50%;transform:translate(-50%,-50%);
+ padding:5px 11px 5px 9px;color:#fff4d9;letter-spacing:.035em;
+ background:linear-gradient(100deg,rgba(15,24,31,.95),rgba(15,24,31,.79));
+ border-left:3px solid #ffc65a;border-radius:2px;
+ font:650 clamp(12px,1.5vh,16px)/1.35 var(--f-label);font-variant-numeric:tabular-nums;
+ text-shadow:0 1px 2px #000;transition:opacity .16s ease;
+}
+.hud .h-salvage.visible{opacity:1}
+.hud .h-salvage:before{
+ content:"";display:inline-block;height:.78em;width:.21em;background:#ffca65;
+ box-shadow:.33em 0 #ffca65,.66em 0 #ffca65;transform:skew(-12deg);
+ margin:0 1.25em 0 .13em;vertical-align:-.015em
+}
+.hud .h-salvage.gain{color:#ffda89}
+.hud .h-salvage.full{color:#e9eef1;border-color:#adbac1}
+.hud:has(.h-prompt.on) .h-salvage{top:calc(50% - clamp(36px,8vh,60px))}
+:root.is-touch .hud .h-salvage{
+ left:var(--tp-mid,50%);font-size:clamp(10px,calc(12 * var(--tp-u)),16px);
+ padding:3px 7px;letter-spacing:0;top:calc(50% + clamp(26px,8.1vh,60px))
+}
+:root.is-touch .hud:is(:has(.h-msg.on),:has(.h-prompt.on)) .h-salvage{top:calc(50% - clamp(24px,7.5vh,60px))}
+@media (max-height:490px){
+ :root:not(.is-touch) .hud .h-salvage{font-size:11px;top:calc(50% + 26px);padding:3px 7px}
+}

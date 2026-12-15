@@ -1,0 +1,28 @@
+
+/* Each entire tile is one direct target, including the image and counters. */
+:root .touch.sl-pad .t-belt{gap:clamp(2px,calc(4 * var(--tp-u)),6px);pointer-events:none}
+:root .touch.sl-pad .t-belt button{
+ display:grid;grid-template-rows:27% 44% 29%;grid-template-columns:100%;align-items:center;justify-items:center;
+ min-width:0;min-height:0;overflow:hidden;padding:0 2px;box-shadow:0 1px 5px #0005;
+ border:1px solid #d5e0e564;border-radius:4px;
+ background:linear-gradient(180deg,#121f2ad6,#0b161fbe);color:#e4edf0;touch-action:none;
+ outline-offset:1px;transition:border-color 75ms,background-color 75ms;
+}
+:root .touch.sl-pad .t-belt button[hidden]{display:none}
+.sl-pad .t-belt button *{pointer-events:none;user-select:none;-webkit-user-drag:none}
+.sl-pad .t-belt button img{width:93%;height:100%;max-height:100%;min-height:0;min-width:0;object-fit:contain;opacity:.93}
+.sl-pad .t-belt button span{font:650 clamp(9px,calc(11 * var(--tp-u)),16px)/1 var(--f-label);letter-spacing:.04em}
+.sl-pad .t-belt button .t-count{font:700 clamp(11px,calc(14 * var(--tp-u)),20px)/1 var(--f-mono);letter-spacing:-.02em}
+.sl-pad .t-belt button small{font-size:.77em;opacity:.8}
+:root .touch.sl-pad .t-belt button.on{
+ background:linear-gradient(180deg,#805020e6,#402718ed);border-color:#ffbf56;
+ box-shadow:inset 0 0 0 1px #ffc765a3,0 0 6px #ff9a2730;color:#fffbef
+}
+.sl-pad .t-belt button.on:after{content:"";position:absolute;top:7%;right:6%;width:calc(6 * var(--tp-u));height:calc(6 * var(--tp-u));border-radius:1px;background:#ffca73;transform:rotate(45deg)}
+.sl-pad .t-belt button.switching:before{content:"";position:absolute;left:1px;bottom:0;height:2px;right:1px;transform-origin:left center;background:#ffe5a0;animation:sl-pick-in .6s linear both}
+@keyframes sl-pick-in{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+:root .touch.sl-pad .t-belt button:active{border-color:white;background-color:#f5ae45}
+:root.is-touch .hud .h-msg{max-width:min(30vw,var(--tp-bw))}
+:root[data-sl-hud-pick="1"]:not(.is-touch) .hud.on .h-slot[data-pick]{pointer-events:auto;cursor:pointer;min-height:27px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+:root[data-sl-hud-pick="1"]:not(.is-touch) .hud.on .h-slot[data-pick]:hover{border-color:#ffde9a;color:#fff}
+@media (prefers-reduced-motion:reduce){.sl-pad .t-belt button.switching:before{animation:none}}

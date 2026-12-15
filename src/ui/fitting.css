@@ -1,0 +1,177 @@
+/* RC18. The mobile studio reserves the whole height for the character.
+   The side lists give way to the library and inspector during a fitting. */
+#rc6-room.sl-fitting{
+ --au:#ffbe61;--te:#90e2d9;--side-bg:linear-gradient(145deg,#101f2bf7,#09131dfc);
+ --rail:clamp(142px,22.7vw,262px);--gear:clamp(158px,25.6vw,300px);
+ --edge:clamp(6px,1.35vw,18px);--head:clamp(38px,12vh,58px);--hit:clamp(34px,9.8vh,46px);
+ --gap:clamp(3px,1.4vh,9px);--sz:13px;
+ grid-template:"people center kit" minmax(0,1fr)/var(--rail) minmax(0,1fr) var(--gear);
+ background:linear-gradient(90deg,#0b1722 var(--sal),transparent var(--sal),transparent calc(100% - var(--sar)),#0b1722 calc(100% - var(--sar)));
+}
+#rc6-room.sl-fitting :is(.ah-top,.ah-unit,.ah-roster-head,.ah-title,.ah-tools,.ah-stock,.ah-panel,.sf-portrait-name,.sf-portrait-nav,.sf-rotate),
+#rc6-room.sl-fitting .ah-deck>button,#rc6-room.sl-fitting .ah-deck>div:not(.sf-head){display:none}
+#rc6-room.sl-fitting button{touch-action:manipulation;border-radius:3px}
+#rc6-room.sl-fitting button:active{filter:brightness(1.23)}
+#rc6-room.sl-fitting .sf-svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+#rc6-room.sl-fitting .ah-message{display:none}
+#rc6-room.sl-fitting .ah-message.rc6-toast{display:block;position:absolute;top:auto;bottom:calc(12px + var(--sab));left:50%;transform:translateX(-50%);background:#06121df0;border:1px solid #89d9ce50;border-radius:3px;padding:7px 10px;color:var(--te);font-size:12px;pointer-events:none;z-index:5;white-space:nowrap}
+#rc6-room.sl-fitting .sf-people,#rc6-room.sl-fitting .ah-deck,#rc6-room.sl-fitting .ah-stock,#rc6-room.sl-fitting .ah-panel{
+ min-height:0;grid-area:people;display:flex;flex-direction:column;background:var(--side-bg);padding:0 var(--edge) 9px;gap:0;border:0;border-right:1px solid var(--line);box-shadow:5px 0 26px #02101c44
+}
+#rc6-room.sl-fitting .ah-deck,#rc6-room.sl-fitting .ah-panel{grid-area:kit;border:0;border-left:1px solid var(--line);box-shadow:-5px 0 26px #02101c44;align-items:stretch}
+#rc6-room.sl-fitting:not([data-stage=pick]) :is(.ah-stock,.ah-panel){display:none}
+#rc6-room.sl-fitting:not([data-stage=fit]) :is(.sf-people,.ah-deck){display:none}
+#rc6-room.sl-fitting .sf-head{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:4px;height:var(--head);flex:none;position:relative}
+#rc6-room.sl-fitting .sf-head h2{font:700 clamp(13px,1.76vw,18px)/1 var(--f-label);letter-spacing:.05em;white-space:nowrap}
+#rc6-room.sl-fitting .sf-head button{display:flex;align-items:center;font-size:13px;background:none;border:none;padding:0 4px 0 0;height:var(--head);color:#c4d6df;min-width:44px}
+#rc6-room.sl-fitting .sf-head button .sf-svg{margin-left:-5px;color:var(--au)}
+#rc6-room.sl-fitting .sf-head small{font:500 12px/1 var(--f-label);color:var(--te);white-space:nowrap}
+#rc6-room.sl-fitting .ah-deck h2::before{content:"";display:inline-block;margin:0 9px 0 2px;vertical-align:-1px;width:3px;height:.95em;background:var(--au);box-shadow:5px 0 var(--au);transform:skew(-18deg)}
+#rc6-room.sl-fitting .ah-roster,#rc6-room.sl-fitting .ah-belt{
+ display:grid;flex:1;align-self:stretch;align-items:stretch;width:100%;height:auto;max-height:none;min-height:0;margin:0;gap:var(--gap);grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(6,minmax(0,1fr))
+}
+#rc6-room.sl-fitting .ah-belt{grid-template-rows:repeat(5,minmax(0,1fr))}
+#rc6-room.sl-fitting .ah-roster button.ah-role,#rc6-room.sl-fitting .ah-belt button{
+ position:relative;height:100%;display:flex;align-items:center;justify-content:flex-start;gap:7px;padding:0 6px 0 0;overflow:hidden;border:1px solid #96c2d31c;border-radius:2px;
+ background:linear-gradient(100deg,#233948,#142431 88%);color:#dbe8ed;letter-spacing:.01em;text-align:left
+}
+#rc6-room.sl-fitting .ah-roster .ah-role::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,var(--suit),transparent 52%);opacity:.15;pointer-events:none}
+#rc6-room.sl-fitting .ah-role img{display:block;position:relative;width:34%;height:100%;object-fit:contain;object-position:center bottom;flex:none;pointer-events:none}
+#rc6-room.sl-fitting .ah-role b{display:none}
+#rc6-room.sl-fitting .ah-role span{display:block;font-size:clamp(12px,1.55vw,16px);font-weight:600;flex:1}
+#rc6-room.sl-fitting .ah-role svg{display:block;width:14px;margin:0 1px 0 0;color:var(--au)}
+#rc6-room.sl-fitting .ah-roster .ah-role[aria-pressed=true]{background:linear-gradient(110deg,#593e26,#362b21);box-shadow:inset 3px 0 var(--au);border-color:#ffbf61ae;color:#ffd192}
+#rc6-room.sl-fitting .ah-belt button{padding:0 6px 0 8px;border-left:2px solid #7397a773;background:linear-gradient(110deg,#1a3140,#10202c);gap:8px}
+#rc6-room.sl-fitting .ah-belt button[aria-pressed=true]{border-color:#86dcd682;background:linear-gradient(110deg,#194146,#132b35);border-left-color:var(--te)}
+#rc6-room.sl-fitting .ah-belt button img{display:block;grid-row:auto;width:43%;height:68%;object-fit:contain;padding:2px 0 0;opacity:.97}
+#rc6-room.sl-fitting .ah-belt b{font:600 10px/1 var(--f-mono);top:4px;left:5px;color:#82acbc}
+#rc6-room.sl-fitting .ah-belt span{flex:1;display:grid;gap:5px}
+#rc6-room.sl-fitting .ah-belt button strong{font:750 clamp(13px,1.78vw,18px)/1 var(--f-mono);color:#f0f5f4}
+#rc6-room.sl-fitting .ah-belt button small{display:block;font:500 clamp(11px,1.43vw,15px)/1 var(--f-label);color:#a8c0cd;padding:0}
+#rc6-room.sl-fitting .ah-belt .sf-svg{width:14px;color:var(--te)}
+#rc6-room.sl-fitting .ah-center{grid-area:center;position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);min-height:0}
+#rc6-room.sl-fitting main{grid-area:1/1;min-height:0;min-width:0}
+#rc6-room.sl-fitting main::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#040f1c58,transparent 13%,transparent 86%,#101f2626)}
+#rc6-room.sl-fitting .sf-quick{position:absolute;inset:10px 9px 10px auto;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;gap:7px;pointer-events:none}
+#rc6-room.sl-fitting .sf-quick button,#rc6-room.sl-fitting .ah-angles button{
+ display:flex;justify-content:center;align-items:center;gap:4px;margin:0;min-width:var(--hit);height:var(--hit);padding:0 8px;font-size:12px;color:#d4e3e9;
+ background:#0d202ce3;border:1px solid #97bfd555;pointer-events:auto;box-shadow:0 3px 7px #0002
+}
+#rc6-room.sl-fitting .sf-quick [data-act=solo]{margin-bottom:auto;color:#ffe0ad;border-color:#ffc27088;background:#26251fc9}
+#rc6-room.sl-fitting .ah-angles{position:absolute;left:9px;bottom:10px;display:flex;flex-direction:column;grid-area:auto;justify-content:flex-end;gap:7px;height:auto;margin:0;align-items:stretch}
+#rc6-room.sl-fitting .ah-angles button:is([data-act=gait],[data-act=reload]){min-width:62px;padding:0 9px;color:var(--te);border-color:#8adfc977}
+#rc6-room.sl-fitting .ah-angles button span{display:none}
+#rc6-room.sl-fitting .ah-angles button:is([data-act=gait],[data-act=reload]) svg{display:block;margin:0;width:14px;height:14px}
+#rc6-room.sl-fitting .ah-angles button:is([data-act=gait],[data-act=reload])[aria-pressed=true]{background:var(--te);color:#071720}
+#rc6-room.sl-fitting .sf-extra{position:absolute;bottom:9px;right:calc(var(--hit) + 40px);display:grid;grid-template-columns:1fr 1fr;gap:5px;z-index:4;padding:7px;background:#081521f7;border:1px solid #9bc4d259;box-shadow:0 5px 24px #07111b77;border-radius:4px}
+#rc6-room.sl-fitting .sf-extra button{display:flex;justify-content:center;align-items:center;gap:3px;height:var(--hit);padding:0 8px;font-size:12px;min-width:60px}
+#rc6-room.sl-fitting .sf-extra button svg{width:16px;fill:none;stroke:currentColor;stroke-width:1.5}
+#rc6-room.sl-fitting .sf-extra [aria-pressed=true]{background:#215051;color:var(--te);border-color:var(--te)}
+
+/* Vertical, full-bleed portrait. The corner controls use no layout height. */
+#rc6-room.sl-fitting[data-stage=portrait]{grid-template:"center" minmax(0,1fr)/minmax(0,1fr)}
+#rc6-room.sl-fitting[data-stage=portrait] :is(.ah-angles,[data-act=views]){display:none}
+#rc6-room.sl-fitting[data-stage=portrait] .sf-portrait-name{display:grid;position:absolute;top:17px;left:14px;gap:5px;font-size:12px;letter-spacing:.04em;text-shadow:0 1px 4px #04131d;pointer-events:none}
+#rc6-room.sl-fitting .sf-portrait-name b{color:var(--au);font:700 20px/1 var(--f-mono);letter-spacing:.05em}
+#rc6-room.sl-fitting[data-stage=portrait] .sf-portrait-nav{position:absolute;bottom:12%;inset-inline:9px;display:flex;justify-content:space-between;pointer-events:none}
+#rc6-room.sl-fitting .sf-portrait-nav button{display:grid;place-content:center;width:42px;height:44px;background:#0b1b2791;pointer-events:auto}
+#rc6-room.sl-fitting .sf-portrait-nav svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6}
+@media(orientation:landscape){
+ #rc6-room.sl-fitting[data-stage=portrait] .sf-rotate{display:block;position:absolute;left:12px;bottom:10px;font-size:12px;color:#afd2dc;pointer-events:none}
+}
+@media(orientation:portrait){
+ #rc6-room.sl-fitting[data-stage=portrait] .sf-portrait-name{font-size:11px;left:9px}
+ #rc6-room.sl-fitting[data-stage=portrait] .ah-message{display:none}
+}
+
+/* Pick a model on the left, inspect it at centre, confirm in the right rail. */
+#rc6-room.sl-fitting[data-stage=pick]{--rail:clamp(164px,25.6vw,308px);--gear:clamp(166px,26.5vw,320px);--edge:clamp(6px,1.1vw,14px)}
+#rc6-room.sl-fitting[data-stage=pick] .ah-stock{overflow:hidden}
+#rc6-room.sl-fitting .ah-stock .sf-head h2{font-size:clamp(12px,1.6vw,16px);letter-spacing:.03em}
+#rc6-room.sl-fitting .ah-stock .ah-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0;gap:4px;padding-bottom:7px}
+#rc6-room.sl-fitting .ah-stock .ah-pick :is(small,strong),#rc6-room.sl-fitting .ah-stock .ah-tabs,#rc6-room.sl-fitting .ah-panel>.ah-pick{display:none}
+#rc6-room.sl-fitting .ah-stock select{width:100%;max-width:none;padding:0 4px;height:var(--hit);font-size:12px}
+#rc6-room.sl-fitting .ah-list{flex:1}
+#rc6-room.sl-fitting .ah-list button[data-art]{height:clamp(52px,14.8vh,70px);grid-template-columns:36% minmax(0,1fr) 14px;gap:5px;padding:3px 5px;background:#162935}
+#rc6-room.sl-fitting .ah-list button[data-art][aria-pressed=true]{background:linear-gradient(120deg,#563f26,#312b22);color:#ffd08a}
+#rc6-room.sl-fitting .ah-list button[data-art] b{font-size:14px}
+#rc6-room.sl-fitting .ah-list button[data-art] span small{font-size:11px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rc6-room.sl-fitting .ah-list button[data-art] img{width:100%;height:34px}
+#rc6-room.sl-fitting[data-stage=pick] .ah-title{display:flex;position:absolute;top:7px;inset-inline:8px;z-index:2;padding:0;gap:4px;justify-content:center}
+#rc6-room.sl-fitting .ah-title :is(div,em){display:none}
+#rc6-room.sl-fitting .ah-title button{pointer-events:auto;height:var(--hit);font-size:12px;padding-inline:8px;letter-spacing:.015em}
+#rc6-room.sl-fitting .ah-title .ah-display{padding:0;border:none}
+#rc6-room.sl-fitting .ah-title [data-act=undo]{padding-inline:7px}
+#rc6-room.sl-fitting[data-stage=pick] [data-act=solo]{display:none}
+#rc6-room.sl-fitting[data-stage=pick] main{margin-block:calc(var(--hit) + 11px) calc(var(--hit) + 13px)}
+#rc6-room.sl-fitting[data-stage=pick] main::before{background:none}
+#rc6-room.sl-fitting[data-stage=pick] .sf-quick{flex-direction:row;top:auto;bottom:6px;gap:5px}
+#rc6-room.sl-fitting[data-stage=pick] .sf-quick button{padding:0 7px}
+#rc6-room.sl-fitting[data-stage=pick] .sf-extra{right:8px;bottom:calc(var(--hit) + 12px)}
+#rc6-room.sl-fitting[data-stage=pick] .ah-angles,#rc6-room.sl-fitting[data-stage=pick] .ah-tools{position:absolute;display:flex;flex-direction:row;grid-area:auto;left:8px;bottom:6px;padding:0;margin:0;gap:4px}
+#rc6-room.sl-fitting[data-stage=pick] .ah-angles button:is([data-act=gait],[data-act=reload]){padding:0 5px;min-width:50px}
+#rc6-room.sl-fitting .ah-tools :is(output,[data-act=prev],[data-act=next]),#rc6-room.sl-fitting.rc12-try .ah-tools{display:none}
+#rc6-room.sl-fitting .ah-tools .ah-section{width:90px;height:var(--hit);font-size:13px}
+#rc6-room.sl-fitting:not(.rc12-try) .sf-extra :is([data-act=front],[data-act=sideHero],[data-act=rear],[data-act=action]){display:none}
+#rc6-room.sl-fitting .ah-panel{overflow:hidden}
+#rc6-room.sl-fitting .sf-pick-info{padding:12px 2px 9px;flex:none}
+#rc6-room.sl-fitting .sf-code{font-size:14px;font-weight:700;letter-spacing:.04em;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#rc6-room.sl-fitting .sf-code b{font:800 clamp(17px,2.55vw,27px)/1 var(--f-mono);color:var(--au);margin-right:8px}
+#rc6-room.sl-fitting .sf-kind{margin-top:4px;color:#a6bdc9;font-size:11px;letter-spacing:.05em}
+#rc6-room.sl-fitting .sf-tabs{display:grid;flex:none;grid-template-columns:repeat(3,1fr);gap:3px;border-bottom:1px solid var(--line)}
+#rc6-room.sl-fitting .sf-tabs button{font-size:13px;height:var(--hit);border:0;background:none;padding:0;letter-spacing:.05em;color:#94adb9}
+#rc6-room.sl-fitting .sf-tabs button[aria-pressed=true]{color:var(--te);background:linear-gradient(transparent,#18484a88);box-shadow:inset 0 -2px var(--te)}
+#rc6-room.sl-fitting .sf-section{overflow-y:auto;overscroll-behavior:contain;min-height:0;flex:1;scrollbar-width:thin;scrollbar-color:#597687 transparent;touch-action:pan-y;padding:4px 3px 8px}
+#rc6-room.sl-fitting .sf-section .ah-sliders label{padding-top:5px;font-size:12px}
+#rc6-room.sl-fitting .sf-section input{height:clamp(29px,8vh,39px)}
+#rc6-room.sl-fitting .sf-section .ah-note{padding-bottom:9px}
+#rc6-room.sl-fitting .sf-section>button{padding:0 6px;height:var(--hit);font-size:12px;width:100%;margin-bottom:5px}
+#rc6-room.sl-fitting .sf-section .ah-capt{padding:7px 0;border:0;font-size:12px}
+#rc6-room.sl-fitting .sf-section .ah-gear,#rc6-room.sl-fitting .sf-section .ah-paints{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding-bottom:6px}
+#rc6-room.sl-fitting .sf-section .ah-paints{grid-template-columns:repeat(4,1fr)}
+#rc6-room.sl-fitting .sf-section :is(.ah-gear,.ah-paints) button{font-size:11px;height:43px}
+#rc6-room.sl-fitting .sf-section .ah-opt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:6px 0;gap:4px}
+#rc6-room.sl-fitting .sf-section .ah-opt button{height:var(--hit);flex-direction:row}
+#rc6-room.sl-fitting .sf-section .ah-opt span{display:inline;font-size:12px}
+#rc6-room.sl-fitting .sf-commit{display:flex;flex:none;flex-direction:column-reverse;gap:6px;padding-top:6px;border-top:1px solid var(--line)}
+#rc6-room.sl-fitting .sf-commit small{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#aac1cb}
+#rc6-room.sl-fitting .sf-commit button{background:var(--au);color:#11202a;border:none;letter-spacing:.03em;height:calc(var(--hit) + 3px);padding:0 3px;font-size:14px;font-weight:740;clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%)}
+#rc6-room.sl-fitting .sf-commit button:disabled{opacity:1;color:var(--te);background:#19373d}
+@media(max-width:750px),(max-height:336px){
+ #rc6-room.sl-fitting{--edge:6px;--head:38px;--gap:4px;--hit:34px}
+ #rc6-room.sl-fitting .ah-roster button.ah-role{gap:4px;padding:0}
+ #rc6-room.sl-fitting .ah-roster .ah-role img{width:31%}
+ #rc6-room.sl-fitting .ah-roster .ah-role span{font-size:11.5px;letter-spacing:0}
+ #rc6-room.sl-fitting .ah-roster .ah-role svg{display:none}
+ #rc6-room.sl-fitting .ah-belt button{padding-inline:4px;gap:5px}
+ #rc6-room.sl-fitting .ah-belt .sf-svg{width:12px}
+ #rc6-room.sl-fitting .ah-angles{left:5px;bottom:7px;gap:5px}
+ #rc6-room.sl-fitting .sf-quick{right:5px;top:7px;bottom:7px;gap:5px}
+ #rc6-room.sl-fitting .sf-quick button,#rc6-room.sl-fitting .ah-angles button:is([data-act=gait],[data-act=reload]){padding-inline:5px;min-width:36px}
+ #rc6-room.sl-fitting .sf-pick-info{padding:7px 0}
+ #rc6-room.sl-fitting .sf-commit button{font-size:13px}
+ #rc6-room.sl-fitting .ah-list button[data-art]{grid-template-columns:35% minmax(0,1fr) 12px;padding:3px;gap:4px}
+ #rc6-room.sl-fitting .ah-title button{padding-inline:5px}
+ #rc6-room.sl-fitting .sf-tabs button{font-size:12px}
+}
+@container slgallery (max-width:245px){
+ #rc6-room.sl-fitting[data-stage=fit] .sf-extra{right:4px;bottom:calc(2 * var(--hit) + 18px);max-width:calc(100% - 8px)}
+ #rc6-room.sl-fitting .sf-extra button{padding-inline:3px;min-width:52px}
+ #rc6-room.sl-fitting[data-stage=pick] .sf-quick{right:4px}
+ #rc6-room.sl-fitting[data-stage=pick] .ah-angles,#rc6-room.sl-fitting[data-stage=pick] .ah-tools{left:4px}
+ #rc6-room.sl-fitting[data-stage=pick] .ah-angles button:is([data-act=gait],[data-act=reload]){min-width:40px;padding:0 3px}
+ #rc6-room.sl-fitting .ah-angles button svg,#rc6-room.sl-fitting .sf-quick button[data-act=views] svg{display:none!important}
+ #rc6-room.sl-fitting .ah-tools .ah-section{width:70px}
+ #rc6-room.sl-fitting .ah-title button,#rc6-room.sl-fitting .ah-title [data-act=undo]{letter-spacing:0;font-size:11px;padding-inline:3px}
+ #rc6-room.sl-fitting .ah-title{inset-inline:2px}
+}
+@container slgallery (max-width:190px){
+ #rc6-room.sl-fitting[data-stage=pick] .sf-quick{flex-direction:column}
+ #rc6-room.sl-fitting[data-stage=pick] .sf-extra{right:4px;bottom:calc(var(--hit) + 11px);max-width:calc(100% - 8px)}
+}
+@media(max-height:310px){
+ #rc6-room.sl-fitting{--head:32px;--gap:3px}
+ #rc6-room.sl-fitting .sf-kind{display:none}
+ #rc6-room.sl-fitting .ah-deck,#rc6-room.sl-fitting .sf-people{padding-bottom:4px}
+ #rc6-room.sl-fitting .sf-extra button{height:32px}
+}

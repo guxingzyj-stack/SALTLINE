@@ -1,0 +1,67 @@
+.sl-pad-hint,.sl-touch-hint,:root.is-touch .sl-key-hint,:root[data-device="pad"] .sl-key-hint{display:none}
+:root.is-touch .sl-touch-hint,:root[data-device="pad"]:not(.is-touch) .sl-pad-hint{display:inline}
+/* Keep the camera controls clear of the radar and compass. */
+#sl-camera-tools{
+  position:absolute;top:calc(16px + var(--sat));right:calc(var(--gr) + 214px);
+  display:grid;gap:4px;z-index:19;pointer-events:none;
+}
+#sl-camera-tools button{
+  display:flex;align-items:center;gap:7px;min-height:33px;padding:4px 8px;
+  color:var(--bone);font:600 12px/1.1 var(--f-label);letter-spacing:.04em;
+  background:rgba(10,17,23,.78);border:1px solid #c4d9e148;border-radius:4px;
+  box-shadow:0 1px 4px #03090d4a;white-space:nowrap;pointer-events:auto;
+  cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+#sl-camera-tools button[hidden],:root[data-touch-edit="1"] #sl-camera-tools,
+#app.bt-open #sl-camera-tools,#app.ig-open #sl-camera-tools{display:none}
+#sl-camera-tools button:is(:active,:focus-visible){border-color:var(--signal);background:#23323c}
+/* Keep touchend on the same button when refresh() replaces its icon and label. */
+#sl-camera-tools button>*{pointer-events:none}
+#sl-camera-tools svg{width:17px;height:17px;stroke:var(--signal);stroke-width:1.7;fill:none;stroke-linejoin:round}
+#sl-camera-tools kbd{
+  min-width:17px;margin-left:auto;padding:0 3px;font:600 11px/17px var(--f-mono);
+  color:#d1dfe5;border:1px solid #b9d9e159;border-radius:3px;
+}
+#sl-camera-tools .pad-key,:root[data-device="pad"] #sl-camera-tools kbd{display:none}
+:root[data-device="pad"] #sl-camera-tools .pad-key{display:block;font-size:10px}
+@media(max-width:1190px){
+  :root:not(.is-touch) #sl-camera-tools{top:calc(84px + var(--sat))}
+  :root:not(.is-touch) .hud .h-radar canvas{width:152px;height:152px}
+  :root:not(.is-touch) .hud .h-radar-leg{display:none}
+  :root:not(.is-touch) #sl-camera-tools{right:calc(var(--gr) + 164px)}
+  :root:not(.is-touch) .hud .h-compass{width:min(400px,38vw)}
+}
+@media(max-width:860px){
+  :root:not(.is-touch) #sl-camera-tools{right:var(--gr);top:calc(var(--sat) + 184px)}
+  :root:not(.is-touch) .hud .h-radar canvas{width:136px;height:136px}
+  :root:not(.is-touch) .hud .h-compass{width:32vw}
+}
+:root.is-touch #sl-camera-tools{
+  --su:var(--tp-u,1px);top:var(--tp-camy);left:var(--tp-camx);right:auto;
+  display:flex;gap:calc(5 * var(--su));width:calc(115 * var(--su));
+}
+:root.is-touch[data-lefty="1"] #sl-camera-tools{flex-direction:row-reverse}
+.t-camera-slot{display:none}
+.sl-pad.edit .t-camera-slot{
+  display:grid;position:absolute;place-items:center;pointer-events:none;
+  left:var(--pad-x);top:var(--pad-y);width:var(--pad-w);height:var(--pad-h);
+  background:#09141ecc;color:#dae7ee;border:1px solid #b3daec70;border-radius:5px;
+  font:600 calc(12 * var(--tp-u))/1 var(--f-label);
+}
+:root.is-touch #sl-camera-tools button{
+  flex-direction:column;justify-content:center;padding:0;gap:calc(2 * var(--su));border-radius:calc(7 * var(--su));
+  font-size:clamp(9px,calc(10.5 * var(--su)),16px);min-height:0;height:calc(42 * var(--su));width:calc(55 * var(--su));
+}
+:root.is-touch #sl-camera-tools svg{width:calc(18 * var(--su));height:calc(18 * var(--su))}
+:root.is-touch #sl-camera-tools button kbd{display:none!important}
+/* A paused preview leaves the scene visible while changing the framing. */
+.menu .sl-framing{gap:8px;padding-block:10px}
+.sl-framing .sl-framing-line{display:grid;align-items:center;grid-template-columns:5em 1fr;gap:10px}
+.sl-framing .seg button{letter-spacing:.04em;white-space:nowrap}
+.sl-framing .seg button:disabled{opacity:.46;cursor:default}
+.menu.sl-qpeek[data-screen="paused"] .panel [data-pane=settings]>.sl-framing{display:grid!important;border:0;padding-bottom:0}
+@media(max-height:480px) and (min-width:601px){
+  .menu.sl-qpeek .sl-framing{grid-template-columns:1fr 1fr;gap:14px}
+  .menu.sl-qpeek .sl-framing-line{grid-template-columns:1fr}
+  .menu.sl-qpeek .sl-framing-line label{display:none}
+}

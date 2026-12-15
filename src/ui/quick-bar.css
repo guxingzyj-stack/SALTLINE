@@ -1,0 +1,56 @@
+
+/* Separate painted height from the touch surface. Each slot remains one direct button. */
+:root .touch.sl-pad .t-belt{gap:calc(2 * var(--tp-u))}
+:root .touch.sl-pad .t-belt button,
+:root .touch.sl-pad .t-belt button.on{
+ display:flex;align-items:center;justify-content:center;gap:calc(4 * var(--tp-u));padding:0 calc(2 * var(--tp-u));
+ position:relative;border:0;background:transparent;box-shadow:none;border-radius:0;
+ color:#f2f6f7;text-shadow:0 1px 2px #000,0 0 3px #070d14;
+ font-variant-numeric:tabular-nums;isolation:isolate;
+}
+:root .touch.sl-pad .t-belt button span{display:none}
+:root .touch.sl-pad .t-belt button::after{
+ content:"";position:absolute;left:0;right:0;bottom:0;top:auto;width:auto;height:calc(27 * var(--tp-u));
+ background:linear-gradient(#07121f47,#040d1c94);border-radius:3px;
+ transform:none;z-index:-1;box-shadow:inset 0 -1px #b2d3df4a
+}
+:root .touch.sl-pad .t-belt button.on::after{
+ background:linear-gradient(#43271166,#422610be);box-shadow:inset 0 -2px #ffbb5d
+}
+:root .touch.sl-pad .t-belt button:active::after{background:#c58736ac}
+:root .touch.sl-pad .t-belt button.switching::before{z-index:1}
+:root .touch.sl-pad .t-belt button img,
+:root .touch.sl-pad .t-belt button .t-count{position:relative;top:calc(50% - 13.5 * var(--tp-u))}
+:root .touch.sl-pad .t-belt button img{
+ width:40%;height:calc(18 * var(--tp-u));min-width:0;object-fit:contain;opacity:.87;
+ filter:drop-shadow(0 1px 1px #000a)
+}
+:root .touch.sl-pad .t-belt button.on img{opacity:1}
+:root .touch.sl-pad .t-belt button .t-count{
+ font:700 calc(13.6 * var(--tp-u))/1 var(--f-mono);letter-spacing:-.045em;flex:0 0 auto
+}
+:root .touch.sl-pad .t-belt button.on:not(.empty) b{color:#ffcc7c}
+:root .touch.sl-pad .t-belt button small{opacity:.9;font-size:.745em;font-weight:600;margin-left:0}
+:root.is-touch .hud .h-hp-row{
+ height:calc(11 * var(--tp-u));padding:0 2px;background:linear-gradient(90deg,#0310259c,transparent);
+ text-shadow:0 1px 2px #000;gap:3px
+}
+:root.is-touch .hud .h-hp-n{font-size:calc(10.5 * var(--tp-u));min-width:2.68em}
+:root.is-touch .hud .h-hp-bar i{height:calc(4 * var(--tp-u));box-shadow:0 1px 2px #06101cd9}
+:root.is-touch .hud .h-hp-bar i.off{background:#08101d6e;box-shadow:inset 0 0 0 1px #dce6ed55}
+:root .touch.sl-pad .sl-orb-palette{width:min(49vw,calc(416 * var(--tp-u)))}
+.h-boss.minor .h-boss-top{color:#f4d1a2}
+.h-boss.minor .h-boss-bar{height:4px;border:0;padding:0;background:#0612239a;box-shadow:0 1px 3px #0006}
+.h-boss.minor .h-boss-bar i{background:#f1b15d}
+.h-boss.charging .h-boss-top{color:#ffdb7a}
+.h-boss.charging .h-boss-bar i{background:linear-gradient(90deg,#dd5428,#ffc256)}
+:root.is-touch .hud .h-boss.minor{width:min(var(--tp-tape),calc(146 * var(--tp-u)))}
+:root.is-touch .hud .h-boss.minor .h-boss-bar{height:calc(3 * var(--tp-u))}
+.h-boss .h-boss-top{letter-spacing:.04em;white-space:nowrap}
+.menu .reef-note{display:block;grid-column:1/-1;font:500 12px/1.35 var(--f-label);letter-spacing:.025em;color:#f0bf85}
+@media(max-height:580px) and (orientation:landscape){.menu .reef-note{font-size:11px;line-height:1.15}}
+@media(max-height:302px) and (orientation:landscape){.menu .reef-note{display:none}}
+#ig-room:not([data-rig=all]) .sg-counter {font-variant-numeric:tabular-nums;letter-spacing:.025em;white-space:nowrap}
+#ig-room:not([data-rig=all]) .sg-counter b {font-size:14px}
+@media(max-width:580px){#ig-room:not([data-rig=all]) .sg-counter,#ig-room:not([data-rig=all]) .sg-counter b{font-size:10px}}
+:root .touch.sl-pad .t-belt button[hidden]{display:none}

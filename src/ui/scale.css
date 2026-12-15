@@ -1,0 +1,7 @@
+
+#ig-room button.sg-scale{min-height:36px;border-color:#efb65c70;font-size:13px;font-weight:600;color:var(--e-hot);padding:0 12px;white-space:nowrap}
+#ig-room button.sg-scale[aria-pressed=true]{color:#10202a;background:var(--e-hot)}
+#ig-room button.sg-scale[hidden]{display:none}
+@media(max-width:525px){#ig-room[data-rig=all] .sg-counter{display:none}#ig-room button.sg-scale{font-size:12px;padding:0 8px}#ig-room[data-rig=all] .sg-logo span{font-size:14px}}
+@media(max-width:365px){#ig-room[data-rig=all] .sg-logo i{display:none}#ig-room[data-rig=all] .sg-head{gap:4px}}
+@media(max-height:580px) and (orientation:landscape){#ig-room button.sg-scale{font-size:12px;min-height:32px;padding:0 9px}}

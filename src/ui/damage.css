@@ -1,0 +1,9 @@
+
+#ig-room button.sg-damage{display:inline-flex;gap:.56em;align-items:center;justify-content:center;border:1px solid #70b5b682;background:#0e222ccc;color:#e2efee;font-size:13px;font-weight:650;min-height:36px;min-width:100px;white-space:nowrap}
+#ig-room .sg-damage::before{content:"";display:block;width:15px;height:16px;background:currentColor;clip-path:polygon(50% 0,98% 14%,92% 68%,50% 100%,9% 68%,2% 14%,50% 0,50% 13%,16% 24%,21% 61%,50% 84%,79% 61%,84% 24%,50% 13%)}
+#ig-room button.sg-damage[aria-pressed=true]{background:#42281cd9;color:#ffba69;border-color:#e59641}
+#ig-room button.sg-damage[data-scar="3"]{color:#ffac91;background:#521f16d9;border-color:#e67050}
+#ig-room .sg-counter{white-space:nowrap}
+@media(max-width:870px){#ig-room .sg-head{gap:7px}#ig-room .sg-counter{display:none}#ig-room button.sg-damage{min-height:32px;min-width:76px;padding:0 7px;font-size:12px}}
+@media(max-width:500px){#ig-room[data-rig=all] .sg-logo span,#ig-room[data-rig=all] .sg-logo i{display:none}#ig-room .sg-logo{margin-right:auto}#ig-room .sg-head{justify-content:flex-end}#ig-room button.sg-damage::before{display:none}#ig-room button.sg-exit{padding:0 6px}#ig-room .sg-head{gap:4px}}
+@media(max-width:367px){#ig-room .sg-logo,#ig-room[data-rig=all] .sg-logo{display:none}#ig-room .sg-head{justify-content:space-between}#ig-room .sg-exit::before{content:none}}

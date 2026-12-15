@@ -1,0 +1,16 @@
+
+/* The existing 27-unit strip and the taller transparent hit targets stay in place. */
+:root .touch.sl-pad .t-belt button,:root .touch.sl-pad .t-belt button.on{
+ gap:calc(1.7 * var(--tp-u));padding:0 calc(1 * var(--tp-u))
+}
+:root .touch.sl-pad .t-belt button img{width:43%;flex:0 1 43%}
+:root .touch.sl-pad .t-belt button .t-count{font-size:calc(12.8 * var(--tp-u));letter-spacing:-.045em}
+:root .touch.sl-pad .t-belt button[data-item="lmg"] .t-count{font-size:calc(12.2 * var(--tp-u))}
+:root:not(.is-touch) .h-alt .h-slots{max-width:calc(100vw - var(--gr) * 2);margin-left:auto;gap:3px}
+:root:not(.is-touch) .h-alt .h-slot{letter-spacing:0;white-space:nowrap}
+.h-alt .h-slot kbd{margin-right:0}
+.h-slot .sl-icon{width:29px;height:15px;object-fit:contain;opacity:.78;pointer-events:none;vertical-align:middle}
+.h-slot.on .sl-icon{opacity:1}
+@media(max-width:1130px){.h-slot .sl-compact-label{display:none}}
+@media(max-width:890px){.h-slot .sl-icon{width:22px}}
+@media(max-width:760px){.h-slot .sl-compact-label{display:inline}.h-slot .sl-icon{display:none}}

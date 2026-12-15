@@ -1,0 +1,211 @@
+#!/usr/bin/env node
+'use strict';
+
+// node tests/input-check.cjs [游戏 HTML 路径]
+// 使用发布页里的输入、菜单和会话逻辑。只在内存中模拟 DOM、画布与手柄。
+const assert = require('node:assert/strict');
+const { loadGame } = require('./smoke.cjs');
+
+function installDOM(ctx) {
+  const doc = ctx.document, create = doc.createElement;
+  ctx.PointerEvent = class {};
+  doc.activeElement = doc.body;
+  doc.createElement = function element(tag, parent = null) {
+    const children = new Map(), classes = new Set();
+    const el = Object.assign(create(), {
+      tagName: tag.toUpperCase(), parentElement: parent, offsetParent: parent,
+      style: { setProperty() {} },
+      classList: {
+        add: k => classes.add(k), remove: k => classes.delete(k),
+        contains: k => classes.has(k),
+        toggle(k, on = !classes.has(k)) { if (on) classes.add(k); else classes.delete(k); }
+      },
+      focus() { doc.activeElement = this; },
+      blur() { doc.activeElement = doc.body; },
+      insertAdjacentHTML() {}, querySelectorAll() { return []; },
+      getContext() { return { fillRect() {}, createRadialGradient: () => ({ addColorStop() {} }) }; },
+      contains(other) {
+        for (let p = other; p; p = p.parentElement) if (p === this) return true;
+        return false;
+      },
+      querySelector(selector) {
+        if (children.has(selector)) return children.get(selector);
+        const button = selector.includes('.btn.primary');
+        const child = element(button ? 'button' : 'div', this);
+        if (selector === '.panel') child.hidden = true;
+        if (button) {
+          child.dataset.act = { title: 'deploy', paused: 'resume', dead: 'retry' }[this.dataset.screen];
+          child.closest = () => child;
+          child.click = () => this.send('click', { target: child });
+        }
+        children.set(selector, child);
+        return child;
+      }
+    });
+    return el;
+  };
+  doc.documentElement = doc.createElement('html');
+}
+
+function checkLayout(slThumbLayout) {
+  let count=0;
+  for(const [w,h,inset] of [[568,320,0],[720,360,0],[844,390,35],[1024,768,0],[1366,768,0]]){
+    for(const lefty of [true,false]) for(const size of ['sm','md','lg']) for(const grip of ['duo','claw']){
+      const {camera,keys,radar}=slThumbLayout(w,h,{left:inset,right:inset},{size,lefty,grip});
+      assert.equal(camera.x<w/2,lefty);
+      for(const [name,b] of Object.entries({...keys,radar})){
+        const dx=Math.max(0,Math.abs(camera.x-b.x)-camera.w/2);
+        const dy=Math.max(0,Math.abs(camera.y-b.y)-camera.h/2);
+        assert(Math.hypot(dx,dy)>=b.w/2,'镜头键遮挡 '+name+' @ '+w+'×'+h);
+      }
+      count++;
+    }
+  }
+  console.log('通过   '+count+' 种横屏触控布局的镜头按键位置');
+}
+
+function check({ ctx, T, BM, su, Sr, v_, gE, pT, slHeroPlay, slThumbLayout }) {
+  checkLayout(slThumbLayout);
+  installDOM(ctx);
+  const doc = ctx.document, canvas = doc.createElement('canvas');
+  const pad = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0],
+    buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
+  ctx.navigator.getGamepads = () => [pad];
+  const n = {
+    THREE: T, renderer: { domElement: canvas }, render: { post: {} }, scene: new T.Scene(),
+    camera: new T.PerspectiveCamera(), time: { t: 0 }, events: BM(), params: {}, rng: su(1234),
+    hud: Sr.hud(), enemies: Sr.enemies(), weapon: Sr.weapon(), audio: Sr.audio(),
+    level: { scenario: 'expanded', playerStart: { pos: new T.Vector3(-33, 0, 18) },
+      objectives: [], supplies: [], turrets: [] },
+    player: { pos: new T.Vector3(-33, 0, 18), alive: true, health: 100, reset() {} }
+  };
+  n.physics = v_(n);
+  const input = n.input = gE(n);
+  const game = n.game = pT(n), menus = game.menus;
+  const camera = n.hero12 = slHeroPlay(n);
+  const A = 0, B = 1, VIEW = 8, START = 9;
+  function tick(buttons = [], dt = .05) {
+    pad.buttons.forEach((b, i) => { b.pressed = buttons.includes(i); });
+    input.update(dt);
+    game.update(dt);
+    camera.prepare(dt);
+    const sample = { state: game.state, jump: input.pressed('jump'), pause: input.pressed('pause'),
+      crouch: input.crouch, fire: input.fire, shoulder: input.pressed('shoulder') };
+    input.endFrame();
+    return sample;
+  }
+  function click(act) {
+    const target = doc.createElement('button', menus.root);
+    target.dataset.act = act;
+    target.closest = () => target;
+    menus.root.send('click', { target });
+  }
+  function key(code, props = {}) {
+    ctx.send('keydown', { target: doc.body, code, ...props });
+    ctx.send('keyup', { code });
+  }
+
+  click('settings');
+  key('Enter');
+  assert(menus.panelOpen);
+  doc.createElement('input', menus.root.querySelector('.panel')).focus();
+  tick([A]);
+  assert(menus.panelOpen && game.state === 'title', '设置滑条上的 A 键意外触发出击');
+  tick();
+  for (const button of [B, START]) {
+    ctx.__sl.setEdit(true);
+    tick([button]);
+    assert(!ctx.__sl.state().edit && menus.panelOpen, '退出布局编辑时误关设置');
+    tick();
+  }
+  ctx.__sl.setEdit(true);
+  let consumed = false;
+  key('Escape', { stopImmediatePropagation() { consumed = true; } });
+  assert(consumed && !ctx.__sl.state().edit && menus.panelOpen);
+  tick([START]);
+  assert(!menus.panelOpen && game.state === 'title', '设置中的 Start 误触发出击');
+  tick();
+
+  for (const start of [START, A]) {
+    assert.equal(tick([start]).state, 'intro');
+    const held = tick([start]);
+    assert(held.state === 'intro' && !held.pause && !held.jump);
+    assert.equal(tick([], 3).state, 'playing');
+    for (const resume of [B, A, START]) {
+      assert.equal(tick([START]).state, 'paused');
+      const side = camera.side;
+      tick([VIEW]);
+      assert.equal(camera.side, side, '暂停中误换肩');
+      tick();
+      click('settings');
+      assert.equal(tick([START]).state, 'paused');
+      assert(!menus.panelOpen);
+      tick();
+      const before = game.run.time;
+      assert.equal(tick([resume]).state, 'playing');
+      assert.equal(game.run.time, before, '菜单切换当帧推进了游戏时间');
+      const held = tick([resume]);
+      assert(held.state === 'playing' && !held.jump && !held.crouch && !held.pause);
+      tick();
+    }
+    assert(tick([A]).jump);
+    assert(tick([B]).crouch);
+    const side = camera.side;
+    assert(tick([VIEW]).shoulder);
+    assert.notEqual(camera.side, side);
+    assert(!tick([VIEW]).shoulder, '持续按住 View 触发多次换肩');
+    assert.notEqual(camera.side, side);
+    tick();
+    key('KeyZ');
+    assert.equal(camera.side, side, '按 Z 未切回原先肩位');
+    pad.mapping = '';
+    assert(!tick([VIEW]).shoulder, '非标准手柄不应自动绑定第 8 键');
+    pad.mapping = 'standard';
+    tick();
+    n.events.emit('player:dead', {});
+    tick([], 2);
+    assert.equal(tick([START]).state, 'intro', '重试后立即暂停');
+    game.pause();
+    click('totitle');
+    tick();
+  }
+  console.log('通过   手柄出击、重试、暂停、设置与编辑器返回，长按隔离和 View 键');
+
+  key('Enter', { repeat: true });
+  key('Enter', { target: doc.createElement('input') });
+  n.btRoom = {};
+  key('Enter');
+  n.btRoom = null;
+  assert.equal(game.state, 'title');
+  ctx.send('keydown', { target: canvas, code: 'Enter' });
+  assert.equal(game.state, 'intro');
+  assert(!tick().fire, '按住 Enter 出击时误触发游戏内动作');
+  ctx.send('keyup', { code: 'Enter' });
+  tick([], 3);
+  ctx.send('keydown', { target: canvas, code: 'Enter' });
+  assert(tick().fire);
+  ctx.send('keyup', { code: 'Enter' });
+  tick();
+
+  const mouse = { type: 'pointerdown', target: canvas, pointerType: 'mouse' };
+  ctx.send('touchstart', { touches: [{}] });
+  const initialSide=camera.side;
+  camera.swapButton.send('touchstart');
+  camera.swapButton.send('click',{detail:1});
+  assert.notEqual(camera.side,initialSide,'触屏换肩未响应或重复响应');
+  ctx.send('pointerdown', mouse);
+  assert(input.touch, '仍有手指按下时不应切到鼠标');
+  ctx.send('touchend', { touches: [] });
+  ctx.send('pointerdown', { ...mouse, sourceCapabilities: { firesTouchEvents: true } });
+  assert(input.touch, '触屏兼容事件不应切到鼠标');
+  ctx.send('pointerdown', mouse);
+  assert(!input.touch && input.device === 'kbm');
+  canvas.send('mousedown', { button: 0 });
+  assert(tick().fire);
+  ctx.send('mouseup', { button: 0 });
+  assert(!tick().fire);
+  assert.deepEqual(ctx.__errors, []);
+  console.log('通过   键盘快捷键和触控、鼠标切换');
+}
+
+check(loadGame());

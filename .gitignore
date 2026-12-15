@@ -1,0 +1,19 @@
+# Local authoring projects, previous releases, screenshots and browser cache
+/archive/
+/blender/
+/releases/
+/output/
+/.playwright-cli/
+/dist/*
+!/dist/SALTLINE-Armory-RC18.html
+
+node_modules/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.log
+*.blend1

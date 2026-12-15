@@ -1,0 +1,5 @@
+* -text
+*.py text eol=lf
+*.md text eol=lf
+*.cmd -text
+*.sh text eol=lf
