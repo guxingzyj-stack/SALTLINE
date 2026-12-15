@@ -7,11 +7,11 @@ function SlStudio(n){
  const cells=slKeys.map((id,i)=>'<button type="button" data-ig="'+id+'" aria-label="'+slUnits[id].name+'" title="'+slUnits[id].name+' · '+(i+1)+'"><i style="--x:'+(i*100/6)+'%"></i><span>'+slUnits[id].tag+'</span></button>').join('');
  room.innerHTML=`
    <header class="sg-head">
-     <div class="sg-logo"><i></i><b>SALTLINE</b><span>机甲展厅</span></div>
+     <div class="sg-logo"><i></i><b>SALTLINE<svg viewBox="0 0 756 132" fill="currentColor" aria-hidden="true"><use href="#sl-wordmark"/></svg></b><span>机甲展厅</span></div>
      <button type="button" class="sg-scale" data-ig="scale" aria-pressed="false">体型对比</button>
      <button type="button" class="sg-damage" data-ig="damage" title="切换战损外观，按 D 或点击循环。复位恢复完整装甲。" aria-pressed="false">战损预览</button>
      <div class="sg-counter"><b>07</b><span> / 07</span></div>
-     <button data-ig="back" class="sg-exit">返回主菜单</button>
+     <button data-ig="back" class="sg-exit">返回首页</button>
    </header>
    <main class="sg-main">
       <aside aria-live="polite" class="sg-info"><small></small><h2></h2><strong></strong><p></p></aside>

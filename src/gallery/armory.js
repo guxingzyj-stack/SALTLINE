@@ -116,11 +116,12 @@ function openBlackTide(n,prior){
         value:new T.Vector2(.5,.5)
       },ratio:{
         value:2
-      },theme:u.theme
+    },theme:u.theme,desktop:{value:!mobile}
     },vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}',fragmentShader:`
  varying vec2 v;
  uniform vec2 center;
  uniform float ratio, theme;
+ uniform bool desktop;
  uniform vec4 heroFloor;
  void main(){
    vec2 p=v-center;p.x*=ratio;
@@ -129,6 +130,15 @@ function openBlackTide(n,prior){
    vec3 accent=theme<.5?vec3(.282,.369,.436):theme<1.5?vec3(.49,.548,.587):vec3(.34,.30,.28);
    vec3 c=mix(vec3(.029,.054,.076),accent,a);
    c+=.032*exp(-pow(abs(d.y-.28)*5.,2.))*a;
+   if(desktop){
+     // Broad overhead light, cool edge fill and a dark floor.
+     float shaft=p.x+.34*p.y;
+     float overhead=smoothstep(-.36,.43,p.y);
+     c*=mix(vec3(.54,.65,.73),vec3(.79,.91,.98),a);
+     c+=vec3(.097,.13,.145)*overhead*exp(-6.*shaft*shaft);
+     c+=vec3(.048,.037,.021)*overhead*exp(-42.*(shaft-.51)*(shaft-.51));
+     c*=.86+.14*smoothstep(-.53,-.2,p.y);
+   }
    vec2 floorPoint=p+vec2(0.,.18);
    floorPoint*=vec2(2.5,22.);
    if(heroFloor.z>0.){
@@ -138,6 +148,11 @@ function openBlackTide(n,prior){
      float ring=1.-smoothstep(.0,.028,abs(radius-1.));
      c*=1.-heroFloor.w*(.53*exp(-2.7*dot(foot,foot))+.09*exp(-.6*dot(foot,foot)));
      c+=heroFloor.w*ring*vec3(.058,.095,.105);
+     if(desktop){
+       float rim=1.-smoothstep(.0,.012,abs(radius-1.135));
+       float reflection=exp(-12.*abs(foot.y))*(1.-smoothstep(.83,1.65,radius));
+       c+=heroFloor.w*(rim*.65+reflection*.48)*vec3(.08,.17,.19);
+     }
    }else c*=1.-.33*exp(-dot(floorPoint,floorPoint));
    c+=.013*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))))-.5);
    gl_FragColor=vec4(c,1.);
@@ -418,6 +433,7 @@ function openBlackTide(n,prior){
    yaw=side?0:detail?-.63:-.308;pitch=side?0:detail?.23:.148;zoom=1;update()}
  function filterList(){
    shown=filters.list();
+   centerList=!mobile;
    for(const a of ["prev","next","solo"])actButton(a).disabled=!shown.length&&!focusOnly;
    $('.ah-list').innerHTML=shown.map(e=>'<button type="button" data-art="'+e.key+'" aria-label="'+e.code+' '+e.name+' '+e.kind+'">'+picture(e.key)+'<span><b>'+e.code+'</b><small>'+e.name+'</small></span><em></em></button>').join("")||
      '<p>当前系列暂无此类型。</p>'+btn('clear','显示全部');
@@ -480,6 +496,7 @@ function openBlackTide(n,prior){
  function edit(k,v){
    const e=entry();draft.tune[e.key]={...rc6Tune(e,draft.tune[e.key]),[k]:v};status()
  }
+ let centerList=false;
  function choose(arg){
    const item=typeof arg==="number"?items[arg]:rc6ByKey.get(arg);
    if(!item)return;
@@ -492,7 +509,15 @@ function openBlackTide(n,prior){
    }
    pointers.clear();home();if(keep)inspect(keep);mark();sliders();
    const visible=$('[data-art="'+selection+'"]');
-   if(visible&&$('.ah-list').firstElementChild===visible)$('.ah-list').scrollTop=0;
+   const list=$('.ah-list');
+   if(visible&&centerList&&list.clientHeight&&visible.offsetHeight){
+     const rows=Math.floor(list.clientHeight/visible.offsetHeight);
+     const current=shown.indexOf(item);
+     const top=list.children[Math.max(0,current-Math.floor(rows/2))];
+     list.scrollTop=top.offsetTop-list.firstElementChild.offsetTop;
+     centerList=false
+   }
+   else if(visible&&list.firstElementChild===visible)list.scrollTop=0;
    else visible?.scrollIntoView?.({block:'nearest',inline:'nearest'})
  }
  function showAsset(){
@@ -559,6 +584,7 @@ function openBlackTide(n,prior){
    draft=arm.state;studio.stage('pick',i);filters.reset();
    trying=false;preview=detail=false;cut='';anchor=null;poseCache=null;
    filterList();choose(draft.ids[i]);status();
+   if(!mobile)$('[data-art][aria-pressed=true]')?.focus({preventScroll:true})
  }
  function endPick(commit){
    const i=studio.slot;
@@ -571,7 +597,8 @@ function openBlackTide(n,prior){
    draft=arm.state;studio.stage('fit');setDemo();
    trying=true;preview=detail=false;poseCache=null;cut='';anchor=null;
    filters.reset();filterList();
-   choose(draft.ids[i]);status(commit?(arm.stored?'已保存 · '+entry().name+' 已装备':'本次已装备，浏览器未能保存'):null)
+   choose(draft.ids[i]);status(commit?(arm.stored?'已保存 · '+entry().name+' 已装备':'本次已装备，浏览器未能保存'):null);
+   if(!mobile)$('[data-slot="'+i+'"]')?.focus({preventScroll:true})
  }
  function adjust(f,x=0,y=0){
    if(replay)replay.original=null;
@@ -580,7 +607,7 @@ function openBlackTide(n,prior){
  }
  function act(id){
    if(filters.open){filters.close();if(id==='back')return}
-   if(['views','motions','details'].includes(id)){
+   if(['views','motions','details','shortcuts'].includes(id)){
      studio.menu(studio.more===id?'':id);return
    }
    if(id==='back'&&studio.more)return studio.menu();
@@ -649,26 +676,56 @@ function openBlackTide(n,prior){
    if(id==='prev'||id==='next')return advance(id==='prev'?-1:1);
    if(id==='sun'){u.theme.value=(u.theme.value+1)%3;actButton(id).textContent=['灯光','白昼','夜港'][u.theme.value];dirty=true;return}
    if(id==='factory'){delete draft.tune[selection];detail=false;syncOpt();home();status("已恢复本款参数与外观");return}
-   if(id==='clear'){filters.reset();refresh();return}
+   if(id==='clear'||id==='clear-filters'){
+     filters.reset();preview=detail=false;refresh();
+     $('[data-filter=type]').focus({preventScroll:true});return
+   }
    if(id.startsWith('paint')){edit('finish',+id.slice(5));sliders();return}
    if(id.startsWith('gear')){const i=+id.slice(4);draft.gear=i?slOrbList[i].id:"auto";gear();status();return}
+ }
+ // Arrow navigation stays in the active list. Tab skips its other rows.
+ function listKey(e){
+   const key=e.code,target=e.target;
+   if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(key))return false;
+   const group=target.closest?.('.ah-list,.ah-roster,.ah-belt,.sf-extra,.sf-tabs');
+   if(!group)return false;
+   const buttons=[...group.querySelectorAll('button:enabled')].filter(b=>b.offsetParent!==null);
+   const i=buttons.indexOf(target);
+   if(i<0)return false;
+   const step=group.classList.contains('sf-extra')&&['ArrowUp','ArrowDown'].includes(key)?2:1;
+   const next=key==='Home'?0:key==='End'?buttons.length-1:
+     clamp(i+(['ArrowDown','ArrowRight'].includes(key)?step:-step),0,buttons.length-1);
+   e.preventDefault();
+   const item=buttons[next];
+   item.focus({preventScroll:true});item.scrollIntoView({block:'nearest',inline:'nearest'});
+   if(next!==i&&(item.dataset.art||item.classList.contains('ah-role')))item.click();
+   return true
  }
  function key(e){
    if(e.metaKey||e.ctrlKey||e.altKey)return;
    const k=e.code;e.stopImmediatePropagation();
    if(filters.key(e))return;
+   if(!mobile&&dialog.hidden&&listKey(e))return;
    if(e.target.dataset?.filter&&(k==='ArrowUp'||k==='ArrowDown')){
      e.preventDefault();studio.menu();filters.click(e.target);return
    }
-   if(k==="Escape"){e.preventDefault();if(!dialog.hidden)act('cancel');else if(room.classList.contains('rc6-open'))act('tune');else act('back');return}
+   if(k==="Escape"){e.preventDefault();if(e.repeat)return;if(!dialog.hidden)act('cancel');else if(room.classList.contains('rc6-open'))act('tune');else act('back');return}
    if(k==="Tab"){
-     const list=[...(dialog.hidden?room:dialog).querySelectorAll("button,input")].filter(x=>
-       !x.disabled&&x.tabIndex>=0&&x.offsetParent!==null&&getComputedStyle(x).visibility!=='hidden');
+     const list=[...(dialog.hidden?room:dialog).querySelectorAll("button,input")].filter(x=>{
+       if(x.disabled||x.tabIndex<0||x.offsetParent===null||getComputedStyle(x).visibility==='hidden')return false;
+       const group=x.closest('.ah-list,.ah-roster,.ah-belt');
+       if(!group||mobile)return true;
+       return group.contains(document.activeElement)?x===document.activeElement:x.getAttribute('aria-pressed')==='true'
+     });
      const at=list.indexOf(document.activeElement);
      if(list.length){e.preventDefault();list[(at<0?(e.shiftKey?list.length-1:0):at+(e.shiftKey?-1:1)+list.length)%list.length].focus()}
      return
    }
-   if(!dialog.hidden||e.target.tagName==="INPUT"||e.target.tagName==="BUTTON"&&["Enter","NumpadEnter","Space"].includes(k))return;
+   if(!dialog.hidden||e.target.tagName==="INPUT"||e.target.tagName==="BUTTON"&&["Enter","NumpadEnter","Space"].includes(k)){
+     if(e.repeat&&e.target.tagName==='BUTTON'&&!e.target.dataset.delta)e.preventDefault();
+     return
+   }
+   if(e.repeat&&['KeyF','KeyV','KeyR'].includes(k))return;
    e.preventDefault();
    if(k==='KeyQ'||k==='KeyE'){if(onHero()&&!e.repeat)chooseRole(k==='KeyQ'?'prev':'next')}
    else if(k==='KeyV')act('live');
@@ -816,6 +873,7 @@ function openBlackTide(n,prior){
    if(!t){filters.close();return}
    if(t.disabled||(!dialog.hidden&&!dialog.contains(t)))return;
    if(t.dataset.filter||t.dataset.choice!==undefined){studio.menu();filters.click(t);return}
+   if(filters.open)filters.close();
    if(t.dataset.art){
      studio.menu();detail=false;preview=false;choose(t.dataset.art);
      return
@@ -852,7 +910,11 @@ function openBlackTide(n,prior){
  };
  pad.onpointercancel=pad.onpointerup=pad.onlostpointercapture=e=>pointers.delete(e.pointerId);
  pad.addEventListener('wheel',e=>{
-   e.preventDefault();e.stopPropagation();if(b&&!preview)adjust(Math.exp(clamp(-e.deltaY*.0015,-.3,.3)),(e.clientX-b.left)/b.width-.5,(e.clientY-b.top)/b.height-.5)
+   if(e.ctrlKey||e.metaKey)return;
+   e.preventDefault();e.stopPropagation();
+   if(!b||preview||filters.open)return;
+   const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?b.height:1);
+   adjust(Math.exp(clamp(-delta*.0015,-.3,.3)),(e.clientX-b.left)/b.width-.5,(e.clientY-b.top)/b.height-.5)
  },{passive:false});
  n.btRoom={frame,close,choose,assign,save,act,get hero(){return actor},get tryOn(){return onHero()},get index(){return items.indexOf(entry())},get draft(){return rc6Clean(draft)}};
  try{

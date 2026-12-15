@@ -191,3 +191,111 @@
  .m-title .sl-title-head [data-act=settings] span{display:none}
  .m-title .sl-title-head [data-act=settings]{min-width:32px;justify-content:center}
 }
+
+/* Desktop. Size the controls against the shorter dimension so wider
+   displays reveal more of the port without stretching the menu. */
+@media(orientation:landscape) and (min-width:760px) and (min-height:320px){
+ :root[data-phone="0"] .menu[data-screen=title]{
+  --home-x:5.2vw;--home-width:min(42vw,98vh,max(390px,67vh));
+  --home-font:clamp(14px,min(1.55vw,calc(5px + 1.53vh)),42px);
+  --home-row:clamp(min(10vh,39px),min(5.8vw,7.5vh),158px);
+  --home-cta:clamp(min(13vh,48px),min(7.5vw,9.2vh),186px);
+  --home-gap:clamp(10px,min(3vw,3.55vh),76px);
+  --home-rule:1px solid #c6dfed42
+ }
+ :root[data-phone="0"] .menu[data-screen=title] .m-veil{
+  background:linear-gradient(180deg,#010911e0,transparent 20%,transparent 71%,#020914a8),
+    linear-gradient(90deg,#05111df2,#061423cc var(--home-x),#07162594 calc(var(--home-x) + var(--home-width)*.88),transparent calc(var(--home-x) + var(--home-width)*1.56))
+ }
+ :root[data-phone="0"] .m-title .sl-title-head{
+  min-height:clamp(56px,10.8vh,210px);position:relative;
+  background:linear-gradient(90deg,#bddbe442,transparent 44%,transparent 58%,#bddbe442) bottom/100% 1px no-repeat
+ }
+ :root[data-phone="0"] .m-title .sl-title-head button{
+  height:2.9em;min-height:38px;letter-spacing:.065em;gap:.53em;position:relative
+ }
+ :root[data-phone="0"] .m-title .sl-home-nav{gap:2.1em}
+ :root[data-phone="0"] .m-title .sl-title-head .sl-mark{width:1.32em;height:1.32em}
+ :root[data-phone="0"] .m-title .m-env-bar .m-dim{
+  font-family:var(--f-mono);font-size:1.19em;line-height:1;letter-spacing:.04em;padding-right:.82em
+ }
+ :root[data-phone="0"] .m-title .m-env-bar b{color:#dbe6ec;letter-spacing:.045em;margin-inline:.64em .85em}
+ :root[data-phone="0"] .menu[data-screen=title] .m-title-main{
+  width:var(--home-width);margin-block:auto;padding-bottom:5vh
+ }
+ :root[data-phone="0"] .menu[data-screen=title] .m-title .m-word{gap:4%;color:#f9f6ee}
+ :root[data-phone="0"] .m-title .m-word svg{width:74%;filter:drop-shadow(0 .06em .12em #0003)}
+ :root[data-phone="0"] .m-title .m-word span{font-size:8.3cqi;letter-spacing:.055em}
+ :root[data-phone="0"] .menu[data-screen=title] .m-title-main .m-premise{
+  font-size:max(13px,3.35cqi);line-height:1.55;letter-spacing:.05em;margin-top:calc(var(--home-gap)*.78)
+ }
+ :root[data-phone="0"] .menu[data-screen=title] .m-title-main .m-pick{
+  font-size:max(14px,3.7cqi);grid-template-columns:22% minmax(0,1fr);
+  background:linear-gradient(90deg,#07152038,#071625a6)
+ }
+ :root[data-phone="0"] .m-title .m-pick label{
+  font-size:.9em;letter-spacing:.095em;gap:.62em;color:#bed3db
+ }
+ :root[data-phone="0"] .m-title .m-pick .sl-mark{width:1.21em;height:1.21em;color:#a7d2d7;stroke-width:1.55}
+ :root[data-phone="0"] .m-title .m-pick .seg button{letter-spacing:.1em;color:#d3e1e8}
+ :root[data-phone="0"] .m-title .m-pick .seg [aria-pressed=true]{
+  color:#ffc670;background:linear-gradient(0deg,#e99f3830,#d8913005 90%)
+ }
+ :root[data-phone="0"] .m-title .m-pick .seg [aria-pressed=true]::after{
+  height:max(2px,.48cqi);background:#ffbd5a;box-shadow:0 -1px .6em #fdaa383b
+ }
+ :root[data-phone="0"] .menu[data-screen=title] .m-title .m-actions .btn{
+  font-size:max(14px,3.8cqi);letter-spacing:.09em
+ }
+ :root[data-phone="0"] .menu[data-screen=title] .m-title .m-actions .primary{
+  font-size:max(17px,4.5cqi);font-weight:600;letter-spacing:.13em;
+  background:linear-gradient(112deg,#ffd180,#ffb649 78%,#ffab3d);
+  box-shadow:inset 0 1px #ffe6b6,inset 0 -.55cqi #df842073;--cut:2.6cqi
+ }
+ :root[data-phone="0"] .menu[data-screen=title] .m-title .m-actions .ig-enter{
+  background:linear-gradient(110deg,#122e3df5,#102431f7);border-color:#81b4c494
+ }
+ :root[data-phone="0"] .m-title .m-actions .ig-enter small{font-size:.74em;letter-spacing:.08em}
+}
+
+/* Keep keyboard focus distinguishable from the current gold selection. */
+:root[data-phone="0"] .menu .m-title button:focus-visible,
+:root[data-phone="0"] .menu.pad-nav .m-title button:focus{
+ outline:max(2px,.1vw) solid #adf2ec;outline-offset:-3px
+}
+:root[data-phone="0"] .menu .m-title .sl-title-head button:is(:focus-visible,.pad-nav :focus){
+ outline-color:transparent;box-shadow:inset 0 calc(-1 * max(2px,.12vw)) #acede6;
+ background:linear-gradient(0deg,#85d3db1c,transparent 65%)
+}
+:root[data-phone="0"] .menu[data-screen=title] .m-title .m-actions .primary:is(:focus-visible,.pad-nav :focus){
+ position:relative;outline-color:transparent
+}
+:root[data-phone="0"] .m-title .m-actions .primary:is(:focus-visible,.pad-nav :focus)::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ --edge:max(2px,.12vw);--stroke:#fff0c9;
+ box-shadow:inset 0 0 0 var(--edge) var(--stroke);
+ background:linear-gradient(315deg,var(--stroke) calc(var(--cut)*.7071 + var(--edge)),transparent 0)
+}
+@media(hover:hover){
+ :root[data-phone="0"] .m-title .sl-title-head button:is(:hover,:focus-visible) :is(.sl-mark,span){
+  color:#ffce83
+ }
+ :root[data-phone="0"] .menu .m-title .m-pick .seg button[aria-pressed=false]:hover{
+  color:#efffff;background:linear-gradient(0deg,#8bd2e12e,#8bd2e100)
+ }
+ :root[data-phone="0"] .menu .m-title .m-pick .seg button[aria-pressed=true]:hover{color:#ffe1a5}
+ :root[data-phone="0"] .menu[data-screen=title] .m-title .m-actions .ig-enter:hover{
+  border-color:#9edbdc;background:linear-gradient(110deg,#1c4151,#143240);filter:none
+ }
+ :root[data-phone="0"] .menu[data-screen=title] .m-title .m-actions .primary:hover{filter:brightness(1.09)}
+ :root[data-phone="0"] .menu[data-screen=title] .m-title button:active,
+ :root[data-phone="0"] .menu[data-screen=title] .m-title .m-actions .btn:active{filter:brightness(.89)}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+ :root[data-phone="0"] .m-title button{
+  transition:color .14s,border-color .16s,filter .1s
+ }
+ :root[data-phone="0"] .m-title .m-actions .sl-mark{transition:transform .16s ease-out}
+ :root[data-phone="0"] .m-title .m-actions button:hover :is(.sl-deploy,.sl-arrow){transform:translateX(.18em)}
+ :root[data-phone="0"] .m-title .m-actions .ig-enter:hover .sl-crew{transform:scale(1.075)}
+}

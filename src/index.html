@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#07131c">
-<title>SALTLINE 盐线 · 重装围港 · 第三人称 · RC20</title>
+<title>SALTLINE 盐线 · 重装围港 · 第三人称 · RC21</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%230d151c' width='32' height='32' rx='5'/%3E%3Cpath fill='%23ffb347' d='M7 5h18v5H12v4h13v13H7v-5h13v-4H7z'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style><!--@style ui/base.css--></style>
@@ -30,13 +30,24 @@
 <style><!--@style ui/fitting.css--></style>
 <style><!--@style ui/home19.css--></style>
 <style><!--@style ui/system19.css--></style>
+<style><!--@style ui/desktop.css--></style>
 </head>
 <body>
 <div id="app">
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+    <g id="sl-wordmark" fill-rule="evenodd">
+    <path d="M26 0H101L96 29H36L32 50H77L93 65L86 113L65 132H0L5 104H56L60 79H18L3 63L10 16Z"/>
+    <path d="M91 132 146 0H182L189 132H156L155 106H131L122 132ZM140 80H155L154 27Z"/>
+    <path d="M220 0H253L237 103H289L284 132H199ZM278 0H382L377 29H341L325 132H292L308 29H273Z"/>
+    <path d="M398 0H431L415 103H465L460 132H377ZM496 0H529L508 132H475Z"/>
+    <path d="M552 0H585L605 71L616 0H648L627 132H595L575 61L564 132H531Z"/>
+    <path d="M657 0H756L751 29H686L682 52H736L731 80H678L674 103H739L734 132H636Z"/>
+   </g>
+  </defs></svg>
   <canvas id="view" tabindex="0"></canvas>
   <div id="ui"></div>
   <div id="boot">
-    <div class="boot-mark">SALTLINE</div>
+    <div class="boot-mark" aria-label="SALTLINE"><svg viewBox="0 0 756 132" fill="currentColor" aria-hidden="true"><use href="#sl-wordmark"/> </svg></div>
     <div class="boot-sub" id="boot-msg">正在搭建码头</div>
     <div class="boot-bar"><i id="boot-fill"></i></div>
   </div>

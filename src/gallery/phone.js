@@ -17,6 +17,7 @@ function slFitting(room){
    b.innerHTML=(glyph?icon(glyph):'')+label;return b
  };
  room.classList.add('sl-fitting');
+ const desktop=!room.classList.contains('sf-touch');
  const center=$('.ah-center'),roster=$('.ah-roster'),stock=$('.ah-stock'),panel=$('.ah-panel'),deck=$('.ah-deck');
  const left=make('aside','sf-people',room),top=make('header','sf-head',left);
  top.appendChild(button('back'));button('back').innerHTML=icon('back')+'返回';
@@ -29,6 +30,7 @@ function slFitting(room){
  }
  const slots=make('div','sf-head',deck);slots.innerHTML='<h2>出战装备</h2>';
  const swap=add(slots,'change-current','<small>点按更换</small>');
+ if(desktop)swap.querySelector('small').textContent='更换当前';
  deck.prepend(slots);
  const quick=make('div','sf-quick',center),extra=make('div','sf-extra',center);
  const large=button('solo'),reset=button('reset');
@@ -47,11 +49,24 @@ function slFitting(room){
  const views={all:'整枪',side:'侧视',body:'枪身',rail:'导轨',fore:'鱼骨',mag:'弹匣'};
  for(const [id,label] of Object.entries(views))add(cuts,'view-'+id,label);
  const popups={views:[view,extra],motions:[motion,moves],details:[inspect,cuts]};
+ if(desktop){
+   const guide=add(bar,'shortcuts','操作');
+   const help=make('div','sf-extra sf-help',center);
+   const keys=[['左键拖动','旋转'],['右键拖动','平移'],['滚轮','缩放'],['双击 / R','复位'],
+     ['F','切换大图'],['Q / E','切换角色'],['← / →','切换款式'],['1 – 5','选择装备位'],['Esc','返回上层']];
+   for(const [key,action] of keys){make('kbd','',help,key);make('span','',help,action)}
+   popups.shortcuts=[guide,help];
+   for(const [id,key] of [['solo','F'],['reset','R'],['spin','Space'],['back','Escape']])
+     button(id).setAttribute('aria-keyshortcuts',key);
+   reset.title='双击模型或按 R 复位';
+ }
  for(const [key,[trigger,content]] of Object.entries(popups)){
    content.id='sf-'+key;trigger.setAttribute('aria-controls',content.id);
    content.setAttribute('role','group');content.setAttribute('aria-label',trigger.textContent)
  }
  const head=make('div','sf-portrait-name',center);
+ const keys=make('div','sf-keys',center);
+ keys.innerHTML='<kbd>Q</kbd><kbd>E</kbd> 切换角色';
  const portrait=make('div','sf-portrait-nav',center);
  portrait.append(button('role-prev'),button('role-next'));
  const hint=make('div','sf-rotate',center,'竖起手机查看全身');
@@ -61,6 +76,11 @@ function slFitting(room){
  add(pickHeader,'cancel-pick','取消','back');
  const dest=make('h2','',pickHeader);
  stock.prepend(pickHeader);
+ const count=make('div','sf-catalogue',stock);
+ $('.ah-pick').after(count);
+ const total=make('span','',count);
+ total.setAttribute('aria-live','polite');
+ const clear=add(count,'clear-filters','清除筛选','reset');
  const meta=make('div','sf-pick-info',center);
  meta.innerHTML='<div class="sf-code"></div><div class="sf-kind"></div>';
  const tabs=make('nav','sf-tabs',center);
@@ -101,6 +121,7 @@ function slFitting(room){
  const number=i=>String(i+1).padStart(2,'0');
  let active=-1,opened='';
  function page(index=-1){
+   if(active>=0&&index<0&&panel.contains(document.activeElement))button('page'+active).focus({preventScroll:true});
    active=index;title.textContent=tabNames[index]||'';
    room.dataset.panel=String(index);factory.hidden=index!==0;
    room.classList.toggle('sf-open',index>=0);
@@ -110,9 +131,18 @@ function slFitting(room){
    })
  }
  function menu(id){
+   if(opened&&opened!==id){
+     const [trigger,content]=popups[opened];
+     if(content.contains(document.activeElement))trigger.focus({preventScroll:true})
+   }
    opened=id||'';
    for(const [key,[trigger,content]] of Object.entries(popups)){
      content.hidden=key!==id;trigger.setAttribute('aria-expanded',String(id===key))
+   }
+   if(id&&desktop&&popups[id][0].matches(':focus-visible')){
+     const panel=popups[id][1];
+     const available=[...panel.querySelectorAll('button:enabled')].filter(b=>b.offsetParent!==null);
+     (available.find(b=>b.getAttribute('aria-pressed')==='true')||available[0])?.focus({preventScroll:true})
    }
  }
  function pose(id){
@@ -133,10 +163,12 @@ function slFitting(room){
    const big=next==='portrait';
    if(next==='fit')quick.append(reset,view);
    else bar.append(view,reset);
+   if(desktop)(next==='fit'?quick:bar).append(popups.shortcuts[0]);
    large.innerHTML=big?icon('close')+'退出':icon('wide')+'大图';
    large.setAttribute('aria-label',big?'退出大图':'打开大图');
    page(returning&&next==='pick'?returnPanel:-1);
    if(next==='pick'&&i!==undefined){slot=i;dest.textContent='装备 · '+number(slot)}
+   if(desktop)large.title=big?'退出大图 (F)':'打开大图 (F)'
  }
  function refresh(draft,e,shown,changed,role){
    const hero=room.classList.contains('rc12-try');
@@ -146,6 +178,10 @@ function slFitting(room){
    if(room.dataset.stage!=='pick')return;
    const from=draft.ids.indexOf(e.key),other=from!==-1&&from!==slot;
    const valid=shown?.includes(e);
+   const filtered=!!stock.querySelector('.sf-filtered');
+   const label='共 '+shown.length+' 款';
+   if(total.textContent!==label)total.textContent=label;
+   clear.disabled=!filtered;
    const before=rc6ByKey.get(draft.ids[slot]);
    $('.sf-code').innerHTML='<b>'+e.code+'</b>'+e.name;
    $('.sf-kind').textContent=rc6Lines[e.line]+'  /  '+e.kind;

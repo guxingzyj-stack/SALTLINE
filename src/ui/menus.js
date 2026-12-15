@@ -72,16 +72,7 @@ function slTitleStack(){
    <nav class="sl-home-nav" aria-label="主页工具">${nav('ig','机甲展厅')}${nav('controls','操作')}${nav('settings','设置')}
     <button id="sl-expand" type="button" hidden>全屏</button></nav>
  </header>`;
- const word=`<svg viewBox="0 0 756 132" fill="currentColor" aria-hidden="true">
-   <g fill-rule="evenodd">
-    <path d="M26 0H101L96 29H36L32 50H77L93 65L86 113L65 132H0L5 104H56L60 79H18L3 63L10 16Z"/>
-    <path d="M91 132 146 0H182L189 132H156L155 106H131L122 132ZM140 80H155L154 27Z"/>
-    <path d="M220 0H253L237 103H289L284 132H199ZM278 0H382L377 29H341L325 132H292L308 29H273Z"/>
-    <path d="M398 0H431L415 103H465L460 132H377ZM496 0H529L508 132H475Z"/>
-    <path d="M552 0H585L605 71L616 0H648L627 132H595L575 61L564 132H531Z"/>
-    <path d="M657 0H756L751 29H686L682 52H736L731 80H678L674 103H739L734 132H636Z"/>
-   </g>
- </svg><span>盐线</span>`;
+ const word=`<svg viewBox="0 0 756 132" fill="currentColor" aria-hidden="true"><use href="#sl-wordmark"/></svg><span>盐线</span>`;
  function brief(scenario,mode){
    if(mode==='holdout')return '守住泊位，抵御连续进攻，波次间可补给。';
    return scenario==='classic'?'切断三条链路，击败码头首领，登船撤离。':
@@ -149,14 +140,14 @@ s.className="menu",s.dataset.screen="none",s.innerHTML=`
     </section>
 
     <section class="m-screen m-card m-dead" data-s="dead" aria-label="信号中断">
-      <div class="m-k">破袭手倒下</div>
+      <div class="m-k" data-f="failed-location">行动失败</div>
       <h2 class="m-h">信号中断</h2>
       <dl class="m-stats"><div><dt>存活时间</dt><dd data-f="dead-time">00:00</dd></div><div data-only="mission"><dt>已切断中继</dt><dd data-f="dead-relays">0/3</dd></div><div data-only="holdout"><dt>已清波次</dt><dd data-f="dead-wave">0</dd></div><div data-only="holdout"><dt>已击毁机械</dt><dd data-f="dead-kills">0</dd></div><div data-only="holdout"><dt>得分</dt><dd data-f="dead-score">0</dd></div><div data-only="holdout"><dt>最佳</dt><dd data-f="dead-best">0</dd></div></dl>
-      <div class="m-actions col"><button class="btn primary" data-act="retry">重试</button><button class="btn" data-act="totitle">切换场景 / 返回标题</button></div>
+      <div class="m-actions col"><button class="btn primary" data-act="retry">重试</button><button class="btn" data-act="totitle">返回首页</button></div>
     </section>
 
     <section class="m-screen m-card m-debrief" data-s="complete" aria-label="战后简报">
-      <div class="m-k">4 号泊位 \xB7 战后简报</div>
+      <div class="m-k" data-f="complete-location">战后简报</div>
       <h2 class="m-h">盐线断网</h2>
       <div class="m-rating"><span>评级</span><b data-f="rating">干净</b></div>
       <dl class="m-stats">
@@ -165,7 +156,7 @@ s.className="menu",s.dataset.screen="none",s.innerHTML=`
         <div><dt>已击毁机械</dt><dd data-f="kills">0</dd></div>
         <div><dt>重试次数</dt><dd data-f="retries">0</dd></div>
       </dl>
-      <div class="m-actions col"><button class="btn primary" data-act="redeploy">再次出击</button><button class="btn" data-act="totitle">切换场景 / 返回标题</button></div>
+      <div class="m-actions col"><button class="btn primary" data-act="redeploy">再次出击</button><button class="btn" data-act="totitle">返回首页</button></div>
     </section>
 
     <div class="panel sl-system" role="dialog" aria-modal="true" aria-label="设置与操作" tabindex="-1" hidden>
@@ -247,7 +238,7 @@ s.className="menu",s.dataset.screen="none",s.innerHTML=`
         <div class="row"><label for="s-gsens">陀螺仪灵敏度</label><div class="slider"><input id="s-gsens" type="range" min="0.3" max="3" step="0.05"><output data-o="gsens"></output></div></div>
 
       </div>
-      <div class="panel-b" data-pane="controls" hidden>
+      <div class="panel-b" data-pane="controls" aria-label="操作指南" tabindex="0" hidden>
         ${n.display?.phone?'<h3>触屏</h3>'+rL:''}
         <h3>键盘 \xB7 鼠标</h3>${sL}
         <p class="panel-note">如果浏览器无法捕获鼠标，按住鼠标键拖拽即可转向（左键同时开火，右键同时瞄准）。方向键或 <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 也可转向，<kbd>Enter</kbd> 开火。</p>
@@ -446,6 +437,9 @@ for(let G of r(".seg button[data-tsize]"))G.setAttribute("aria-pressed",String(G
     for(let G of r(".seg button[data-dn]"))G.setAttribute("aria-pressed",String(G.dataset.dn===(i.density||"normal")));
     s.dataset.mode=i.mode;
     let _sc=i.scenario==="classic"?"classic":"expanded",_pr=s.querySelector(".m-premise"),_lb=l.querySelector("b"),_ls=l.querySelector("span");
+    const locationName=_sc==='classic'?'4 号泊位':'盐线要塞';
+    c('failed-location').textContent=locationName+' · 行动失败';
+    c('complete-location').textContent=locationName+' · 战后简报';
     let _tp=slTod[i.tod]||slTod.dusk,_wp=slWx[i.weather]||slWx.storm,_dp=slDn[i.density]||slDn.normal,_dim=s.querySelector(".m-dim");
     if(_dim)_dim.textContent=_tp.clock;
     let _es=c("envsum");
@@ -717,6 +711,21 @@ if(J.dataset.tsize){
       }else if(W.repeat&&(W.code==='Enter'||W.code==='Space'))W.preventDefault();
       return
     }
+    if(!W.altKey&&!W.ctrlKey&&!W.metaKey&&W.target.matches('.m-title .m-pick button')&&
+       ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(W.code)){
+      const group=W.target.parentElement,items=[...group.querySelectorAll('button:enabled')];
+      const i=items.indexOf(W.target);
+      W.preventDefault();W.stopPropagation();
+      if(W.code==='ArrowUp'||W.code==='ArrowDown'){
+        const rows=r('.m-title .m-pick .seg'),next=rows.indexOf(group)+(W.code==='ArrowUp'?-1:1);
+        rows[next]?.querySelector('[aria-pressed=true]')?.focus();return
+      }
+      const next=W.code==='Home'?0:W.code==='End'?items.length-1:(i+(W.code==='ArrowLeft'?-1:1)+items.length)%items.length;
+      if(!W.repeat){
+        items[next].focus();if(items[next].getAttribute('aria-pressed')!=='true')items[next].click()
+      }
+      return
+    }
     if(!a.hidden&&W.target.dataset?.tab&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(W.code)){
       const tabs=r('.panel .tab'),dir=W.code==='ArrowDown'||W.code==='ArrowRight'?1:-1;
       const index=W.code==='Home'?0:W.code==='End'?tabs.length-1:(tabs.indexOf(W.target)+dir+tabs.length)%tabs.length;
@@ -732,7 +741,7 @@ if(J.dataset.tsize){
   let C=()=>{
     let W=pending?dialog:a.hidden?s.querySelector(`.m-screen[data-s="${p
     }"]`):a;
-    return W?[...W.querySelectorAll("button, input")].filter(J=>!J.disabled&&J.offsetParent!==null):[]
+    return W?[...W.querySelectorAll('button, input, [data-pane="controls"][tabindex="0"]')].filter(J=>!J.disabled&&J.offsetParent!==null&&getComputedStyle(J).visibility!=='hidden'):[]
   };
   function A(W){
     let J=C();
