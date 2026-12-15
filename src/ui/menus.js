@@ -133,6 +133,7 @@ s.className="menu",s.dataset.screen="none",s.innerHTML=`
       </div>
       <aside class="sl-report" aria-label="本局进度">
         <header>${symbol('map')}<strong data-f="brief-map"></strong><time data-f="brief-time"></time></header>
+        <figure class="sl-port-chart" data-f="brief-port"></figure>
         <div><span data-f="brief-mode"></span><span data-f="brief-task"></span></div>
         <div class="sl-progress" data-f="brief-progress" aria-hidden="true"></div>
       </aside>
@@ -277,6 +278,7 @@ s.className="menu",s.dataset.screen="none",s.innerHTML=`
     const defense=run.mode==='holdout',count=run.relays?.length||0;
     c('brief-map').textContent=run.scenario==='classic'?'经典泊位':'扩展要塞';
     c('brief-time').textContent=Z(run.time);
+    slDrawChart(c('brief-port'),n);
     c('brief-mode').textContent=(defense?'固守':'任务')+' · '+lb[i.difficulty].label;
     c('brief-task').textContent=defense?'第 '+(run.wave||1)+' 波 · '+(run.score||0)+' 分':
       run.allCut?(run.bossAlive?'击毁铁卫指挥官':'登上接应船'):'已切断中继 '+(run.cut||0)+' / '+count;

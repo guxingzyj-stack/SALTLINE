@@ -194,7 +194,7 @@ async function cL(){
       }
     }else x&&(h("player",m),h("weapon",m),h("enemies",m),h("explosives",m));
     if(t.weapon&&t.weapon.setWetness&&t.level&&t.level.interiorBoxes&&t.level.interiorBoxes[0]){
-      let v=t.level.interiorBoxes[0],y=t.camera.position,b=y.x>v.min.x&&y.x<v.max.x&&y.z>v.min.z&&y.z<v.max.z&&y.y<v.max.y;
+      let b=slInteriorAt(t.level,t.camera.position);
       c+=((b?.3:1)-c)*Math.min(1,m*(b?.25:.6));
       try{
         t.weapon.setWetness(c)

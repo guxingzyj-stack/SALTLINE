@@ -42,7 +42,7 @@ var lT="saltline.settings.v1",tL={
  T0.zenith.setRGB(...tp.zen);T0.horizon.setRGB(...tp.hor);T0.horizonAway.setRGB(...tp.horAway);T0.fog.setRGB(...tp.fog);
  R.sunDir&&R.sunDir.copy(sd);
       if(R.sun){
-        ZM(R.sun,new K(-41,-.2,-33),new K(37,32,31),new K(-41,-3,-64),new K(72,36,34));
+        slShadowWindow(R.sun);
         R.sun.color.setRGB(tp.sunCol[0],tp.sunCol[1],tp.sunCol[2]);
         R.sun.intensity=tp.sunInt*wp.sunMul;
       }

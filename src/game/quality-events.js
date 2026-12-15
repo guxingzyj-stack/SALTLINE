@@ -1,5 +1,5 @@
 var Kn={
-  min:new K(-40,0,-30),max:new K(40,30,30),groundY:0,seaY:-1.6,quayX:30
+  min:new K(-75,0,-60),max:new K(45,30,60),groundY:0,seaY:-1.6,quayX:30
 },Z0={
   dir:new K(-.76,.17,-.62).normalize(),color:new Qe(1,.46,.22),intensity:10.5
 },T0={
@@ -17,6 +17,9 @@ ultra:{
     name:"ultra",scale:1.32,msaa:4,shadow:4096,tex:1024,volSteps:36,ao:!0,planar:.88,bloom:!0,motionBlur:!0,rain:1.15
   }
 };
+function slInWorld(p){
+  return p.x>=Kn.min.x&&p.x<=Kn.max.x&&p.z>=Kn.min.z&&p.z<=Kn.max.z
+}
 function slQMode(p){
   return p.q==="auto"||Object.prototype.hasOwnProperty.call(jr,p.q)?p.q:p.shot?"test":iL().quality
 }
@@ -297,7 +300,7 @@ function Jr(n){
   return Tr(r,!1)||new pt
 }
 function ig(n,{
-  castShadow:e=!0,receiveShadow:t=!0
+  castShadow:e=!0,receiveShadow:t=!0,stream=!1
 }={}){
   n.updateMatrixWorld(!0);
   let i=new Map,s=[];
@@ -325,8 +328,9 @@ function ig(n,{
     u.applyMatrix4(r.matrixWorld),i.get(c).geos.push(u)
   });
   let o=new At;
+  if(stream)o.stream=slSceneStream();
   for(let r of i.values()){
-    let a=new ht(Jr(r.geos),r.mat);
+    let a=stream?o.stream.merge(r.geos,r.mat,r.cast&&e):new ht(Jr(r.geos),r.mat);
     a.castShadow=r.cast&&e,a.receiveShadow=r.recv&&t,a.layers.mask=r.layers,o.add(a)
   }
   for(let r of s){

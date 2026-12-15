@@ -101,6 +101,11 @@ n.events?.on?.("rc6:loadout",ev=>{
     rdCtx.textAlign="center";
     rdCtx.textBaseline="middle";
     rdCtx.fillText("N",nx,ny);
+    const place=slPortArea(n.level,pl.pos);
+    if(place!==rd.dataset.area){
+      rd.dataset.area=place;
+      rd.querySelector(".h-radar-meta span").textContent=place;
+    }
     let gm=n.game&&n.game.run;
 if(n.game?.orbs?.fields?.length){
  rdCtx.save();
@@ -112,6 +117,19 @@ if(n.game?.orbs?.fields?.length){
    rdCtx.beginPath();rdCtx.arc(px,py,Math.max(3,fx.spec.radius*rad/rng),0,Math.PI*2);rdCtx.fill();rdCtx.stroke()
  }
  rdCtx.restore()
+}
+if(n.level.districts){
+  // Optional service stations use the same symbol as the pause chart.
+  const cs=Math.cos(pl.yaw),sn=Math.sin(pl.yaw);
+  rdCtx.save();rdCtx.lineWidth=4;rdCtx.strokeStyle="#89efdc";
+  for(const d of n.level.districts){
+    const dx=d.x-pl.pos.x,dz=d.z-pl.pos.z,dist=Math.hypot(dx,dz);
+    if(dist>=rng||dist<3)continue;
+    const px=cx+(dx*cs-dz*sn)*rad/rng,py=cy+(dx*sn+dz*cs)*rad/rng;
+    rdCtx.beginPath();rdCtx.moveTo(px-8,py);rdCtx.lineTo(px+8,py);
+    rdCtx.moveTo(px,py-8);rdCtx.lineTo(px,py+8);rdCtx.stroke();
+  }
+  rdCtx.restore()
 }
 if(gm?.ammoDrops){
   const yaw=pl.yaw,sn=Math.sin(yaw),co=Math.cos(yaw);

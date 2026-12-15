@@ -18,7 +18,7 @@ async function check(browser) {
     if(message.type()==='error' || /WebGL: INVALID|GL_INVALID|FRAMEBUFFER_INCOMPLETE/.test(message.text()))
       errors.push(message.text().slice(0,240));
   });
-  const url = pathToFileURL(process.argv[2] || path.join(__dirname, '../dist/SALTLINE-Armory-RC21.html'));
+  const url = pathToFileURL(process.argv[2] || path.join(__dirname, '../dist/SALTLINE-Armory-RC22.html'));
   url.search = '?q=medium&step=1&dt=0.05&noaudio=1';
   await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:120000});
   await page.waitForFunction(()=>window.__ready && __step===0,null,{timeout:120000});
@@ -119,7 +119,16 @@ async function check(browser) {
   for(const [width,height] of [[390,844],[844,390],[568,320]]){
     await page.setViewportSize({width,height});
     assert(Math.abs((await frames()).aspect-width/height)<.001);
+    if(width>height){
+      const chart=page.locator('.sl-report .sl-port-chart svg');
+      const rect=await chart.boundingBox();
+      assert(rect&&rect.width>=150&&rect.height>=150&&rect.y>=0&&rect.y+rect.height<=height,
+        '暂停页港区图尺寸 '+JSON.stringify(rect));
+      assert.equal(await chart.locator('circle').count(),8);
+      assert(await chart.evaluate(el=>__G.level.districts.every(d=>el.textContent.includes(d.label))));
+    }
   }
+  console.log('通过   横屏暂停页港区图、三个新区名称、七个补给点和当前位置');
   for(const tier of ['high','low','medium']){
     await page.evaluate(id=>document.querySelector('[data-q="'+id+'"]').click(),tier);
     assert.equal((await frames()).tier,tier);

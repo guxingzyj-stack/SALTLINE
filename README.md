@@ -1,4 +1,4 @@
-# SALTLINE 盐线 · 重装围港 RC21
+# SALTLINE 盐线 · 重装围港 RC22
 
 一款可离线游玩的 3D 港区动作游戏。选择六名角色中的一员，在经典泊位和扩展要塞执行任务，或挑战无尽固守。支持第一人称、第三人称、触屏、键鼠和标准手柄。
 
@@ -6,7 +6,20 @@
 
 ## 开始游戏
 
-从仓库下载 [离线游戏 HTML](dist/SALTLINE-Armory-RC21.html)，或用 **Code → Download ZIP** 下载并解压整个项目。用支持 WebGL 2 的浏览器打开本地的 `dist/SALTLINE-Armory-RC21.html`，无需安装游戏或连接服务器。画面卡顿时可在「设置 → 常用」里选「流畅」。
+从仓库下载 [离线游戏 HTML](dist/SALTLINE-Armory-RC22.html)，或用 **Code → Download ZIP** 下载并解压整个项目。用支持 WebGL 2 的浏览器打开本地的 `dist/SALTLINE-Armory-RC22.html`，无需安装游戏或连接服务器。画面卡顿时可在「设置 → 常用」里选「流畅」。
+
+### 探索港区
+
+两张地图的陆地范围都扩至 105 × 120 米。原有出生点、中继和接应船仍在内港。沿着路面标线向西、北、南探索，每片新区都有一处补给点。任务和固守都可以进入新区。
+
+| 场景 | 西区 W1 | 北区 N2 | 南区 S3 |
+| --- | --- | --- | --- |
+| 经典泊位 | [机修车间](docs/RC22-机修车间.png) | [冷链货站](docs/RC22-冷链货站.png) | [铁路货场](docs/RC22-铁路货场.png) |
+| 扩展要塞 | [净水工区](docs/RC22-净水工区.png) | [雷达中心](docs/RC22-雷达中心.png) | [潮汐电站](docs/RC22-潮汐电站.png) |
+
+按 **P**、**Esc** 或轻触暂停键查看港区图。上方是北，橙色箭头显示位置和朝向，青色十字标出补给点。返回游戏后，雷达下方会显示当前区域。
+
+![手机横屏暂停时的经典泊位港区图](docs/RC22-手机港区图.png)
 
 ### 电脑端
 
@@ -16,7 +29,7 @@
 
 配装页按 Q 或 E 切换角色，按 1 至 5 选择装备位。用方向键浏览款式，按 F 进入大图。鼠标左键拖动旋转、右键拖动平移、滚轮缩放，双击模型或按 R 复位。桌面宽屏还有「操作」速查和「清除筛选」按钮。按 Esc 会先关闭当前展开的菜单。
 
-[上手指南](docs/桌面版上手指南.txt) · [桌面筛选](docs/RC21-桌面筛选.png) · [桌面参数](docs/RC21-桌面参数.png) · [游戏设置](docs/RC21-桌面设置.png) · [暂停](docs/RC21-桌面暂停.png)
+[上手指南](docs/桌面版上手指南.txt) · [桌面筛选](docs/RC21-桌面筛选.png) · [桌面参数](docs/RC21-桌面参数.png) · [游戏设置](docs/RC21-桌面设置.png) · [暂停](docs/RC22-桌面港区图.png)
 
 ## 开始行动
 
@@ -24,7 +37,7 @@
 
 竖屏时可点「全屏进入」或「暂用竖屏浏览」。竖屏浏览支持菜单、设置和选装，开始行动前会提示横放设备。实战中转为竖屏会暂停，转回横屏点「继续行动」。如果浏览器不支持全屏或方向锁定，请手动旋转设备。
 
-[手机横屏首页](docs/RC21-横屏首页.png) · [横屏提示](docs/RC19-横屏提示.png) · [竖屏首页](docs/RC21-竖屏首页.png) · [暂停](docs/RC19-暂停.png) · [游戏设置](docs/RC19-设置.png) · [竖屏设置](docs/RC19-竖屏设置.png)
+[手机横屏首页](docs/RC21-横屏首页.png) · [横屏提示](docs/RC19-横屏提示.png) · [竖屏首页](docs/RC21-竖屏首页.png) · [暂停](docs/RC22-手机港区图.png) · [游戏设置](docs/RC19-设置.png) · [竖屏设置](docs/RC19-竖屏设置.png)
 
 ## 角色配装
 
@@ -97,7 +110,7 @@
 | 用途 | 命令 |
 | --- | --- |
 | 检查发行包里的每个文件 | `python verify.py` |
-| 从源码构建并比对 RC21 网页摘要 | `python build.py --verify` |
+| 从源码构建并比对 RC22 网页摘要 | `python build.py --verify` |
 | 打包已校验的桌面离线版和上手指南 | `python tools/package_desktop.py` |
 | 修改后生成单独的版本 | `python build.py --output dist/custom.html` |
 | 默认构建或生成调试版 | `python build.py` 或 `python build.py --readable` |
@@ -109,17 +122,18 @@
 | 六种造型、腕屏、角色存储和网格释放 | `node tests/roster-check.cjs` |
 | 输入、菜单和触屏布局 | `node tests/input-check.cjs` |
 | 手机横屏、全屏与浏览器回退 | `node tests/mobile-check.cjs` |
-| 两张地图的通行检查 | `node tests/map-check.cjs` |
+| 陆地面积、连通性、地标步行与室内采样 | `node tests/map-check.cjs` |
+| 碰撞索引对照与可见区域提交范围 | `node tests/spatial-check.cjs` 和 `node tests/stream-check.cjs` |
 
-已安装 Chrome 和 Node.js 版 Playwright 的环境还可以运行三项可选测试。`node tests/desktop-browser.cjs` 检查桌面首页、设置、展厅、角色配装以及鼠标和键盘操作。`node tests/fitting-browser.cjs` 检查横竖屏、筛选与触摸滚动、键盘操作、参数、配装和动作。`node tests/scene-check.cjs` 检查首页镜头、切图、图形上下文恢复及画质切换。
+已安装 Chrome 和 Node.js 版 Playwright 的环境还可以运行四项可选测试。`node tests/scene-budget.cjs` 对照固定镜头的渲染统计，可加 `--full` 关闭分区对照。`node tests/desktop-browser.cjs` 检查桌面首页、设置、展厅、角色配装以及鼠标和键盘操作。`node tests/fitting-browser.cjs` 检查横竖屏、筛选与触摸滚动、键盘操作、参数、配装和动作。`node tests/scene-check.cjs` 检查首页镜头、切图、图形上下文恢复及画质切换。
 
-测试默认读取 RC21 网页。自定义版本可把路径接在脚本名之后，例如 `node tests/smoke.cjs dist/custom.html --all`。修改源码后与发行包摘要不同属于正常情况。
+测试默认读取 RC22 网页。自定义版本可把路径接在脚本名之后，例如 `node tests/smoke.cjs dist/custom.html --all`。修改源码后与发行包摘要不同属于正常情况。
 
-[项目结构和迭代说明](docs/开发说明.md) · [自动测试结果](docs/RC21-测试结果.txt) · [第三方组件](docs/ThirdParty.txt)
+[项目结构和迭代说明](docs/开发说明.md) · [自动测试结果](docs/RC22-测试结果.txt) · [第三方组件](docs/ThirdParty.txt)
 
 ## 版本与存档
 
-RC21 的离线 HTML 约 15.16 MB。88 组网格数据解码后与压缩前逐字节一致。原有设置、配装、视角和固守纪录的存储项不变。浏览器可能按本地文件路径分隔存储，新文件不一定自动继承旧存档。包内没有个人存档。
+RC22 的离线 HTML 约 15.23 MB。88 组网格数据解码后与压缩前逐字节一致。原有设置、配装、视角和固守纪录的存储项不变。浏览器可能按本地文件路径分隔存储，新文件不一定自动继承旧存档。包内没有个人存档。
 
 RC12 工程从发布页重新拆分，保留了部分缩写函数名。网页源码包包含完整运行资源与构建工具。Blender 原工程和旧版本压缩包由开发者在本地另存。直接运行游戏或从现有资源构建网页都不需要安装 Blender。
 

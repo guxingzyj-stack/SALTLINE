@@ -386,7 +386,12 @@ function pT(n){
     C.state==="paused"&&(l.show("none"),a(n.audio,"setPaused",!1),o.show(!0),r.setGameplay&&r.setGameplay(!0),R=!1,r.requestLock(),A("playing"),setTimeout(()=>ee(!0),700))
   }
   function j(Y){
-    let he=Y==="gull"||Y==="wasp"?"air":"ground",V=s&&s.enemySpawns||[],ne=V.filter(ye=>ye.type===he);
+    let he=Y==="gull"||Y==="wasp"?"air":"ground",V=s&&s.enemySpawns||[];
+    if(s?.outerSpawns&&(i.pos.x< -40||Math.abs(i.pos.z)>30)){
+      const nearby=V.concat(s.outerSpawns).filter(site=>site.type===he&&site.pos.distanceToSquared(i.pos)<48*48);
+      if(nearby.length)return nearby;
+    }
+    const ne=V.filter(ye=>ye.type===he);
     return ne.length?ne:V
   }
   function O(Y,{
@@ -418,7 +423,7 @@ function pT(n){
       Ge&&(Ue.x+=Ve,Ue.z+=ze)
     }else{
       let Ve=n.rng()*Math.PI*2;
-      Ue.set(Hn(V.x+Math.cos(Ve)*26,-34,26),0,Hn(V.z+Math.sin(Ve)*26,-26,24))
+      Ue.set(Hn(V.x+Math.cos(Ve)*26,Kn.min.x+4,Kn.quayX-4),0,Hn(V.z+Math.sin(Ve)*26,Kn.min.z+4,Kn.max.z-4))
     }
     return(Y==="gull"||Y==="wasp")&&Ue.y<2.5&&(Ue.y=Y==="wasp"?4.5+n.rng()*2.5:6+n.rng()*3),Ue
   }

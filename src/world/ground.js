@@ -22,15 +22,24 @@ function ps(n,e,t,i=4,s=0){
 var zo=n=>n<0?0:n>1?1:n,du=(n,e,t)=>{
   let i=zo((t-n)/(e-n));
   return i*i*(3-2*i)
-},wP=.385,Fi={
-  x0:-44,z0:-40,size:80
+};
+// Wetness, rain splashes and contact shadows share one padded square atlas.
+const Ha={x0:Kn.min.x,z0:Kn.min.z,w:Kn.quayX-Kn.min.x,h:Kn.max.z-Kn.min.z};
+const slWetSize=Math.max(Ha.w,Ha.h)+16;
+var wP=.385,Fi={
+  x0:Ha.x0+(Ha.w-slWetSize)/2,z0:Ha.z0+(Ha.h-slWetSize)/2,size:slWetSize
 },Pw=[[-30.5,6.6,2.6,1.7,.24],[-19.5,5.2,7.5,1.5,.27],[-11.5,7,5,1.2,.24],[-7.6,5.6,2.3,1.7,.2],[5.6,4.7,3.3,1.35,.26],[13,6.6,2.6,1.2,.2],[-13,-1.3,4.6,1.5,.2],[1,-1.6,3.4,1.4,.18],[12.5,-1.4,2.4,1.3,.18],[-3.5,-8.2,4.4,1.6,.2],[-20,-8.6,3.6,1.6,.18],[14.6,-19.5,2,3.6,.2],[23.5,6.9,3.2,2,.22],[23.2,-7.6,3.4,1.8,.2],[20.8,1.5,1.4,3.6,.16],[23.5,22.5,3,2,.2],[24,-25,2.8,2.6,.2],[-1,16.5,7,1.7,.2],[11.5,16.9,3.6,1.4,.18],[-17,15.8,3.2,1.5,.18],[8.6,12.3,1.5,3.4,.17],[-7.8,19.5,1.7,3.6,.17],[-8,25.8,6,1.3,.18],[9,25.9,4,1.2,.18],[-32,-4,2.6,3.4,.18],[-31,18,3,4,.18]],Iw=1,EP=.02;
-function SP(n,e){
+Pw.push(
+  [-43,-48,1.4,5,.24],[-44,-22,1.3,6,.25],[-43,-5,1.3,3,.2],[-42,19,1.5,5,.24],[-43,47,1.4,4,.22],[-58,4,5,1.4,.23],
+  [-63,-34,4,1.2,.2],[-37,-32,4.6,1.5,.27],[-14,-34,6,1.4,.22],[9,-32.5,4.2,1.5,.21],[24,-47,2.5,4.8,.23],
+  [-62,30,3.4,1.4,.23],[-31,32,6,1.3,.24],[-6,30,4.5,1.5,.22],[13,31,4,1.6,.23],[23,43,2,3.7,.24]
+);
+function SP(n,e,pools=Pw){
   let t=.5+(ps(n/8.5,e/8.5,11,4)-.47)*.3+(ps(n/2.4,e/2.4,23,3)-.5)*.14;
   for(let i=0;
-  i<Pw.length;
+  i<pools.length;
   i++){
-    let s=Pw[i],o=(n-s[0])/(s[2]*Iw),r=(e-s[1])/(s[3]*Iw),a=o*o+r*r;
+    let s=pools[i],o=(n-s[0])/(s[2]*Iw),r=(e-s[1])/(s[3]*Iw),a=o*o+r*r;
     a<9&&(t-=(s[4]+EP)*Math.exp(-a*a))
   }
   if(n>-37&&n<29){
@@ -47,10 +56,12 @@ function Dw(n){
   r<n;
   r++){
     let a=i+(r+.5)*o;
+    // Discard whole puddles per row before evaluating the falloff per texel.
+    const pools=Pw.filter(pool=>Math.abs(a-pool[1])<3*pool[3]*Iw);
     for(let l=0;
     l<n;
     l++){
-      let c=t+(l+.5)*o,u=(r*n+l)*4,f=SP(c,a);
+      let c=t+(l+.5)*o,u=(r*n+l)*4,f=SP(c,a,pools);
       e[u]=Math.round(zo(.5+(f-wP)*2.5)*255),e[u+1]=Math.round(zo(.5+(ps(c/5.5,a/5.5,41,3)-.5)*1.5+(.5-f)*.9)*255);
       let h=du(.6,.78,ps(c/1.4,a/1.4,77,4))*du(.47,.62,ps(c/9,a/9,91,2));
       e[u+2]=Math.round(zo(h)*255),e[u+3]=Math.round(zo(ps(c/22,a/.9,57,3)*.6+ps(c/13,a/13,63,3)*.4)*255)
@@ -93,24 +104,22 @@ function Hg(n,e,{
   let s=new li(n,e,e,$0,wi);
   return s.wrapS=s.wrapT=t?qs:Vi,s.magFilter=x0,s.minFilter=yn,s.generateMipmaps=!0,s.anisotropy=i,s.colorSpace=ci,s.needsUpdate=!0,s
 }
-var Ha={
-  x0:-40,z0:-30,w:70,h:60
-};
 function Fw(n,e=1){
   let t=document.createElement("canvas");
   t.width=t.height=n;
   let i=t.getContext("2d");
   i.fillStyle="#000",i.fillRect(0,0,n,n);
   let s=n/Ha.w,o=n/Ha.h;
+  const minPaint=1.28/Math.min(s,o);
   i.setTransform(s,0,0,o,-Ha.x0*s,-Ha.z0*o),i.globalCompositeOperation="lighter";
   let r="#ff0000",a="#00ff00",l='"Big Shoulders Display", "Barlow Condensed", Impact, "Arial Narrow", sans-serif',c=90210,u=()=>{
     c|=0,c=c+1831565813|0;
     let E=Math.imul(c^c>>>15,1|c);
     return E=E+Math.imul(E^E>>>7,61|E)^E,((E^E>>>14)>>>0)/4294967296
   },f=(E,M,_,T,w,S,R)=>{
-    i.strokeStyle=S,i.lineWidth=w,i.lineCap="butt",i.setLineDash(R||[]),i.beginPath(),i.moveTo(E,M),i.lineTo(_,T),i.stroke(),i.setLineDash([])
+    i.strokeStyle=S,i.lineWidth=Math.max(minPaint,w),i.lineCap="butt",i.setLineDash(R||[]),i.beginPath(),i.moveTo(E,M),i.lineTo(_,T),i.stroke(),i.setLineDash([])
   },h=(E,M,_,T,w,S)=>{
-    i.strokeStyle=S,i.lineWidth=w,i.setLineDash([]),i.strokeRect(E,M,_-E,T-M)
+    i.strokeStyle=S,i.lineWidth=Math.max(minPaint,w),i.setLineDash([]),i.strokeRect(E,M,_-E,T-M)
   },p=(E,M,_,T,w)=>{
     i.fillStyle=w,i.fillRect(E,M,_-E,T-M)
   },d=(E,M,_,T,w,S)=>{
@@ -190,6 +199,41 @@ function Fw(n,e=1){
     i.strokeStyle=`rgba(0,0,255,${.15+u()*.3
     })`,i.lineWidth=.12+u()*.2,i.beginPath(),i.moveTo(M,_),i.lineTo(M+Math.cos(w)*T,_+Math.sin(w)*T),i.stroke()
   }
+  // Paint the service loop into the existing atlas, including its tyre
+  // tracks. Each strip stops short of a junction to leave the turns open.
+  function serviceRoad(startX,startZ,length,vertical=false,width=5){
+    i.save();
+    i.translate(startX,startZ);
+    if(vertical)i.rotate(Math.PI/2);
+    const kerb=width/2-.18;
+    for(const side of [-1,1])f(0,side*kerb,length,side*kerb,.17,r);
+    f(1.1,0,length-1.1,0,.16,a,[2.1,3.2]);
+    f(.45,-kerb,.45,-.12,.26,a);
+    f(length-.45,.12,length-.45,kerb,.26,a);
+    if(length>14){
+      x(4.5,-kerb*.5,1,a);
+      x(length-4.5,kerb*.5,-1,a);
+    }
+    for(let k=0;k<6;k++){
+      const from=length*u()*.55,to=from+length*(.26+.18*u());
+      b(from,u()-.5,to,u()-.5,u()-.5,.12+.13*u());
+    }
+    i.restore();
+  }
+  for(const z of [-33,31]){
+    serviceRoad(-73,z,27);
+    serviceRoad(-40,z,56);
+    m(-45,z-2,-41,z+2,r,1,.16);
+  }
+  serviceRoad(-73,4,27,false,4);
+  for(const [from,to] of [[-58,-36],[-30,1],[7,28],[34,58]])serviceRoad(-43,from,to-from,true);
+  for(const [from,to] of [[-58,-35],[34,58]]){
+    f(16.9,from,16.9,to,.17,r);
+    f(27.7,from,27.7,to,.16,r,[1,1]);
+    for(let z=from+2;z<to;z+=4)f(27.7,z,29.1,z,.16,a);
+  }
+  d("BERTH 3",23,-38,1.6,Math.PI,a);
+  d("BERTH 5",23,37,1.6,0,a);
   let g=new Rs(t);
   return g.flipY=!1,g.colorSpace=ci,g.wrapS=g.wrapT=Vi,g.minFilter=yn,g.magFilter=x0,g.generateMipmaps=!0,g.anisotropy=e,g.needsUpdate=!0,g
 }
@@ -596,7 +640,11 @@ function Dv(n,e,t,i,s){
   return o
 }
 function Ow(n,e){
-  let t=Kn.seaY,i=Dv(27.5,880,.75,1.075,120),s=Dv(48,880,.9,1.085,120),r=s.map(_=>-_).reverse().concat(Dv(-48+.9,48-.9,.9,1,.9),s.slice(0)),a=i.length,l=r.length,c=12,u=new Float32Array((a*l+c)*3),f=[],h=0;
+  // Keep the wave grid uniform along every accessible berth. Coarsen it
+  // beyond the new ends of the pier to stay within the previous vertex budget.
+  const end=Math.ceil(Math.max(-Kn.min.z,Kn.max.z))+4;
+  let t=Kn.seaY,i=Dv(27.5,880,.75,1.075,120),s=Dv(end,880,1,1.125,120);
+  let r=s.map(_=>-_).reverse().concat(Dv(-end+1,end-1,1,1,1),s),a=i.length,l=r.length,c=12,u=new Float32Array((a*l+c)*3),f=[],h=0;
   for(let _=0;
   _<l;
   _++)for(let T=0;
@@ -669,9 +717,12 @@ ${CP}
   }
 }
 var Ww=`
-uniform vec3 uBoxMin[4]; uniform vec3 uBoxMax[4];
+uniform vec3 uBoxMin[4]; uniform vec3 uBoxMax[4]; uniform int uBoxCount;
 bool wInside(vec3 p){
-  for (int i = 0; i < 4; i++) { if (all(greaterThan(p, uBoxMin[i])) && all(lessThan(p, uBoxMax[i]))) return true; }
+  for (int i = 0; i < 4; i++) {
+    if (i >= uBoxCount) break;
+    if (all(greaterThan(p, uBoxMin[i])) && all(lessThan(p, uBoxMax[i]))) return true;
+  }
   return false;
 }
 float wPhase(float c){ float g = 0.72; return (1.0 - g * g) / (12.566 * pow(1.0 + g * g - 2.0 * g * c, 1.5)); }
@@ -788,6 +839,8 @@ function Gw(n,e){
       value:a
     },uBoxMax:{
       value:l
+    },uBoxCount:{
+      value:0
     },uSunDir:{
       value:Z0.dir
     },uSunCol:{
@@ -834,14 +887,20 @@ function Gw(n,e){
         let I=n.render&&n.render.resolution;
         I&&I.x>8?_.copy(I):n.renderer.getDrawingBufferSize(_),p.uPix.value=2*Math.tan(S.fov*Math.PI/360)/Math.max(1,_.y)
       }
-      let R=n.level&&n.level.interiorBoxes||[];
-      for(let I=0;
-      I<4;
-      I++){
-        let L=R[I];
-        L&&L.min&&L.max?(a[I].set(L.min.x-.15,L.min.y-1,L.min.z-.15),l[I].set(L.max.x+.15,L.max.y+.3,L.max.z+.15)):(a[I].set(0,0,0),l[I].set(0,0,0))
+      // Drops recycle inside a 26 m cube. Splashes can reach 15 m plus
+      // the 4 m snap offset. Skip all other roof boxes in both shaders.
+      const eye=S?.position;
+      let count=0;
+      for(const {min,max} of n.level?.interiorBoxes||[]){
+        if(!min||!max)continue;
+        if(eye&&(eye.x<min.x-20||eye.x>max.x+20||eye.z<min.z-20||eye.z>max.z+20))continue;
+        a[count].set(min.x-.15,min.y-1,min.z-.15);
+        l[count].set(max.x+.15,max.y+.3,max.z+.15);
+        if(++count===a.length)break;
       }
-      p.uDrip.value=R.length?1:0;
+      f.uBoxCount.value=count;
+      // The fixed eave drip line belongs only to the classic shed.
+      p.uDrip.value=n.level?.scenario==="classic"&&count?1:0;
       let z=n.level&&n.level.skylights||[];
       for(let I=0;
       I<8;

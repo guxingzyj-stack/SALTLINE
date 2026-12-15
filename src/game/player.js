@@ -53,7 +53,7 @@ function xE(n){
     oe>.01&&A.addShake(oe)
   });
   function F(){
-    let J=n.physics&&n.physics.boxes;
+    let J=n.physics?.spatial?.near(A.pos.x,A.pos.z,zi.radius)||n.physics?.boxes;
     if(!J)return!0;
     let G=zi.radius*.9,te=A.pos.y+Nt.crouchHeight-.05,oe=A.pos.y+Nt.standHeight;
     for(let ee=0;

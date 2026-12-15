@@ -24,7 +24,7 @@ async function ov(n){
   r.add(u.mesh);
   let f=new Il(Z0.color,Z0.intensity);
   f.name="sun",f.castShadow=!0;
-  let h=ZM(f,new K(-41,-.2,-33),new K(37,32,31),new K(-41,-3,-64),new K(72,36,34)),p=()=>Math.min(n.quality.shadow||2048,i.capabilities.maxTextureSize);
+  let h=slShadowWindow(f),p=()=>Math.min(n.quality.shadow||2048,i.capabilities.maxTextureSize);
   f.shadow.mapSize.set(p(),p()),f.shadow.bias=-12e-5,f.shadow.normalBias=.02,f.shadow.radius=1,f.shadow.autoUpdate=!0,r.add(f,f.target),f.layers.enable(Ro);
   let d=!1;
   try{
@@ -142,14 +142,13 @@ let z=[],I={},L=(G,te)=>{
   let H=new Il(new Qe(.78,.86,1),.9);
   H.name="viewmodel-key",H.castShadow=!1,H.layers.set(Ro),H.position.set(-.55,.75,.6),H.target.position.set(.1,-.1,-.4),a.add(H,H.target);
   let N=()=>{
-    let G=Q.interiorEnv&&n.level&&n.level.interiorBoxes&&n.level.interiorBoxes[0];
-    return!!(G&&G.min&&a.position.x>G.min.x&&a.position.x<G.max.x&&a.position.z>G.min.z&&a.position.z<G.max.z&&a.position.y<G.max.y)
+    return !!(Q.interiorEnv&&slInteriorAt(n.level,a.position))
   };
   function Z(G){
     i.toneMapping!==Cs&&(i.toneMapping=Cs),i.toneMappingExposure=1,i.setRenderTarget(g),i.clear(!0,!0,!1),(n.quality.name==="ultra"||e.shot||(k&1)===0||!f.shadow.map)&&(i.shadowMap.needsUpdate=!0),i.render(r,a),T&&(E.copyDepth(b),i.setRenderTarget(g)),s.depthRange(0,.05);
     let te=r.environmentIntensity,oe=r.environment;
-    H.intensity=(Q.viewKey==null?.9:Q.viewKey)*(N()?.55:1);
-    let ee=Q.interiorEnv&&n.level&&n.level.interiorBoxes&&n.level.interiorBoxes[0],le=!!(ee&&ee.min&&a.position.x>ee.min.x&&a.position.x<ee.max.x&&a.position.z>ee.min.z&&a.position.z<ee.max.z&&a.position.y<ee.max.y);
+    const le=N();
+    H.intensity=(Q.viewKey==null?.9:Q.viewKey)*(le?.55:1);
     le&&(r.environment=Q.interiorEnv),r.environmentIntensity=te*(le?i_/n_:1)*(Q.viewFill||1.1);
     try{
       i.render(r,l)
@@ -241,6 +240,8 @@ let z=[],I={},L=(G,te)=>{
       C&&R(te-C),C=te,k++,i.info.reset(),v.update(G);
       let oe=n.time?n.time.t:k/60;
       u.material.uniforms.uTime.value=oe,w.t+=G,w.value=w.t<.9?w.power*Math.exp(-w.t*5)*(.55+.45*Math.sin(w.t*47)*Math.sin(w.t*13+1))*.35:0,u.material.uniforms.uFlash.value=Math.max(0,w.value),A();
+      slTrackShadow(f,a.position);
+      n.level?.stream?.update(a,n.quality.name);
       for(let ee of z)try{
         ee(i,r,a)
       }catch(le){
@@ -272,7 +273,7 @@ let z=[],I={},L=(G,te)=>{
       Q.interiorEnv=null;
       return
     }
-    let te=G[0],oe=(te.min.x+te.max.x)/2,ee=(te.min.z+te.max.z)/2,le=te.min.y+Math.min(2.4,(te.max.y-te.min.y)*.4);
+    let te=G[0],oe=te.probeX??(te.min.x+te.max.x)/2,ee=(te.min.z+te.max.z)/2,le=te.min.y+Math.min(2.4,(te.max.y-te.min.y)*.4);
     if(!W){
       let q=new Lc(128,{
         type:ro,generateMipmaps:!1
@@ -285,6 +286,7 @@ let z=[],I={},L=(G,te)=>{
     let xe=i.toneMapping;
     i.toneMapping=Cs,u.material.uniforms.uEnv.value=1,i.shadowMap.needsUpdate=!0;
     try{
+      n.level?.stream?.fullView();
       W.cam.update(i,r)
     }finally{
       u.material.uniforms.uEnv.value=0,i.toneMapping=xe,i.setRenderTarget(null)

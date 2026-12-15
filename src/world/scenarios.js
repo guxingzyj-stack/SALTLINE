@@ -179,10 +179,45 @@ function slSupplySite(n,id,label,x,z){
   return {id,label,pos:Rt(x,n.physics.groundHeight(x,z,2),z)}
 }
 
+// Use the outer ring only while it is occupied. The number of active
+// characters is still determined by the session's existing budget.
+function slOuterSpawns(ground,air){
+  const out=[];
+  for(const [zone,x,z] of [
+    ["west",-43,-22],["west",-60,24],["north",-68,-32],
+    ["north",-28,-33],["north",17,-33],["north",25,-53],
+    ["south",-29,31],["south",18,31],["south",-43,31]
+  ])out.push(ground(x,z,zone),air(x,11,z,zone));
+  return out;
+}
+// Keep the original areas as the inner port. New ground is split into
+// three non-overlapping districts which share one west-to-east loop.
+function slPortZones(core,districts){
+  const {min,max}=Kn;
+  const edges={
+    west:[[min.x,-30],[-40,30]],
+    north:[[min.x,min.z],[max.x,-30]],
+    south:[[min.x,30],[max.x,max.z]]
+  };
+  for(const z of core)if(z.name==="quay")z.max[0]=max.x;
+  return core.concat(districts.map(({id,label})=>({
+    name:id,label,min:edges[id][0],max:edges[id][1]
+  })));
+}
+const slPortNames={gate:"港区入口",yard:"集装堆场",shed:"主仓库",quay:"临海码头"};
+function slPortArea(level,pos){
+  const z=level.zones?.find(z=>pos.x>=z.min[0]&&pos.x<z.max[0]&&pos.z>=z.min[1]&&pos.z<z.max[1]);
+  if(level.scenario==="expanded"){
+    if(z?.name==="yard")return "指挥中心";
+    if(z?.name==="shed")return "燃料区";
+  }
+  return z?.label||slPortNames[z?.name]||"港区"
+}
 function PgClassic(n){
   let e=new At;e.name="level",n.scene.add(e);
   let t=uw(n);
   fP(t),hP(t);
+  const districts=slBuildDistricts(t,"classic");
   let i=dw(t),s=mw(t),
       o=t.place("relay_node",1.5,7.5,.35,{seed:1},0),
       r=t.place("relay_node",i.relayPos.x,i.relayPos.z,ss*.9,{seed:2},Zs.FLOOR),
@@ -213,8 +248,9 @@ function PgClassic(n){
     R.castShadow=I,R.receiveShadow=!R.material.isMeshBasicMaterial
   });
   let f={count:0,update(){}};try{f=fw(t.staticRoot)}catch(R){console.error("[level] label atlas failed",R)}
-  let h=ig(t.staticRoot);h.name="level-merged",e.add(h),e.add(t.dynRoot);
+  let h=ig(t.staticRoot,{stream:n.params?.stream!=="0"});h.name="level-merged",e.add(h),e.add(t.dynRoot);
   for(let R of[o,r,a]){for(let z=R.children.length-1;z>=0;z--)R.remove(R.children[z]);t.dynRoot.add(R)}
+  t.staticRoot.clear();
   let p=0;h.traverse(R=>{if(R.isMesh){let z=R.geometry;p+=(z.index?z.index.count:z.attributes.position.count)/3}});
   let d={pos:Rt(-32,0,6),yaw:-ss},
       m=[
@@ -270,7 +306,8 @@ function PgClassic(n){
       slSupplySite(n,"sup_yard","堆场补给箱",-10.5,6.2),
       slSupplySite(n,"sup_high","高台补给箱",-2.4,14.2),
       slSupplySite(n,"sup_shed","仓库补给箱",-4.2,-18.5),
-      slSupplySite(n,"sup_quay","码头补给箱",18,23.5)
+      slSupplySite(n,"sup_quay","码头补给箱",18,23.5),
+      ...districts.map(d=>slSupplySite(n,"sup_"+d.id,d.label+"补给箱",d.x,d.z))
     ],
     turrets:[
       {pos:Rt(3.2,0,6.8),yaw:-1.2},
@@ -278,9 +315,10 @@ function PgClassic(n){
       {pos:Rt(-1.5,0,17.5),yaw:2.4},
       {pos:Rt(19.5,0,-12.5),yaw:-2.1}
     ],
-    enemySpawns:y,zones:b,interiorBoxes:g,cinematicPath:E,coverPoints:M,
+    districts,enemySpawns:y,outerSpawns:slOuterSpawns(x,v),zones:slPortZones(b,districts),interiorBoxes:g.concat(t.districtInteriors),cinematicPath:E,coverPoints:M,
     skylights:i.skylights,shedLights:i.lights,vantage:{stairsFoot:Rt(-2.2,0,12.4),roof:Rt(9.37,2.59,12.4)},
-    stats:{labelsAtlased:f.count,containers:t.placed.filter(R=>R.name.startsWith("container")).length,props:t.placed.length,tris:Math.round(p),meshes:h.children.length+pP(t.dynRoot)},
+    stream:h.stream,
+    stats:{stream:h.stream?.stats,labelsAtlased:f.count,containers:t.placed.filter(R=>R.name.startsWith("container")).length,props:t.placed.length,tris:Math.round(p),meshes:h.children.length+pP(t.dynRoot)},
     slBeams:t.dynRoot.userData.slBeams,placed:t.placed,explosives:t.explosives,
     groundSurfaceAt(R,z){return t.isMetal(R,z)?"metal":"concrete"},
     update(R){i.update(R),f.update(R);for(let z=0;z<t.updaters.length;z++)try{t.updaters[z](R)}catch(I){w||(w=!0,console.error("[level] updater threw",I))}}
@@ -394,6 +432,7 @@ function slSwitchScenario(n,sc){
     if(n.physics&&Array.isArray(n.physics.boxes)){
       let bx=n.physics.boxes;
       for(let k=bx.length-1;k>=0;k--)if(bx[k].tag!=="backdrop")bx.splice(k,1);
+      n.physics.spatial?.invalidate();
     }
     n.level=Pg(n,target);
     n.physics&&n.physics.build&&n.physics.build();
@@ -426,6 +465,7 @@ function PgExpanded(n){
   let e=new At;e.name="level",n.scene.add(e);
   let t=uw(n);
   hP(t);
+  const districts=slBuildDistricts(t,"expanded");
   let i=buildCitadelScene(t), s=mw(t);
   let o=t.place("relay_node",0,4,ss,{seed:1},2.59),
       r=t.place("relay_node",-4.5,-23.2,0,{seed:2},0),
@@ -454,8 +494,9 @@ function PgExpanded(n){
     R.castShadow=I,R.receiveShadow=!R.material.isMeshBasicMaterial
   });
   let f={count:0,update(){}};try{f=fw(t.staticRoot)}catch(R){console.error("[level] label atlas failed",R)}
-  let h=ig(t.staticRoot);h.name="level-merged",e.add(h),e.add(t.dynRoot);
+  let h=ig(t.staticRoot,{stream:n.params?.stream!=="0"});h.name="level-merged",e.add(h),e.add(t.dynRoot);
   for(let R of[o,r,a,rD]){for(let z=R.children.length-1;z>=0;z--)R.remove(R.children[z]);t.dynRoot.add(R)}
+  t.staticRoot.clear();
   let p=0;h.traverse(R=>{if(R.isMesh){let z=R.geometry;p+=(z.index?z.index.count:z.attributes.position.count)/3}});
   let d={pos:Rt(-33,0,18),yaw:-ss*.65},
       m=[
@@ -519,7 +560,8 @@ function PgExpanded(n){
       slSupplySite(n,"sup_yard","堆场补给箱",-10.5,6.2),
       slSupplySite(n,"sup_high","南区补给箱",-2.4,13.5),
       slSupplySite(n,"sup_shed","燃料区补给箱",.5,-18.5),
-      slSupplySite(n,"sup_quay","码头补给箱",18,23.5)
+      slSupplySite(n,"sup_quay","码头补给箱",18,23.5),
+      ...districts.map(d=>slSupplySite(n,"sup_"+d.id,d.label+"补给箱",d.x,d.z))
     ],
     turrets:[
       {pos:Rt(3.2,2.59,6.8),yaw:-1.2},
@@ -527,10 +569,11 @@ function PgExpanded(n){
       {pos:Rt(-.5,0,20),yaw:2.4},
       {pos:Rt(20.8,2.59,-12.5),yaw:-2.1}
     ],
-    enemySpawns:y,zones:b,interiorBoxes:g,cinematicPath:E,coverPoints:M,
+    districts,enemySpawns:y,outerSpawns:slOuterSpawns(x,v),zones:slPortZones(b,districts),interiorBoxes:g.concat(t.districtInteriors),cinematicPath:E,coverPoints:M,
     skylights:i.skylights,shedLights:i.lights,
     vantage:{stairsFoot:Rt(-14.2,0,4),roof:Rt(0,2.59,4)},
-    stats:{labelsAtlased:f.count,containers:t.placed.filter(R=>R.name.startsWith("container")).length,props:t.placed.length,tris:Math.round(p),meshes:h.children.length+pP(t.dynRoot)},
+    stream:h.stream,
+    stats:{stream:h.stream?.stats,labelsAtlased:f.count,containers:t.placed.filter(R=>R.name.startsWith("container")).length,props:t.placed.length,tris:Math.round(p),meshes:h.children.length+pP(t.dynRoot)},
     slBeams:t.dynRoot.userData.slBeams,placed:t.placed,explosives:t.explosives,
     groundSurfaceAt(R,z){return t.isMetal(R,z)?"metal":"concrete"},
     update(R){i.update(R),f.update(R);for(let z=0;z<t.updaters.length;z++)try{t.updaters[z](R)}catch(I){w||(w=!0,console.error("[level] updater threw",I))}}

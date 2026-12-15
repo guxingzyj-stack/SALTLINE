@@ -374,7 +374,12 @@ var Pv=new Qe(12172214),Ng=(n,e=1)=>{
 },Sw=[8200729,8200729,6957596,2047846,2047846,2307146,2906692,2906692,11751962,9062946,5922920,5922920,4146764,2055523,10121752,8093308,6962468,6962468].map(n=>Ng(n)),Fg=[[.6,.17,.13],[.17,.29,.5],[.2,.42,.3],[.76,.35,.12],[.78,.6,.16],[.8,.81,.78],[.4,.43,.47],[.16,.42,.45],[.55,.2,.15],[.2,.3,.45]],Aw=(n,e,t)=>{
   let i=Math.min(1,Math.max(0,(t-n)/(e-n)));
   return i*i*(3-2*i)
-},Tw=(n,e)=>1-.6*Aw(38,160,Math.hypot(n+5,e));
+};
+// Fade the skyline outward from the nearest playable edge.
+function slYardDistance(x,z){
+  return Math.max(0,Kn.min.x-x,x-Kn.quayX,Kn.min.z-z,z-Kn.max.z);
+}
+function Tw(x,z){return 1-.6*Aw(0,120,slYardDistance(x,z))}
 function Rw(n,e){
   let t=new ho,i=po(n,"paint_white"),s=Rv(90417),o=[5.5,4.3,2.9],r=[8,.45,.25],a=[0,0,0];
   function l(C,A,F,H,N=1){
@@ -429,7 +434,7 @@ function Rw(n,e){
       return!oe.first&&s()<.07&&(O=0),Math.max(oe.first?2:0,Math.min(5,O))
     })),te=(oe,ee)=>oe>=0&&oe<J.length&&ee>=0&&ee<C.length?G[oe][ee]:0;
     J.forEach((oe,ee)=>C.forEach((le,xe)=>{
-      let j=G[ee][xe],O=oe.z,q=Tw(le,O),ue=Math.max(Math.abs(le+5)-40,Math.abs(O)-30)<55,de=($,se)=>$>=0&&se>=0&&$<C.length&&se<C.length&&Math.abs(C[$]-C[se])<12.8;
+      let j=G[ee][xe],O=oe.z,q=Tw(le,O),ue=slYardDistance(le,O)<24,de=($,se)=>$>=0&&se>=0&&$<C.length&&se<C.length&&Math.abs(C[$]-C[se])<12.8;
       for(let $=0;
       $<j;
       $++){
@@ -470,15 +475,18 @@ function Rw(n,e){
       }
     }))
   }
-  let b=[-48.6,-61.2,-73.8,-90.5,-103.1,-115.7,-132,-144.6],g=[6.3,-6.3,-18.9,-31.5];
+  // Distant stacks stay beyond the fencing. Limit corrugations to the
+  // nearest rows and leave room at the back for the gantry silhouettes.
+  let b=[8.6,21.2,33.8,50.5,63.1,75.7].map(dx=>Kn.min.x-dx);
+  let g=[6.3,-6.3,-18.9,-31.5,-44.1,-56.7,-69.3];
   y(b,-4.9,-112,{
-    ribs:!0,doorRows:15,west:!0
+    ribs:!0,doorRows:12,west:!0
   }),y(b,14.9,112,{
-    ribs:!0,doorRows:15,west:!0
-  }),y(g,-36.4,-110,{
-    faceZ:1,ribs:!0,doorRows:12
-  }),y(g,33.9,110,{
-    faceZ:-1,ribs:!0,doorRows:12
+    ribs:!0,doorRows:12,west:!0
+  }),y(g,Kn.min.z-6.4,-110,{
+    faceZ:1,ribs:!0,doorRows:8
+  }),y(g,Kn.max.z+3.9,110,{
+    faceZ:-1,ribs:!0,doorRows:8
   });
   {
     let C=new pt;
@@ -529,8 +537,8 @@ function Rw(n,e){
   let R={
     add:(C,A,F)=>c(A,F)
   },z=Ng(6172444,.7);
-  S(-61,-52.06,E,-3,4.5),S(-61,41.1,z,5,9),S(-103,-10.14,z,2,3),S(-6,-62.6,E,-6,7),S(-12,60.1,E,4,5);
-  for(let[C,A,F]of[[-67.5,-22,32],[-67.5,31,32],[-122,4,34],[-12.6,-53,30],[-12.6,51,30],[-140,-84,34],[-96,96,34],[.2,-100,30],[-52,-70,28],[-55,72,28],[-84,-45,34],[-84,24,34],[-25,-84,30],[-28,90,30],[-120,60,34],[10.5,49,26]]){
+  S(-96,-52.06,E,-3,4.5),S(-96,41.1,z,5,9),S(-138,-10.14,z,2,3),S(-6,-92.6,E,-6,7),S(-12,90.1,E,4,5);
+  for(let[C,A,F]of[[-102.5,-22,32],[-102.5,31,32],[-122,4,34],[-12.6,-83,30],[-12.6,81,30],[-140,-84,34],[-96,96,34],[.2,-100,30],[-52,-70,28],[-55,72,28],[-119,-45,34],[-119,24,34],[-25,-84,30],[-28,90,30],[-120,60,34],[10.5,79,26]]){
     c(Pt(.14,.3,F,"y",C,F/2,A,6),_),c(Pt(1.5,1.5,.18,"y",C,F-.5,A,8),M);
     for(let[H,N]of[[-1.4,0],[1.4,0],[0,-1.4],[0,1.4]])c(Pe(C+H-.25,F-.95,A+N-.25,C+H+.25,F-.6,A+N+.25),M),e.add(Rn(C+H,F-1.05,A+N,.2),o,0)
   }
@@ -556,7 +564,7 @@ function Rw(n,e){
     Z+=12)N(Z-.25,0,-16.2,Z+.25,9.5,16.2,[.13,.14,.15]),(Z|0)%3===0&&N(Z+2,0,-16.1,Z+8,6.2,16.1,[.06,.06,.07])
   }
   Dg(n,e,{
-    into:t,mat:i,dz:66
+    into:t,mat:i,dz:Kn.max.z+36
   }),[[-132,1.15,!0,[.14,.17,.21]],[-186,1.25,!1,[.14,.17,.21]],[-252,1.35,!0,[.26,.12,.06]],[-336,1.4,!1,[.26,.12,.06]],[128,1.2,!1,[.14,.17,.21]],[182,1.3,!0,[.24,.25,.27]],[250,1.4,!1,[.24,.25,.27]],[330,1.45,!0,[.26,.12,.06]]].forEach(([C,A,F,H],N)=>{
     let Z=Mw(t,i,23.5,C,{
       s:A,up:F,tint:H

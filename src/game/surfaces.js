@@ -553,21 +553,21 @@ function _k(n){
     cam:p,target:d,update(){}
   }
 }
-var hg=.42,$s=.5,Ll=-40,wk=31,ru=-32,Ek=30,f0=Math.round((wk-Ll)/$s),co=Math.round((Ek-ru)/$s),t1=.5;
+var hg=.42,$s=.5,Ll=Kn.min.x,wk=Kn.quayX,ru=Kn.min.z,Ek=Kn.max.z,f0=Math.round((wk-Ll)/$s),co=Math.round((Ek-ru)/$s),t1=.5;
 function v_(n){
-  let e=[],t=!0,i=new Uint8Array(f0*co),s=new K,o={
-    boxes:e,bounds:{
+  let e=[],spatial=slSpatialIndex(e,n.params?.spatial!=="0"),t=!0,i=new Uint8Array(f0*co),s=new K,o={
+    boxes:e,spatial,bounds:{
       min:Kn.min.clone(),max:Kn.max.clone()
     },addBox(M,_,T={}){
       let w=x_(M),S=x_(_),R={
         min:new K(Math.min(w.x,S.x),Math.min(w.y,S.y),Math.min(w.z,S.z)),max:new K(Math.max(w.x,S.x),Math.max(w.y,S.y),Math.max(w.z,S.z)),surface:T.surface||"concrete",tag:T.tag||"",noNav:!!T.noNav,bulletOnly:!!T.bulletOnly,playerOnly:!!T.playerOnly
       };
-      return e.push(R),t=!0,R
+      return e.push(R),spatial.invalidate(),t=t||!R.noNav,R
     },removeBox(M){
       let _=e.indexOf(M);
-      _>=0&&(e.splice(_,1),t=!0)
+      _>=0&&(e.splice(_,1),spatial.invalidate(),t=t||!M.noNav)
     },build(){
-      a()
+      spatial.invalidate();a()
     },raycast(M,_,T=500){
       let w=T,S=null,R=-1,z=0,I=0,L=M.x,U=M.y,k=M.z,C=_.x,A=_.y,F=_.z;
       if(A<-1e-6){
@@ -579,10 +579,9 @@ function v_(n){
         }
       }
       let H=C===0?1/0:1/C,N=A===0?1/0:1/A,Z=F===0?1/0:1/F;
-      for(let J=0;
-      J<e.length;
-      J++){
-        let G=e[J];
+      const hits=spatial.segment(L,k,C,F,w);
+      for(let J=0;J<hits.length;J++){
+        let G=hits[J];
         if(G.playerOnly)continue;
         let te=0,oe=w,ee=-1,le=0,xe,j;
         if(C!==0){
@@ -629,10 +628,9 @@ function v_(n){
       return T<1e-4?!0:(s.multiplyScalar(1/T),!o.raycast(M,s,T-.05))
     },groundHeight(M,_,T=50){
       let w=M<=Kn.quayX?Kn.groundY:Kn.seaY;
-      for(let S=0;
-      S<e.length;
-      S++){
-        let R=e[S];
+      const floor=spatial.near(M,_);
+      for(let S=0;S<floor.length;S++){
+        let R=floor[S];
         R.bulletOnly||R.wreck||M>=R.min.x&&M<=R.max.x&&_>=R.min.z&&_<=R.max.z&&R.max.y<=T&&R.max.y>w&&(w=R.max.y)
       }
       return w
@@ -648,10 +646,9 @@ function v_(n){
         W<3;
         W++){
           let J=!1;
-          for(let G=0;
-          G<e.length;
-          G++){
-            let te=e[G];
+          const walls=spatial.near(M.x,M.z,w);
+          for(let G=0;G<walls.length;G++){
+            let te=walls[G];
             if(te.bulletOnly||te.max.y<=M.y+(R?hg:.08)||te.min.y>=M.y+S)continue;
             let oe=Math.max(te.min.x,Math.min(te.max.x,M.x)),ee=Math.max(te.min.z,Math.min(te.max.z,M.z)),le=M.x-oe,xe=M.z-ee,j=le*le+xe*xe;
             if(!(j>=w*w)){
@@ -671,10 +668,9 @@ function v_(n){
         }
       }
       let C=M.y+_.y*T,A=w*.7,F=M.x<=Kn.quayX+A?Kn.groundY:-50,H=null,N=1/0,Z=k+(R?hg:.08)+1e-4;
-      for(let Q=0;
-      Q<e.length;
-      Q++){
-        let W=e[Q];
+      const floor=spatial.near(M.x,M.z,A);
+      for(let Q=0;Q<floor.length;Q++){
+        let W=floor[Q];
         W.bulletOnly||M.x+A<W.min.x||M.x-A>W.max.x||M.z+A<W.min.z||M.z-A>W.max.z||(W.max.y<=Z&&W.max.y>F&&(F=W.max.y,H=W.surface),W.min.y>=k+S-.05&&W.min.y<N&&(N=W.min.y))
       }
       return _.y>0&&C+S>N?(M.y=N-S,_.y=0,z.hitCeil=!0):C<=F?(M.y=F,_.y<0&&(_.y=0),z.onGround=!0):R&&_.y<=0&&C-F<hg?(M.y=F,_.y=0,z.onGround=!0):M.y=C,z.onGround&&(z.surface=H||(n.level&&n.level.groundSurfaceAt?n.level.groundSurfaceAt(M.x,M.z):"concrete")),z
@@ -687,7 +683,7 @@ function v_(n){
         r();
         let T=u(M.x,M.z),w=u(_.x,_.z);
         if(T<0||w<0)return null;
-        if(T===w)return[new K(_.x,0,_.z)];
+        if(T===w||f(T,w))return[l(_.x,_.z)===w?new K(_.x,0,_.z):c(w)];
         let S=E(T,w);
         if(!S)return null;
         let R=[],z=0;
@@ -829,7 +825,7 @@ function v_(n){
       let I=g();
       if(I===_)break;
       if(m[I]===x)continue;
-      if(m[I]=x,++R>9e3)return null;
+      if(m[I]=x,++R>i.length)return null;
       let L=I%f0,U=Math.floor(I/f0);
       for(let k=-1;
       k<=1;
@@ -842,7 +838,7 @@ function v_(n){
         let H=F*f0+A;
         if(i[H]||m[H]===x||C&&k&&(i[U*f0+A]||i[F*f0+L]))continue;
         let N=h[I]+(C&&k?1.4142:1);
-        (d[H]!==x||N<h[H])&&(h[H]=N,d[H]=x,p[H]=I,b(H,N+S(H)))
+        (d[H]!==x||N<h[H])&&(h[H]=N,d[H]=x,p[H]=I,b(H,N+S(H)*1.00001))
       }
     }
     if(d[_]!==x)return null;

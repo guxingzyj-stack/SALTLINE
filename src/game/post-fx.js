@@ -835,7 +835,7 @@ z.defines.VOL_STEPS!==me&&(z.defines.VOL_STEPS=me,z.needsUpdate=!0),R.defines.AO
     ze&&(R.uniforms.slSunEye.value.copy(Z0.dir).transformDirection(ge.matrixWorldInverse),R.uniforms.uTanHalf.value.set(ne,ye),R.uniforms.uTexel.value.set(Ue,Ve),R.uniforms.uAspect.value=Te,l(R,y.aoA),I.uniforms.tSrc.value=y.aoA.texture,I.uniforms.uDir.value.set(Ue,0),l(I,y.aoB),I.uniforms.tSrc.value=y.aoB.texture,I.uniforms.uDir.value.set(0,Ve),l(I,y.aoA));
     let Ge=(he.volSteps|0)>0;
     if(Ge){
-      let Oe=z.uniforms,mt=e.level&&e.level.interiorBoxes&&e.level.interiorBoxes[0];
+      let Oe=z.uniforms,mt=slInteriorAt(e.level,ge.position,true);
       Oe.uSigma.value=x.volSigma*(e._fogMul||1);
       mt?(Oe.uBoxMin.value.copy(mt.min),Oe.uBoxMax.value.copy(mt.max),Oe.uBoxDust.value=x.volInteriorDust):Oe.uBoxDust.value=0;
       let $e=ce.shadow&&ce.shadow.map?ce.shadow.map.texture:null;

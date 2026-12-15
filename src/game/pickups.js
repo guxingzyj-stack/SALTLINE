@@ -118,7 +118,7 @@ function slAmmoPacks(n,run){
  }
  function landing(x,z){
    if(!Number.isFinite(x)||!Number.isFinite(z))return null;
-   x=Math.max(-38.8,Math.min(29.25,x));z=Math.max(-28.8,Math.min(28.8,z));
+   x=Hn(x,Kn.min.x+1.2,Kn.quayX-.75);z=Hn(z,Kn.min.z+1.2,Kn.max.z-1.2);
    const src=n.level.playerStart.pos,angle=Math.atan2(player.pos.z-z,player.pos.x-x);
    for(let ring=0;ring<=18;ring++){
      let count=ring?Math.min(32,ring*6):1,radius=.55*ring;

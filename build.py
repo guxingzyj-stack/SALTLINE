@@ -1,4 +1,4 @@
-"""Offline SALTLINE RC21 build. Python 3.9+, standard library only."""
+"""Offline SALTLINE RC22 build. Python 3.9+, standard library only."""
 import argparse
 import base64
 import hashlib
@@ -12,7 +12,7 @@ from tools.meshpack import pack
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / 'src'
 ASSETS = ROOT / 'assets'
-RELEASE = ROOT / 'dist' / 'SALTLINE-Armory-RC21.html'
+RELEASE = ROOT / 'dist' / 'SALTLINE-Armory-RC22.html'
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -91,8 +91,8 @@ def compile_page(readable=False):
     return page.replace('/*@bundle*/',''.join(body)).encode('utf8')
 
 def main():
-    p = argparse.ArgumentParser(description='SALTLINE RC21 offline packer')
-    p.add_argument('--verify', action='store_true', help='require byte-identical RC21 output')
+    p = argparse.ArgumentParser(description='SALTLINE RC22 offline packer')
+    p.add_argument('--verify', action='store_true', help='require byte-identical RC22 output')
     p.add_argument('--readable', action='store_true', help='keep added whitespace for debugging')
     p.add_argument('--output', type=Path, help='custom HTML path')
     args = p.parse_args()
@@ -102,7 +102,7 @@ def main():
     expected = read_text(ROOT / 'release.sha256').split()[0]
     print('SHA-256', computed)
     if args.verify and computed != expected:
-        raise SystemExit('Different from RC21. For edited sources, run without --verify.')
+        raise SystemExit('Different from RC22. For edited sources, run without --verify.')
     output.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as tmp:
         tmp.write(data)
@@ -110,7 +110,7 @@ def main():
         os.replace(tmp.name, output)
     finally:
         Path(tmp.name).unlink(missing_ok=True)
-    print('RC21 release verified.' if computed == expected else 'Custom build.')
+    print('RC22 release verified.' if computed == expected else 'Custom build.')
     print(output.name, len(data), 'bytes')
 
 if __name__ == '__main__':

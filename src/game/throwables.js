@@ -288,10 +288,10 @@ function slOrbSystem(n,playing){
        tr.surface=hit.surface||"mech";tr.target=hit.enemy||null;
        if(hit.normal?.lengthSq()>1e-5)tr.normal.copy(hit.normal).normalize();else tr.normal.copy(dir).negate();
        if(tr.normal.dot(dir)>0)tr.normal.negate();
-       tr.ok=tr.surface!=="water"&&next.x>=-40&&next.x<=40&&next.z>=-30&&next.z<=30&&next.y>-.6;
+       tr.ok=tr.surface!=="water"&&slInWorld(next)&&next.y>-.6;
        break
      }
-     if(next.x< -40||next.x>40||next.z< -30||next.z>30||next.y< -2)break
+     if(!slInWorld(next)||next.y< -2)break
    }
    tr.at.copy(tr.points[tr.count-1]);
    return tr

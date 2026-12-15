@@ -1601,7 +1601,7 @@ function Tv(n,e,t,i=0){
   return fn(n,s,"concrete",.7,.12,.5,0,.06,0,.015),fn(n,s,"paint_grey",.55,.9,.3,0,.57,0,.015),fn(n,s,"steel_dark",.5,.03,.34,0,1.03,0),fn(n,s,"hazard_stripes",.3,.12,.01,0,.8,.156),Ev(n,e,t,i,.7,.5,1.05,"metal"),s
 }
 var pw={
-  X:30,LADDER_Z:20,RAILS:[18.5,28.5],Z0:-30,Z1:28
+  X:Kn.quayX,LADDER_Z:20,RAILS:[18.5,28.5],Z0:Kn.min.z+1,Z1:Kn.max.z-1
 };
 function mw(n){
   let{
@@ -1985,7 +1985,7 @@ function fP(n){
   }),n.decal("berth4",3.2,-12,3.4,Zs.Z1+.064,"z+"),n.decal("rust_run",1,9,3.2,Zs.Z1+.064,"z+"),n.decal("grime_streak",1.2,-14,3.9,Zs.Z1+.064,"z+")
 }
 function hP(n){
-  let e=n.place,t=-38,i=30,s=-30,o=28,r=2,a=8;
+  let e=n.place,t=Kn.min.x+.15,i=Kn.quayX,s=Kn.min.z+.15,o=Kn.max.z-.15,r=2,a=8;
   function l(c,u,f,h,p){
     let d=Math.hypot(f-c,h-u),m=Math.max(1,Math.round(d/3.35)),x=d/(m*3),v=Math.abs(f-c)>Math.abs(h-u);
     for(let y=0;
@@ -2009,7 +2009,7 @@ function hP(n){
     bevel:.02
   }),n.col(t-.13,0,c-.13,t+.13,3.4,c+.13,"metal");
   {
-    let c=a+3.3,u=t+.28;
+    let c=(a+r)/2,u=t+.28;
     n.box("chainlink",.012,2.1,6,u,1.25,c);
     for(let f of[c-3,c,c+3])n.box("steel_galv",.06,2.2,.06,u,1.25,f);
     for(let f of[.18,2.32,1.25])n.box("steel_galv",.06,.06,6.06,u,f,c);
@@ -2020,7 +2020,7 @@ function hP(n){
       axis:"x",seg:10
     })
   }
-  n.col(t-.4,0,r,t-.1,7,a,"metal",{
+  n.col(t-.16,0,r,t+.31,7,a,"metal",{
     playerOnly:!0
   }),e("guard_booth",-35.2,.35,0,{
     seed:1
@@ -2058,5 +2058,5 @@ function hP(n){
     seed:13,color:"yellow"
   }),e("pallet_stack",-36.4,10.3,.2,{
     seed:14
-  }),n.decal("no_entry",.7,t+.34,1.5,a+3.3,"x+"),n.decal("arrow",2.2,-30.5,.006,6,"y+",0)
+  }),n.decal("no_entry",.7,t+.34,1.5,(a+r)/2,"x+"),n.decal("arrow",2.2,-30.5,.006,6,"y+",0)
 }

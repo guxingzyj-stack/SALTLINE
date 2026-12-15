@@ -1,0 +1,29 @@
+/* The chart and the pause menu fit independently between safe-area insets. */
+.menu[data-screen=paused] .sl-pause .sl-report{
+ --chart:clamp(200px,min(28vw,56vh),490px);
+ width:calc(var(--chart) + 2.5em);min-width:0;padding:1.14em 1.25em;
+ align-self:center;margin:0;max-height:100%;overflow:auto;scrollbar-width:thin;
+ background:linear-gradient(120deg,#071825f7,#0b2231ea);border:1px solid #8cbccc47;border-top:2px solid var(--amber);
+}
+.sl-port-chart{margin:1em 0 0;padding:0}
+.menu .sl-pause .sl-port-chart>svg{display:block;width:100%;height:auto;aspect-ratio:1;stroke-width:1;border:1px solid #9dcdd64d}
+.sl-port-chart figcaption{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #9dcdd633;padding:.78em 0;line-height:1.2}
+.sl-port-chart b{color:var(--amber);font-weight:650;letter-spacing:.07em}
+.sl-port-chart b::before{content:"";display:inline-block;width:.82em;height:.88em;background:currentColor;clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%);margin-right:.52em}
+.sl-port-chart span{color:#acf0e4;display:flex;align-items:center}
+.sl-port-chart span::before{content:"";width:.87em;height:.87em;margin-right:.46em;background:linear-gradient(currentColor 0 0) center/100% 24% no-repeat,linear-gradient(currentColor 0 0) center/24% 100% no-repeat}
+@media(max-height:540px) and (orientation:landscape){
+ .menu[data-screen=paused] .sl-pause .sl-report{--chart:min(35vw,calc(100vh - var(--sat) - var(--sab) - 110px));width:clamp(188px,calc(var(--chart) + 1.6em),360px);padding:.66em .88em;font-size:clamp(11px,3.05vh,15px)}
+ .sl-port-chart{margin:.55em auto 0}
+ .menu .sl-pause .sl-port-chart>svg{max-width:var(--chart);margin:auto}
+ .sl-port-chart figcaption{padding:.48em 0}
+ .sl-report>div{margin-top:.45em}
+}
+@media(max-height:220px),(max-width:490px) and (max-height:740px),(orientation:portrait) and (max-height:740px){
+ .menu .sl-pause .sl-port-chart>svg{display:none}
+ .sl-port-chart span{display:none}
+}
+@media(orientation:portrait){
+ .menu[data-screen=paused] .sl-pause .sl-report{width:min(74vw,315px);padding:.8em 1em}
+ .menu .sl-pause .sl-port-chart>svg{max-width:27vh;margin:auto}
+}

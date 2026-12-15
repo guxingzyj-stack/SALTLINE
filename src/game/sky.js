@@ -162,6 +162,25 @@ function YM(n,e){
   return i.dispose(),t.dispose(),r
 }
 var $M="// SALTLINE_SHADOW",e1=null;
+// A local shadow footprint preserves texel density as the port grows. Snap the
+// light-space origin to texels so slow camera movement does not crawl.
+function slShadowWindow(sun){
+  const fit=ZM(sun,new K(-37,-2,-37),new K(37,27,37),new K(-62,-6,-62),new K(62,38,62));
+  const right=new K(Z0.dir.z,0,-Z0.dir.x).normalize();
+  const up=new K().crossVectors(Z0.dir,right).normalize();
+  sun.userData.slWindow={right,up,center:new K(),fit};
+  return fit
+}
+function slTrackShadow(sun,eye){
+  const {right,up,center,fit}=sun.userData.slWindow;
+  center.set(eye.x,12.5,eye.z);
+  const dx=fit.width/sun.shadow.mapSize.x,dy=fit.height/sun.shadow.mapSize.y;
+  const x=center.dot(right),y=center.dot(up);
+  center.addScaledVector(right,Math.round(x/dx)*dx-x);
+  center.addScaledVector(up,Math.round(y/dy)*dy-y);
+  sun.target.position.copy(center);
+  sun.position.copy(center).addScaledVector(Z0.dir,200);
+}
 function ZM(n,e,t,i,s){
   let o=Z0.dir.clone().normalize(),r=e.clone().add(t).multiplyScalar(.5);
   n.target.position.copy(r),n.position.copy(r).addScaledVector(o,200),n.updateMatrixWorld(!0),n.target.updateMatrixWorld(!0);
