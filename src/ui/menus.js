@@ -69,7 +69,7 @@ function slTitleStack(){
  const nav=(id,label)=>`<button class="btn" data-act="${id}" aria-label="${label}">${icon(id)}<span>${label}</span></button>`;
  const tools=`<header class="sl-title-head">
    <button class="m-env-bar" data-act="settings-adv"><time class="m-dim"></time><b data-f="envsum"></b>${icon('sky')}<span>环境</span></button>
-   <nav class="sl-home-nav" aria-label="主页工具">${nav('ig','机甲展厅')}${nav('controls','操作')}${nav('settings','设置')}
+   <nav class="sl-home-nav" aria-label="主页工具">${nav('ig',slEnemyGuideTitle)}${nav('controls','操作')}${nav('settings','设置')}
     <button id="sl-expand" type="button" hidden>全屏</button></nav>
  </header>`;
  const word=`<svg viewBox="0 0 756 132" fill="currentColor" aria-hidden="true"><use href="#sl-wordmark"/></svg><span>盐线</span>`;

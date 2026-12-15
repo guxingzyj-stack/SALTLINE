@@ -1,3 +1,21 @@
+RC21 · 敌方图鉴名称修订
+python build.py --verify
+SHA-256 d9eee92ecb5830149c4cb204c75228b52e091e885b6392062dc2b9c474b8160d
+RC21 release verified.
+SALTLINE-Armory-RC21.html 15161760 bytes
+
+node tests/desktop-browser.cjs
+通过   12 组桌面布局、设置、敌方图鉴、配装、筛选、三类面板、鼠标选择与键盘导航
+通过   首页按钮、图鉴标题和对话框可访问名称一致
+node tests/mobile-check.cjs 与 node tests/input-check.cjs
+通过   横竖屏、全屏回退、触控布局、手柄与键鼠切换
+
+Chrome 离线检查
+通过   桌面 1366 × 768、手机模拟 844 × 390 的图鉴入口、七种单位和返回首页。竖屏 390 × 700 首页文字完整。
+通过   桌面压缩包校验，包内游戏与本次构建逐字节一致。
+
+RC21 · 改名前的原始测试记录
+
 python build.py --verify
 SHA-256 2bd3714052d5a9238b619ea767e9f991168901d5df2c68f6cf5d782c1e94a25b
 RC21 release verified.

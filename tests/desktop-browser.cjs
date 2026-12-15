@@ -77,8 +77,13 @@ async function check(browser) {
   assert(await panel.isHidden());
   assert(await title.locator('[data-act=settings]:focus').count());
 
-  await click(title,'ig');
+  const guideName='敌方图鉴';
+  const guide=title.getByRole('button',{name:guideName,exact:true});
+  assert.equal(await guide.innerText(),guideName);
+  await guide.click();
   const showroom=page.locator('#ig-room');
+  assert.equal(await showroom.getAttribute('aria-label'),guideName);
+  assert.equal(await showroom.locator('.sg-logo span').innerText(),guideName);
   await layout('showroom',showroom,'.sg-head button,.sg-bar button,nav button,.sg-logo');
   await showroom.locator('nav button').nth(1).click();
   await layout('single mech',showroom,'.sg-head button,.sg-bar button,nav button');
@@ -132,7 +137,7 @@ async function check(browser) {
   await click(room,'back');
   assert(await title.locator('[data-act=deploy]').isVisible());
   assert.deepEqual(errors,[]);
-  console.log('通过   '+sizes.length+' 组桌面布局、设置、机甲展厅、配装、筛选、三类面板、鼠标选择与键盘导航');
+  console.log('通过   '+sizes.length+' 组桌面布局、设置、敌方图鉴、配装、筛选、三类面板、鼠标选择与键盘导航');
 }
 
 (async()=>{

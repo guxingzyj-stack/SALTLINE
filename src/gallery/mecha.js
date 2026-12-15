@@ -1,13 +1,14 @@
+const slEnemyGuideTitle='敌方图鉴';
 function SlStudio(n){
  const T=ut,app=document.getElementById('app'),room=document.createElement('section');
  room.id='ig-room';room.hidden=true;room.tabIndex=-1;
- room.setAttribute('role','dialog');room.setAttribute('aria-label','机甲展厅');room.setAttribute('aria-modal','true');
+ room.setAttribute('role','dialog');room.setAttribute('aria-label',slEnemyGuideTitle);room.setAttribute('aria-modal','true');
  const roster=['all',...slKeys], views={front:0,side:Math.PI/2,rear:Math.PI,overhead:0,angle:0};
  const makeRow=items=>items.map(([id,txt,label])=>'<button type="button" data-ig="'+id+'"'+(label?' aria-label="'+label+'"':'')+'>'+txt+'</button>').join('');
  const cells=slKeys.map((id,i)=>'<button type="button" data-ig="'+id+'" aria-label="'+slUnits[id].name+'" title="'+slUnits[id].name+' · '+(i+1)+'"><i style="--x:'+(i*100/6)+'%"></i><span>'+slUnits[id].tag+'</span></button>').join('');
  room.innerHTML=`
    <header class="sg-head">
-     <div class="sg-logo"><i></i><b>SALTLINE<svg viewBox="0 0 756 132" fill="currentColor" aria-hidden="true"><use href="#sl-wordmark"/></svg></b><span>机甲展厅</span></div>
+     <div class="sg-logo"><i></i><b>SALTLINE<svg viewBox="0 0 756 132" fill="currentColor" aria-hidden="true"><use href="#sl-wordmark"/></svg></b><span>${slEnemyGuideTitle}</span></div>
      <button type="button" class="sg-scale" data-ig="scale" aria-pressed="false">体型对比</button>
      <button type="button" class="sg-damage" data-ig="damage" title="切换战损外观，按 D 或点击循环。复位恢复完整装甲。" aria-pressed="false">战损预览</button>
      <div class="sg-counter"><b>07</b><span> / 07</span></div>
@@ -20,7 +21,7 @@ function SlStudio(n){
    <div class="sg-bottom">
     <div class="sg-bar">
       <div class="sg-mode" role="group" aria-label="展示动作">${makeRow([['stand','待机'],['walk','移动'],['ready','战斗']])}</div>
-      <div class="sg-hint">点击机甲单独查看　·　拖动旋转</div>
+      <div class="sg-hint"></div>
       <div class="sg-angles" role="group" aria-label="观察角度" hidden>${makeRow([['front','正面'],['side','侧面'],['rear','背面'],['overhead','俯视'],['angle','斜视']])}</div>
       <div class="sg-tools" role="group" aria-label="展台控制">${makeRow([['pause','暂停'],['spin','自转'],['reset','复位'],['out','−','缩小'],['in','＋','放大']])}</div>
     </div>
@@ -109,7 +110,7 @@ function SlStudio(n){
    damageBtn.setAttribute('aria-label',damageBtn.textContent+'，剩余生命百分比，点击切换状态');
    btn('scale').hidden=!all;
    btn('scale').textContent=physicalScale?'分开展示':'体型对比';
-   $('.sg-hint').textContent=physicalScale?'实战比例　/　铁卫 2.24 m　·　指挥官 5.60 m':'点击机体查看　·　拖动旋转';
+   $('.sg-hint').textContent=physicalScale?'实战比例　/　铁卫 2.24 m　·　指挥官 5.60 m':'点击单位查看详情　·　拖动旋转';
    for(let el of room.querySelectorAll('button[data-ig]')){
      const k=el.dataset.ig;
      if(!['back','reset','in','out'].includes(k))el.setAttribute('aria-pressed',String(k==='damage'&&damageLevel>0||k==='scale'&&physicalScale||k===key||k===mode||(viewKey===k&&!spin)||k==='spin'&&spin||k==='pause'&&paused));
