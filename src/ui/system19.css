@@ -34,7 +34,7 @@
 .sl-pause nav svg{color:#a6cdde}
 .sl-pause nav svg:nth-child(2){margin-left:auto;font-size:.76em}
 .menu .sl-pause nav .primary{
- background:linear-gradient(108deg,#ffb34a,#ffd494);color:#0b1a23;
+ background:linear-gradient(108deg,#ffb34a,#ffd494) #ffbf65;color:#0b1a23;
  font-size:calc(var(--sz) * 1.12);font-weight:750;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%);
  margin-bottom:clamp(1px,.48vh,8px)
 }

@@ -75,8 +75,8 @@ function slTitleStack(){
  const word=`<svg viewBox="0 0 756 132" fill="currentColor" aria-hidden="true"><use href="#sl-wordmark"/></svg><span>盐线</span>`;
  function brief(scenario,mode){
    if(mode==='holdout')return '守住泊位，抵御连续进攻，波次间可补给。';
-   return scenario==='classic'?'切断三条链路，击败码头首领，登船撤离。':
-     '切断四条链路，击败铁卫指挥官，登船撤离。';
+   return scenario==='classic'?'切断四处中继，返回码头，登船撤离。':
+     '切断五处中继，击败指挥官，登船撤离。';
  }
  return {tools,word,icon,brief};
 }
@@ -462,7 +462,7 @@ function slStatus(){
  let v=n.render?.stats?.()||{},tier=n.quality?.name||"medium",name=({low:"流畅",medium:"均衡",high:"高清",ultra:"极高",test:"测试"})[tier]||"默认";
  let auto=i.quality==="auto",live=c("qlive");
  if(live)live.textContent=auto?"当前 · "+name:"";
- const note={low:"简化倒影和雨雾，优先保证流畅度。",medium:"开启水面倒影与接触阴影。",high:"加强地面反射、云层和物体边缘细节。",ultra:"精细阴影与高分辨率倒影，耗电较高。"}[tier]||"";
+ const note=n.display?.phone?"湿地使用柔和反光，减少移动时的亮斑。":{low:"简化倒影和雨雾，优先保证流畅度。",medium:"开启水面倒影与接触阴影。",high:"加强地面反射、云层和物体边缘细节。",ultra:"精细阴影与高分辨率倒影，耗电较高。"}[tier]||"";
  let q=c("qnote");
  if(q)q.textContent=(auto&&v.adaptive?"画质随帧率调整。":"")+(v.advanced===false?"当前为基础渲染。":note);
  if(p==='paused')pauseReport();

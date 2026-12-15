@@ -63,22 +63,31 @@ function checkMap(scenario) {
     outerCells++;
   }
   assert(outerCells>24000);
-  for(const d of districts){
-    const site=supplies.find(s=>s.id==='sup_'+d.id);
-    assert(site && site.pos.x===d.x && site.pos.z===d.z);
+  function walkTo(site){
     const pos=playerStart.pos.clone(), velocity=new T.Vector3();
     const route=nav.findPath(pos,site.pos);
     for(const waypoint of route){
       let steps=0;
       while(Math.hypot(pos.x-waypoint.x,pos.z-waypoint.z)>.09){
-        assert(++steps<2000,scenario+' 路径停滞 '+d.label);
+        assert(++steps<2000,scenario+' 路径停滞 '+site.label);
         velocity.set(waypoint.x-pos.x,0,waypoint.z-pos.z).normalize().multiplyScalar(5);
         velocity.y=-1;
         const moved=n.physics.moveCapsule(pos,velocity,1/60);
-        assert(!moved.hitWall && moved.onGround,scenario+' 路径碰撞 '+d.label+' '+pos.toArray());
+        assert(!moved.hitWall && moved.onGround,scenario+' 路径碰撞 '+site.label+' '+pos.toArray());
       }
     }
-    assert(pos.distanceTo(site.pos)<.12,d.label+' 未抵达');
+    assert(pos.distanceTo(site.pos)<.12,site.label+' 未抵达');
+  }
+  for(const d of districts){
+    const site=supplies.find(s=>s.id==='sup_'+d.id);
+    assert(site && site.pos.x===d.x && site.pos.z===d.z);
+    walkTo(site);
+    const relay=n.level.objectives.find(o=>o.zone===d.id);
+    assert(relay && relay.site===d.label);
+    const pos=relay.pos.clone(),yaw=relay.object.rotation.y;
+    pos.x+=1.6*Math.sin(yaw);
+    pos.z+=1.6*Math.cos(yaw);
+    walkTo({pos,label:relay.label});
   }
   for(const s of outerSpawns){
     const z=zones.find(z=>s.pos.x>=z.min[0]&&s.pos.x<z.max[0]&&s.pos.z>=z.min[1]&&s.pos.z<z.max[1]);
@@ -91,7 +100,7 @@ function checkMap(scenario) {
     assert(!boxes.some(b=>x>b.min.x&&x<b.max.x&&z>b.min.z&&z<b.max.z&&y>b.min.y&&y<b.max.y),
       scenario+' 反射采样点位于实体内部');
   }
-  console.log('通过   '+scenario+' 陆地范围 12,600 m²，新增区域 '+outerCells+' 个可走网格全部连通，三处地标移动碰撞及室内采样点通过');
+  console.log('通过   '+scenario+' 陆地范围 12,600 m²，新增区域 '+outerCells+' 个可走网格全部连通，三处地标补给箱与中继正面步行、室内采样点通过');
   assert.equal(supplies.length, 7);
   assert.equal(turrets.length, 4);
   const ids = supplies.map(site => site.id).sort();

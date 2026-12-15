@@ -298,7 +298,7 @@ void main(){
     vec2 c = vec2(hash12(vec2(fi, 1.7)), hash12(vec2(fi, 9.2))) * vec2(uAspect, 1.0);
     float sz = mix(0.012, 0.085, pow(hash12(vec2(fi, 4.4)), 3.0));
     float r = length(p - c) / sz;
-    float disc = smoothstep(1.0, 0.86, r) * (0.35 + 0.65 * smoothstep(0.35, 0.98, r));
+    float disc = (1.0 - smoothstep(0.86, 1.0, r)) * (0.35 + 0.65 * smoothstep(0.35, 0.98, r));
     acc += disc * mix(0.15, 0.7, hash12(vec2(fi, 6.1)));
   }
   float smudge = fbm5(vUv * vec2(5.0, 9.0) + 3.0) * fbm3(vUv * 2.3 + 9.0);
@@ -353,13 +353,14 @@ vec3 flare(vec2 uv, vec2 sun, float vis){
   c += uSunCol * spikes * 0.30 * exp(-r * 5.5);
   // ghosts along the sun -> centre axis
   vec3 g = vec3(0.0);
-  float k0 = length(p + s * 0.38);  g += vec3(0.30, 0.75, 0.55) * smoothstep(0.085, 0.06, k0) * 0.050;
-  float k1 = length(p + s * 0.82);  g += vec3(0.85, 0.45, 0.25) * smoothstep(0.045, 0.030, k1) * 0.075;
-  float k2 = length(p + s * 1.35);  g += vec3(0.35, 0.50, 0.95) * smoothstep(0.17, 0.12, k2) * (0.4 + 0.6 * smoothstep(0.05, 0.16, k2)) * 0.040;
-  float k3 = length(p - s * 0.45);  g += vec3(0.80, 0.70, 0.35) * smoothstep(0.030, 0.018, k3) * 0.060;
+  float k0 = length(p + s * 0.38);  g += vec3(0.30, 0.75, 0.55) * (1.0 - smoothstep(0.06, 0.085, k0)) * 0.050;
+  float k1 = length(p + s * 0.82);  g += vec3(0.85, 0.45, 0.25) * (1.0 - smoothstep(0.030, 0.045, k1)) * 0.075;
+  float k2 = length(p + s * 1.35);  g += vec3(0.35, 0.50, 0.95) * (1.0 - smoothstep(0.12, 0.17, k2)) * (0.4 + 0.6 * smoothstep(0.05, 0.16, k2)) * 0.040;
+  float k3 = length(p - s * 0.45);  g += vec3(0.80, 0.70, 0.35) * (1.0 - smoothstep(0.018, 0.030, k3)) * 0.060;
   // halo ring opposite the sun
   float hr = length(p + s * 0.15);
-  g += vec3(0.45, 0.55, 0.85) * exp(-pow((hr - 0.52) * 16.0, 2.0)) * 0.035 * smoothstep(0.1, 0.5, length(s));
+  float halo = (hr - 0.52) * 16.0;
+  g += vec3(0.45, 0.55, 0.85) * exp(-halo * halo) * 0.035 * smoothstep(0.1, 0.5, length(s));
   c += g * uSunCol * 2.4;
   return c * vis;
 }
@@ -819,7 +820,16 @@ z.defines.VOL_STEPS!==me&&(z.defines.VOL_STEPS=me,z.needsUpdate=!0),R.defines.AO
       let me=new Xr(_.w,_.h);
       me.type=oo,me.minFilter=me.magFilter=h,y.depthCopy=new Zn(_.w,_.h,{
         type:u,format:$0,minFilter:h,magFilter:h,depthBuffer:!0,stencilBuffer:!1,depthTexture:me,generateMipmaps:!1
-      }),n.setRenderTarget(y.depthCopy),n.setClearColor(0,1),n.clear(!0,!0,!1),n.setRenderTarget(null)
+      });
+      // This may run inside an onBeforeRender callback. Restore the exact
+      // active attachment and clear state, including offscreen captures.
+      const target=n.getRenderTarget(),face=n.getActiveCubeFace(),mip=n.getActiveMipmapLevel();
+      const color=n.getClearColor(new Qe()),alpha=n.getClearAlpha();
+      try{
+        n.setRenderTarget(y.depthCopy);n.setClearColor(0,1);n.clear(true,true,false);
+      }finally{
+        n.setRenderTarget(target,face,mip);n.setClearColor(color,alpha);
+      }
     }
     return y.depthCopy.depthTexture
   }

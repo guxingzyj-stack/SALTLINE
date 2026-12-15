@@ -149,8 +149,8 @@ if(gm&&gm.relays){
       for(let rl of gm.relays){
         if(rl.cut||!rl.o||!rl.o.pos)continue;
         let dx=rl.o.pos.x-pl.pos.x,dz=rl.o.pos.z-pl.pos.z,ang=Math.atan2(dx,-dz)+pl.yaw,d=Math.hypot(dx,dz),rr=Math.min(rad-6,d/rng*rad),px=cx+Math.sin(ang)*rr,py=cy-Math.cos(ang)*rr;
-        rdCtx.strokeStyle="#64d2ff";
-        rdCtx.lineWidth=2;
+        rdCtx.strokeStyle=rl===gm.focus?"#ffc36a":"#64d2ff";
+        rdCtx.lineWidth=rl===gm.focus?3:2;
         rdCtx.strokeRect(px-4.5,py-4.5,9,9);
       }
       if(gm.allCut&&!gm.bossAlive&&n.level&&n.level.extraction&&n.level.extraction.pos){

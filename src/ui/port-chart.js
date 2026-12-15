@@ -21,10 +21,27 @@ function slDrawChart(el,n){
     const x=X(s.pos.x),y=Z(s.pos.z);
     markers+=`<g transform="translate(${x} ${y})"><circle r="8" fill="#062931"/><path d="M-5 0H5M0 -5V5" stroke="#8ff5dc" stroke-width="3"/></g>`;
   }
-  const anchors={west:[-57,-6],north:[-18,-50],south:[-9,50]};
+  const run=n.game?.run,focus=run?.focus;
+  const blocked=[[px,pz,17],...level.supplies.map(s=>[X(s.pos.x),Z(s.pos.z),8])];
+  for(const relay of run?.relays||[]){
+    if(relay.cut)continue;
+    const x=X(relay.o.pos.x),y=Z(relay.o.pos.z),lead=relay===focus;
+    blocked.push([x,y,13]);
+    markers+=`<g class="sl-port-relay" transform="translate(${x} ${y})">
+      <title>${relay.o.label}</title>
+      <rect x="-12" y="-12" width="24" height="24" rx="2" fill="${lead?"#ffc36a":"#0b2637"}" stroke="${lead?"#ffe1ae":"#64d2ff"}" stroke-width="2"/>
+      <text text-anchor="middle" y="7" font-size="20" font-weight="700" fill="${lead?"#142331":"#b2e9ff"}">${relay.short}</text></g>`;
+  }
+  const anchors={west:[-57,12],north:[-12,-54],south:[-9,52]};
   for(const {id,label} of level.districts){
-    const [x,z]=anchors[id],ax=X(x),az=Z(z);
-    const y=Math.abs(ax-px)<57&&Math.abs(az-pz)<26?az+(pz>=az?-23:23):az;
+    const [x,z]=anchors[id],cx=X(x),az=Z(z);
+    // Slide names along the district first. Keep the marker and its label
+    // readable even when the player is standing right beside a terminal.
+    const offsets=id==="west"?[[0,0],[0,34],[0,-34],[0,-68],[0,-102],[0,52]]:
+      [[0,0],[64,0],[-64,0],[-120,0],[0,az<180?30:-30]];
+    const [ax,y]=offsets.map(([dx,dy])=>[cx+dx,az+dy]).find(([u,v])=>
+      u>=47&&u<=coast-47&&v>=14&&v<=346&&
+      blocked.every(([bx,bz,r])=>Math.abs(u-bx)>48+r||Math.abs(v-bz)>14+r))||[cx,az];
     titles+=`<g transform="translate(${ax} ${y})"><rect x="-46" y="-13" width="92" height="26" rx="2" fill="#091b26" fill-opacity=".87"/>
       <text text-anchor="middle" y="6" fill="${label===area?"#ffc36a":"#e3f1f4"}" font-size="18" font-weight="600" letter-spacing="1">${label}</text></g>`;
   }
@@ -44,5 +61,5 @@ function slDrawChart(el,n){
       <circle r="17" fill="#ffb349" fill-opacity=".2" stroke="#ffca6b"/>
       <path d="M0 -13L10 10 0 5 -10 10Z" fill="#ffbf59" stroke="#172432" stroke-width="2"/>
     </g>
-  </svg><figcaption><b>${area}</b><span>补给点</span></figcaption>`;
+  </svg><figcaption><b>${area}</b>${focus?`<em>${area===focus.o.site?"中继 "+focus.short:focus.short+" · "+focus.o.site}</em>`:""}<span>补给点</span></figcaption>`;
 }

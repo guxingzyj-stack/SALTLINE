@@ -72,6 +72,7 @@
   "ui/port-chart.js",
   "ui/menus.js",
   "game/pickups.js",
+  "game/port-flow.js",
   "game/session.js",
   "game/boot.js"
 ]

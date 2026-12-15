@@ -86,27 +86,17 @@ function pT(n){
     for(let ze=0;
     ze<nB;
     ze++)ye.push(ze%2===0?"warden":"mech");
-    let Te=0,Re=0,Ue=cs.stagger(Y)*tier.holdDelay;
-    ye.forEach((ze,Ge)=>{
-      let _e=O(ze);
-      Te+=_e.x-i.pos.x,Re+=_e.z-i.pos.z,g.queue.push({
-        type:ze,pos:_e,at:g.time+1.2+Ge*Ue
-      })
-    }),(Y%2===0)&&(()=>{
-      for(let k=0;
-      k<2;
-      k++){
-        const tp=s.turrets[(Y+k)%s.turrets.length];
-        q("turret",tp.pos.clone(),{
-          state:"alert",yaw:tp.yaw,target:i.pos
-        })
-      }
-    })(),g.waveOn=!0,g.waveHot=30;
-    let Ve=(Math.atan2(Te,-Re)*180/Math.PI+360)%360;
-    o.warn&&o.warn(`第 ${Y
-    } 波 \u2014 ${dT[Math.round(Ve/45)%8]
-    }`,3.6),o.setObjective("守住泊位"),m(),n.events.emit("holdout:wave",{
-      wave:Y,count:V
+    // Holdout spawns are resolved at entry time. Stationary units in the
+    // old port must not prevent a wave from ending in an outer district.
+    if(Y%2===0)ye.push("mech","hound");
+    const interval=cs.stagger(Y)*tier.holdDelay;
+    g.pursuitT=5;
+    ye.forEach((type,index)=>g.queue.push({type,at:g.time+1.2+index*interval}));
+    g.waveOn=true;
+    g.waveHot=30;
+    o.warn?.("第 "+Y+" 波 · "+slPortArea(s,i.pos),3.6);
+    o.setObjective("守住泊位"),m(),n.events.emit("holdout:wave",{
+      wave:Y,count:ye.length
     })
   }
   function v(){
@@ -272,13 +262,7 @@ function pT(n){
         best=c0;
       }   }   return best; } function Q(){
     slResetSupplies();
-    if(a(n.enemies,"clear"),a(n.fx,"clear"),a(n.combat,"reset"),a(n.weapon,"reset"),a(n.explosives,"reset"),g.time=0,g.cut=0,g.allCut=!1,g.bossAlive=!1,g.bossObj=null,g.queue.length=0,g.waveHot=0,g.alertT=0,g.pursuitT=0,g.pursuitLeft=0,g.contactSaid=!1,g.lowSaid=!1,g.extractHint=0,g.used.clear(),g.wave=0,g.waveOn=!1,g.breakT=cs.firstDelay,g.score=0,g.kills=0,g.wavesCleared=0,h(C.difficulty),slApplyEnv(n,l.settings),g.relays=(()=>{
-      let _allO=k();
-      for(let _o of _allO){
-        if(_o.id==="relay_d"&&_o.object)_o.object.visible=!pC()
-      }
-      return _allO.filter(Y=>!pC()||Y.id!=="relay_d")
-    })().map((Y,he)=>{
+    if(a(n.enemies,"clear"),a(n.fx,"clear"),a(n.combat,"reset"),a(n.weapon,"reset"),a(n.explosives,"reset"),g.time=0,g.cut=0,g.allCut=!1,g.bossAlive=!1,g.bossObj=null,g.queue.length=0,g.waveHot=0,g.alertT=0,g.pursuitT=0,g.pursuitLeft=0,g.contactSaid=!1,g.lowSaid=!1,g.extractHint=0,g.used.clear(),g.wave=0,g.waveOn=!1,g.breakT=cs.firstDelay,g.score=0,g.kills=0,g.wavesCleared=0,h(C.difficulty),slApplyEnv(n,l.settings),g.focus=null,g.relays=k().map((Y,he)=>{
       let V=(/([a-z0-9])$/i.exec(String(Y.id||""))||[0,String.fromCharCode(65+he)])[1].toUpperCase();
       return W(Y,"live"),{
         o:Y,id:Y.id||"relay_"+he,short:V,t:0,cut:!1,cutting:!1
@@ -287,6 +271,7 @@ function pT(n){
       for(let Y of g.relays)W(Y.o,"cut");
       g.relays=[]
     }
+    g.entryAt=0;
     J(),o.setRelays&&o.setRelays(0,g.relays.length),o.setTally&&o.setTally(p()?"待命":null),p()||ue()
   }
   function W(Y,he){
@@ -299,8 +284,10 @@ function pT(n){
   }
   let igNextSupplyCheck=0,igSupId="";
   function J(){
+    g.focus=slPortFocus(g,i.pos);
     if(!o.setMarkers)return;
-    let Y=g.relays.filter(he=>!he.cut).map(he=>({
+    // The radar and chart retain every site, the world view gets one pointer.
+    let Y=(g.focus?[g.focus]:[]).map(he=>({
       id:he.id,short:he.short,label:he.o.label||"Relay "+he.short,pos:he.o.pos,kind:"relay"
     }));
     g.allCut&&g.bossAlive&&g.bossObj&&Y.push({
@@ -337,10 +324,8 @@ function pT(n){
     if(p())return g.waveOn?"守住泊位":g.wave?"喘口气":"机械来袭";
     if(g.allCut&&g.bossAlive)return"击毁铁卫指挥官";
     if(g.allCut)return"登上接应船";
-    let Y=g.relays.length-g.cut;
-    return g.cut===0?`切断全部 ${g.relays.length
-    } 条上行中继`:Y===1?"切断最后一条中继":`切断剩余 ${Y
-    } 条中继`
+    const focus=slPortFocus(g,i.pos);
+    return focus?"中继 "+focus.short+" · "+focus.o.site:"切断港区中继"
   }
   function ee(Y){
     let he=r.describeMode?r.describeMode():"";
@@ -385,47 +370,10 @@ function pT(n){
   function xe(Y){
     C.state==="paused"&&(l.show("none"),a(n.audio,"setPaused",!1),o.show(!0),r.setGameplay&&r.setGameplay(!0),R=!1,r.requestLock(),A("playing"),setTimeout(()=>ee(!0),700))
   }
-  function j(Y){
-    let he=Y==="gull"||Y==="wasp"?"air":"ground",V=s&&s.enemySpawns||[];
-    if(s?.outerSpawns&&(i.pos.x< -40||Math.abs(i.pos.z)>30)){
-      const nearby=V.concat(s.outerSpawns).filter(site=>site.type===he&&site.pos.distanceToSquared(i.pos)<48*48);
-      if(nearby.length)return nearby;
-    }
-    const ne=V.filter(ye=>ye.type===he);
-    return ne.length?ne:V
-  }
-  function O(Y,{
-    minDist:he=xi.spawnFar,from:V=i.pos,preferHidden:ne=!0
-  }={}){
-    let ye=j(Y),Te=null,Re=-1e9;
-    for(let Ve of ye){
-      let ze=Math.hypot(Ve.pos.x-V.x,Ve.pos.z-V.z),Ge=n.rng()*1.5;
-      if(Ge+=ze>=he?2+Math.min(1,(ze-he)/30)*.5:-(he-ze)/4,ne){
-        L.copy(Ve.pos),L.y+=Y==="gull"||Y==="wasp"?0:1;
-        let Ne=!0;
-        try{
-          Ne=n.physics.lineOfSight(L,i.eye)
-        }catch{}
-        Ne||(Ge+=2.5)
-      }
-      let _e=g.used.get(Ve);
-      _e!==void 0&&g.time-_e<6&&(Ge-=3),Ge>Re&&(Re=Ge,Te=Ve)
-    }
-    let Ue=new K;
-    if(Te){
-      g.used.set(Te,g.time),Ue.copy(Te.pos);
-      let Ve=(n.rng()-.5)*2.4,ze=(n.rng()-.5)*2.4,Ge=Y==="gull"||Y==="wasp";
-      try{
-        Ge||(Ge=n.physics.nav.isWalkable(Ue.x+Ve,Ue.z+ze))
-      }catch{
-        Ge=!1
-      }
-      Ge&&(Ue.x+=Ve,Ue.z+=ze)
-    }else{
-      let Ve=n.rng()*Math.PI*2;
-      Ue.set(Hn(V.x+Math.cos(Ve)*26,Kn.min.x+4,Kn.quayX-4),0,Hn(V.z+Math.sin(Ve)*26,Kn.min.z+4,Kn.max.z-4))
-    }
-    return(Y==="gull"||Y==="wasp")&&Ue.y<2.5&&(Ue.y=Y==="wasp"?4.5+n.rng()*2.5:6+n.rng()*3),Ue
+  function limit(){
+    const ceiling=slPortLimit(n,xi.maxAlive);
+    // Keep room for the final character even if objectives are resolved quickly.
+    return p()||g.allCut?ceiling:Math.max(3,ceiling-1)
   }
   function q(Y,he,V){
     let ne=null;
@@ -437,21 +385,18 @@ function pT(n){
     return ne
   }
   function ue(){
-    let Y=s.playerStart&&s.playerStart.pos||i.pos,_dm=(slDn[l.settings&&l.settings.density]||slDn.normal).mul;
-    for(let he of["gull","hound","wasp","mech"]){
-      let _cnt=xi.patrol[he]||0;
-      let _n=_cnt>0?Math.max(1,Math.round(_cnt*_dm)):0;
-      for(let V=0;
-      V<_n;
-      V++)q(he,O(he,{
-        minDist:32,from:Y,preferHidden:!0
-      }),{
-        state:"patrol"
-      })
+    const density=(slDn[l.settings?.density]||slDn.normal).mul;
+    const budget=limit();
+    const patrol=slPortPatrol(s,xi.patrol,density,Math.max(3,budget-1));
+    for(const {type,zone} of patrol){
+      const point=slPortEntry(n,g,type,zone);
+      if(point)q(type,point,{state:"patrol"})
     }
-    for(const tp of s.turrets)q("turret",tp.pos.clone(),{
-      state:"patrol",yaw:tp.yaw
-    })
+    // The core has a small permanent presence, leaving slots for events.
+    const fixed=Math.min(2,Math.max(0,budget-se()-1));
+    for(const tp of s.turrets.slice(Math.max(0,s.turrets.length-fixed))){
+      q("turret",tp.pos.clone(),{state:"patrol",yaw:tp.yaw})
+    }
   }
   function de(Y){
     let he=xi.waves[Math.min(Y,xi.waves.length-1)],_dm=(slDn[l.settings&&l.settings.density]||slDn.normal).mul,_sc=n0=>n0>0?Math.max(1,Math.round(n0*_dm)):0,V=[];
@@ -470,42 +415,60 @@ function pT(n){
     for(let Re=0;
     Re<(he.warden?Math.max(1,Math.round(he.warden*Math.min(1.5,_dm))):0);
     Re++)V.push("warden");
-    let ne=0,ye=0;
-    V.forEach((Re,Ue)=>{
-      let Ve=O(Re);
-      ne+=Ve.x-i.pos.x,ye+=Ve.z-i.pos.z,g.queue.push({
-        type:Re,pos:Ve,at:g.time+1.6+Ue*xi.spawnStagger
-      })
-    }),g.waveHot=30;
-    let Te=(Math.atan2(ne,-ye)*180/Math.PI+360)%360;
-    o.warn&&o.warn((he.warden?"重装接敌 \u2014 ":"接敌预警 \u2014 ")+dT[Math.round(Te/45)%8],3.4)
+    // A new objective replaces unspent reinforcements from the previous
+    // district. Keep total mission demand near the pre-expansion pacing.
+    g.queue.length=0;
+    const count=Math.min(V.length,Math.max(3,Math.ceil(V.length*.78)));
+    for(let j=0;j<count;j++){
+      const type=V[Math.round(j*(V.length-1)/Math.max(1,count-1))];
+      g.queue.push({type,at:g.time+1.8+j*xi.spawnStagger,until:g.time+22+j*xi.spawnStagger});
+    }
+    g.waveHot=30;
+    o.warn?.("区域响应 · "+slPortArea(s,i.pos),2.8)
   }
   function $(Y){
     let he=se();
     for(let V=0;
-    V<g.queue.length;
+    V<g.queue.length&&g.time>=g.entryAt;
     V++){
       let ne=g.queue[V];
       if(g.time<ne.at)continue;
-      if(he>=xi.maxAlive){
+      if(ne.until&&g.time>ne.until){g.queue.splice(V--,1);continue}
+      if(he>=limit()){
         ne.at=g.time+1;
         continue
       }
-      if(!q(ne.type,ne.pos,{
+      const point=slPortEntry(n,g,ne.type);
+      if(!point){
+        if((ne.tries=(ne.tries||0)+1)>=6)g.queue.splice(V,1);
+        else ne.at=g.time+1;
+        break
+      }
+      if(!q(ne.type,point,{
         state:"alert",target:i.pos
       })&&!n.enemies.stub&&(ne.tries=(ne.tries||0)+1)<6){
         ne.at=g.time+1.5;
         continue
       }
-      g.queue.splice(V,1),a(n.enemies,"alert",i.pos,60);
+      // A freed group of slots should not release a whole backlog at once.
+      g.entryAt=g.time+(p()?cs.stagger(g.wave)*lb[C.difficulty].holdDelay:xi.spawnStagger);
+      g.queue.splice(V,1),a(n.enemies,"alert",i.pos,30);
       break
     }
-    if(g.allCut){
+    if(p()&&g.waveOn){
+      // Refresh the remaining mobile units after a long crossing. A unit
+      // left in another district would otherwise keep its wave open.
+      g.pursuitT-=Y;
+      if(g.pursuitT<=0){
+        g.pursuitT=5;
+        if(he>0)a(n.enemies,"alert",i.pos,Infinity)
+      }
+    }else if(g.allCut){
       if(g.pursuitT-=Y,g.pursuitT<=0&&g.pursuitLeft>0&&!g.queue.length&&he<xi.pursuitMinAlive){
         g.pursuitT=xi.pursuitEvery,g.pursuitLeft--;
         let V=n.rng()<.28?"gull":n.rng()<.52?"wasp":n.rng()<.76?"mech":n.rng()<.90?"warden":"hound";
         g.queue.push({
-          type:V,pos:O(V),at:g.time+.5
+          type:V,at:g.time+.5
         })
       }
       g.pursuitT<=0&&(g.pursuitT=4,a(n.enemies,"alert",i.pos,90))
@@ -555,7 +518,9 @@ function pT(n){
       igNextSupplyCheck=g.time+.5;
       let need=rc6LowSupply(n)||i.health<55;
       let id=need?slNearestSupply(90)?.id||"":"";
-      if(id!==igSupId)J()
+      const focus=slPortFocus(g,i.pos);
+      if(focus!==g.focus){J();o.setObjective(oe())}
+      else if(id!==igSupId)J()
     }
 let slSupNear=null;
     for(let c0 of slSupplies){
@@ -601,16 +566,13 @@ let slSupNear=null;
         i.heal&&i.heal(20);
         o.message&&o.message("终端战术回收：全武器弹药补充 · 生命 +20",2.6)
       }catch{}
-    })(),de(g.cut-1),g.cut>=he?(g.allCut=!0,g.pursuitLeft=xi.pursuitExtra,g.pursuitT=12,(function(){
+    })(),g.cut>=he?(g.queue.length=0,g.allCut=!0,g.pursuitLeft=xi.pursuitExtra,g.pursuitT=12,(function(){
       let bp=new K(slDock.x,0,slDock.z);
       let b0=q("boss",bp,{
         state:"alert",target:i.pos,boss:!0,hp:Bi.boss.hp
       });
-      q("wasp",new K(26.6,6.85,8.35),{
-        state:"alert",target:i.pos
-      });
       b0&&(g.bossAlive=!0,g.bossObj=b0,o.warn&&o.warn("警报 — IG-00 铁卫指挥官已部署",4.2))
-    })(),n.events.emit("objective:all",{}),o.radio&&o.radio(rv().all,4.8)):o.radio&&o.radio(rv().cut[Math.min(g.cut-1,rv().cut.length-1)],3.8),o.setObjective(oe()),J()
+    })(),n.events.emit("objective:all",{}),o.radio&&o.radio(rv().all,4.8)):(de(g.cut-1),o.radio?.(Y.o.site+"已断开。下一处可前往"+slPortFocus(g,i.pos).o.site+"。",3.8)),J(),o.setObjective(oe())
   }
   n.events.on("player:dead",()=>{
     C.state!=="playing"&&C.state!=="paused"||(r.setGameplay&&r.setGameplay(!1),r.exitLock(),o.setPrompt&&o.setPrompt(null),o.show(!1),o.clearRadio&&o.clearRadio(),l.setDead({

@@ -18,7 +18,7 @@ async function check(browser) {
     if(message.type()==='error' || /WebGL: INVALID|GL_INVALID|FRAMEBUFFER_INCOMPLETE/.test(message.text()))
       errors.push(message.text().slice(0,240));
   });
-  const url = pathToFileURL(process.argv[2] || path.join(__dirname, '../dist/SALTLINE-Armory-RC22.html'));
+  const url = pathToFileURL(process.argv[2] || path.join(__dirname, '../dist/SALTLINE-Armory-RC23.html'));
   url.search = '?q=medium&step=1&dt=0.05&noaudio=1';
   await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:120000});
   await page.waitForFunction(()=>window.__ready && __step===0,null,{timeout:120000});
@@ -125,6 +125,7 @@ async function check(browser) {
       assert(rect&&rect.width>=150&&rect.height>=150&&rect.y>=0&&rect.y+rect.height<=height,
         '暂停页港区图尺寸 '+JSON.stringify(rect));
       assert.equal(await chart.locator('circle').count(),8);
+      assert.equal(await chart.locator('.sl-port-relay').count(),await page.evaluate(()=>__G.game.run.relays.filter(r=>!r.cut).length));
       assert(await chart.evaluate(el=>__G.level.districts.every(d=>el.textContent.includes(d.label))));
     }
   }

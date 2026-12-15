@@ -533,8 +533,17 @@ function Vv(n,e,{
     I?L=I.height:(S.getDrawingBufferSize($w),L=$w.y);
     let U=z.projectionMatrix.elements;
     v.uPx.value=2/(Math.max(U[5],.001)*Math.max(L,1));
-    let k=n.render,C=k&&k.depthTexture;
-    C&&C.image&&z===n.camera&&k.depthTextureIsLive!==!0&&n.params.fxsoft!=="0"?(v.uDepth.value=C,v.uSoft.value=1,k.resolution&&k.resolution.x>0?v.uRes.value.set(k.resolution.x,k.resolution.y):v.uRes.value.set(C.image.width||1,C.image.height||1),v.uNearFar.value.set(z.near,z.far)):(v.uDepth.value=null,v.uSoft.value=0)
+    // Reading depthTexture can allocate a render target. Never request it
+    // from a reflection/probe pass, in forward mode or on a mobile device.
+    const k=n.render,soft=k?.advanced&&z===n.camera&&!n.display?.phone&&
+      k.depthTextureIsLive!==true&&n.params.fxsoft!=="0";
+    const depth=soft?k.depthTexture:null;
+    v.uDepth.value=depth;
+    v.uSoft.value=depth?.image?1:0;
+    if(v.uSoft.value){
+      v.uRes.value.set(depth.image.width||1,depth.image.height||1);
+      v.uNearFar.value.set(z.near,z.far)
+    }
   };
   let g=p.array,E=d.array,M=m.array,_=x.array,T={
     mesh:b,cap:e,n:0,P:g,A:E,C:M,M:_,begin(){
@@ -900,6 +909,108 @@ function go(n,e,t){
   let l=t.length();
   return l<1e-4?t.copy(n):t.multiplyScalar(1/l),t
 }
+// Footsteps sit close to the camera. On phones, draw the actual silhouette
+// of the water instead of overlapping additive quads and atlas lookups.
+function slMobileFootfalls(n,root){
+  const T=n.THREE,capacity=4,segments=20,drops=4;
+  const pool=Array.from({length:capacity},()=>({age:1,life:0}));
+  const circle=Array.from({length:segments},(_,j)=>{
+    const a=2*Math.PI*j/segments;
+    return [Math.cos(a),Math.sin(a)]
+  });
+  const vertices=capacity*(segments*3+drops*6);
+  const pos=new T.BufferAttribute(new Float32Array(vertices*3),3).setUsage(T.DynamicDrawUsage);
+  const rgba=new T.BufferAttribute(new Uint8Array(vertices*4).fill(255),4,true).setUsage(T.DynamicDrawUsage);
+  const faces=new T.BufferAttribute(new Uint16Array(capacity*(segments*12+drops*24)),1).setUsage(T.DynamicDrawUsage);
+  const geo=new T.BufferGeometry();
+  geo.setAttribute("position",pos);geo.setAttribute("color",rgba);geo.setIndex(faces);
+  const mat=new T.MeshBasicMaterial({
+    vertexColors:true,transparent:true,blending:T.NormalBlending,
+    depthTest:true,depthWrite:false,fog:false
+  });
+  const mesh=new T.Mesh(geo,mat);
+  mesh.name="fx_step_water";mesh.frustumCulled=false;mesh.renderOrder=11;
+  root.add(mesh);
+  let next=0,live=0,level=null,count=0,index=0;
+  function clear(){
+    for(const s of pool)s.life=0;
+    level=null;live=next=count=index=0;
+    mesh.visible=false;geo.setDrawRange(0,0)
+  }
+  clear();
+  function emit(p,sprint,landing){
+    if(level!==n.level)clear();
+    const wet=n.ground?.uniforms?.uWetG?.value??n.mats?.uniforms?.wet?.value??1;
+    // Puddle maps are 2D and also cover the ground under elevated decks.
+    if(!(Math.abs(p.y)<.08&&wet>.2)||n.game?.state==="paused")return;
+    level=n.level;
+    const s=pool[next],side=landing?0:next%2?.085:-.085;
+    next=(next+1)%capacity;
+    const yaw=n.player?.yaw||0;
+    s.x=p.x+side*Math.cos(yaw);s.y=Math.max(0,p.y)+.009;s.z=p.z-side*Math.sin(yaw);
+    s.age=0;s.life=landing?.62:sprint?.49:.41;
+    s.radius=landing?.34:sprint?.25:.19;
+    s.phase=yaw+next*1.7;s.wet=Math.min(1,wet)
+  }
+  function vertex(x,y,z,alpha){
+    pos.setXYZ(count,x,y,z);
+    rgba.array[count*4+3]=Math.round(255*alpha);
+    count++
+  }
+  function face(a,b,c){
+    faces.array[index++]=a;faces.array[index++]=b;faces.array[index++]=c
+  }
+  function ripple(s,t){
+    // The middle loop carries the highlight. Both edges fade to zero.
+    const start=count,r=.04+(s.radius-.04)*t*(2-t),width=.016-.007*t;
+    const alpha=.42*s.wet*(1-t)*(1-t);
+    for(let j=0;j<segments;j++){
+      const x=circle[j][0],z=circle[j][1];
+      for(let k=-1;k<=1;k++){
+        const d=r+k*width;
+        vertex(s.x+d*x,s.y,s.z+d*z,k===0?alpha:0)
+      }
+      const a=start+3*j,b=start+3*((j+1)%segments);
+      for(let k=0;k<2;k++){
+        face(a+k,b+k,a+k+1);face(a+k+1,b+k,b+k+1)
+      }
+    }
+  }
+  function scatter(s){
+    for(let j=0;j<drops;j++){
+      const speed=(.76+.15*j)*Math.sqrt(s.radius/.2);
+      const height=s.age*(speed-4.905*s.age);
+      if(height<=0)continue;
+      const a=s.phase+j*1.54,d=.028+s.age*speed*.6;
+      const x=s.x+Math.cos(a)*d,z=s.z+Math.sin(a)*d,y=s.y+height;
+      const r=.009+.001*j,alpha=.52*s.wet*Math.min(1,height/.03),base=count;
+      vertex(x,y+r*1.6,z,alpha);vertex(x,y-r*1.6,z,alpha);
+      vertex(x+r,y,z,alpha);vertex(x,y,z+r,alpha);
+      vertex(x-r,y,z,alpha);vertex(x,y,z-r,alpha);
+      for(let k=0;k<4;k++){
+        const u=base+2+k,v=base+2+(k+1)%4;
+        face(base,v,u);face(base+1,u,v)
+      }
+    }
+  }
+  function update(dt){
+    if(level!==null&&level!==n.level){clear();return}
+    if(n.game?.state==="paused")return;
+    live=index=count=0;
+    for(const s of pool){
+      if(s.age>=s.life)continue;
+      s.age+=dt;
+      if(s.age>=s.life)continue;
+      live++;ripple(s,s.age/s.life);scatter(s)
+    }
+    mesh.visible=live>0;geo.setDrawRange(0,index);
+    if(!live)return;
+    const light=Math.min(1,(n.render?.sun?.intensity??8)*.07+.32);
+    mat.color.setRGB(.34*light,.52*light,.64*light);
+    pos.needsUpdate=rgba.needsUpdate=faces.needsUpdate=true
+  }
+  return {emit,update,clear,stats:()=>({live,capacity,triangles:index/3})}
+}
 async function f1(n){
   let e=n.scene||n.render&&n.render.scene,t=new K(-.8,0,.3),i=new K(Z0.color.r,Z0.color.g,Z0.color.b).multiplyScalar(Z0.intensity/Math.PI*.9),s=new K(T0.zenith.r*.6+T0.horizonAway.r*.5+T0.fog.r*.25,T0.zenith.g*.6+T0.horizonAway.g*.5+T0.fog.g*.25,T0.zenith.b*.6+T0.horizonAway.b*.5+T0.fog.b*.25),o=new K(T0.horizonAway.r*.3+T0.fog.r*.14,T0.horizonAway.g*.3+T0.fog.g*.14,T0.horizonAway.b*.3+T0.fog.b*.14),r=Vv(n,e6,{
     lit:!0,tex:qw(128),cols:uh,rows:Wg,renderOrder:10,sun:i,sunDir:Z0.dir.clone().normalize(),ambLo:o,ambHi:s
@@ -907,6 +1018,7 @@ async function f1(n){
     lit:!1,tex:Xw(128),cols:c1,rows:Uv,renderOrder:20
   }),l=new u1(e6,!0),c=new u1(t6-160,!1),u=new Yg(48),f=new jg(n,256),h=new Kg(n,60),p=new Jg(n,160),d=new At;
   d.name="fx",d.add(p.mesh,f.mesh,h.mesh,r.mesh,a.mesh),e.add(d);
+  const steps=n.display?.phone?slMobileFootfalls(n,d):null;
   let m=0,x=-1,v=-1,y=()=>n.render&&n.render.lightPool,b=(j,O,q,ue,de)=>{
     let $=y();
     $&&$.flash(j,O,q,ue,de)
@@ -1314,10 +1426,16 @@ async function f1(n){
   };
   n.events.on("player:step",j=>{
     let O=j&&j.pos||n.player&&n.player.pos;
-    O&&(j&&j.surface==="water"||ee(O.x,O.z))&&(jo.set(O.x,Math.max(0,O.y),O.z),k(jo,j&&j.sprint?.55:.4))
+    if(!O||!(j?.surface==="water"||ee(O.x,O.z)))return;
+    if(steps)steps.emit(O,j?.sprint,false);
+    else k(jo.set(O.x,Math.max(0,O.y),O.z),j?.sprint?.55:.4)
   }),n.events.on("player:land",j=>{
     let O=n.player&&n.player.pos;
     if(O){
+      if(steps){
+        if(j?.surface==="water"||ee(O.x,O.z))steps.emit(O,false,true);
+        return
+      }
       if(jo.set(O.x,Math.max(0,O.y),O.z),j&&j.surface==="water"||ee(O.x,O.z))k(jo,.9);
       else if(j&&j.speed>5){
         let q=g(jo,Ri);
@@ -1332,16 +1450,18 @@ async function f1(n){
   });
   function le(j){
     j>0||(j=0),m+=j,oe(j);
+    steps?.update(j);
     let O=n.camera?n.camera.position:Ls.set(0,0,0);
     r.begin(),l.update(j,r,O,t,m),r.end(),a.begin(),c.update(j,a,O,t,m),u.update(j,a,qg,mo),a.end(),f.update(j),h.update(j)
   }
   function xe(){
+    steps?.clear();
     l.clear(),c.clear(),u.clear(),f.clear(),h.clear(),p.clear();
     for(let j of W)j.active&&j.stop();
     r.begin(),r.end(),a.begin(),a.end()
   }
   return{
-    update:le,clear:xe,muzzleFlash:H,tracer:F,impact:A,sparks:z,smoke:I,dust:L,explosion:Q,shell:N,splash:k,addEmitter:te,debris:U,decal(j,O,q="bullet_concrete",ue){
+    steps,update:le,clear:xe,muzzleFlash:H,tracer:F,impact:A,sparks:z,smoke:I,dust:L,explosion:Q,shell:N,splash:k,addEmitter:te,debris:U,decal(j,O,q="bullet_concrete",ue){
       Ut.copy(O||Ri),p.add(j,Ut,q,ue)
     },wind:t,root:d,stats(){
       return{

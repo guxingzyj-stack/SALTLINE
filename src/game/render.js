@@ -71,7 +71,12 @@ async function ov(n){
   const slMobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>1;
 function slTune(tier){
  const v={...tier};
- v.msaa=Math.max(0,Math.min(v.msaa|0,i.capabilities.maxSamples??4,slMobile?2:4));
+ // On phones avoid both the half-float mirror pass and MSAA colour/depth
+ // resolves. The post AA pass and the wet sky lobe remain active at every tier.
+ if(n.display?.phone){
+   v.msaa=0;
+   v.planar=0;
+ }else v.msaa=Math.max(0,Math.min(v.msaa|0,i.capabilities.maxSamples??4,slMobile?2:4));
  if(e.ao==="0")v.ao=false;
  if(e.vol==="0")v.volSteps=0;
  if(e.bloom==="0")v.bloom=false;

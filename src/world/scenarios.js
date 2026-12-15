@@ -184,9 +184,11 @@ function slSupplySite(n,id,label,x,z){
 function slOuterSpawns(ground,air){
   const out=[];
   for(const [zone,x,z] of [
-    ["west",-43,-22],["west",-60,24],["north",-68,-32],
+    ["west",-43,-22],["west",-60,24],["west",-70,5],["west",-70,-24],["west",-45,19],["west",-55,-23],
+    ["north",-68,-32],["north",-43,-52],["north",-6,-57],["north",-69,-56],
     ["north",-28,-33],["north",17,-33],["north",25,-53],
-    ["south",-29,31],["south",18,31],["south",-43,31]
+    ["south",-29,31],["south",18,31],["south",-43,31],["south",-43,53],
+    ["south",-2,57],["south",-60,56],["south",26,38]
   ])out.push(ground(x,z,zone),air(x,11,z,zone));
   return out;
 }
@@ -213,15 +215,35 @@ function slPortArea(level,pos){
   }
   return z?.label||slPortNames[z?.name]||"港区"
 }
+// Letters describe an optional loop. Every relay is available at the start.
+function slPortMission(t,scenario){
+  const sites=scenario==="classic"?[
+    ["north","冷链货站",-18,-45],["west","机修车间",-61,-17],
+    ["south","铁路货场",-16,42,Math.PI],["quay","临海码头",23,0,-.2]
+  ]:[
+    ["south","潮汐电站",-17,40.5,Math.PI],["west","净水工区",-54,-7.5],
+    ["north","雷达中心",-27,-46],["quay","北哨高台",22.6,-15,-ss*.5,2.59],
+    ["yard","指挥塔顶",0,4,ss,2.59]
+  ];
+  return sites.map(([zone,site,x,z,yaw=0,y=0],j)=>{
+    const key=String.fromCharCode(65+j);
+    const object=t.place("relay_node",x,z,yaw,{seed:1+j},y);
+    return {id:"relay_"+key.toLowerCase(),site,label:"中继 "+key+" · "+site,zone,pos:Rt(x,y,z),object};
+  });
+}
+function slAttachTerminals(t,missions){
+  for(const {object} of missions){
+    // Static parts were merged. Dynamic indicators have already been reparented.
+    object.clear();
+    t.dynRoot.add(object);
+  }
+}
 function PgClassic(n){
   let e=new At;e.name="level",n.scene.add(e);
   let t=uw(n);
   fP(t),hP(t);
   const districts=slBuildDistricts(t,"classic");
-  let i=dw(t),s=mw(t),
-      o=t.place("relay_node",1.5,7.5,.35,{seed:1},0),
-      r=t.place("relay_node",i.relayPos.x,i.relayPos.z,ss*.9,{seed:2},Zs.FLOOR),
-      a=t.place("relay_node",s.relayPos.x,s.relayPos.z,-.2,{seed:3},0);
+  const i=dw(t),s=mw(t),m=slPortMission(t,"classic");
   na(t,[[-2,-27.5,1.2],[-2,-27.55,.08],[-1.4,-25.6],[-2.4,-23],[-1.9,-20.3]],.03,t.MI("rubber"),Zs.FLOOR+.028);
   Tv(t,20.4,-7.3,.2);
   na(t,[[20.5,-7],[21.4,-4.9],[22.4,-2.6],[22.9,-.7]],.03);
@@ -249,15 +271,10 @@ function PgClassic(n){
   });
   let f={count:0,update(){}};try{f=fw(t.staticRoot)}catch(R){console.error("[level] label atlas failed",R)}
   let h=ig(t.staticRoot,{stream:n.params?.stream!=="0"});h.name="level-merged",e.add(h),e.add(t.dynRoot);
-  for(let R of[o,r,a]){for(let z=R.children.length-1;z>=0;z--)R.remove(R.children[z]);t.dynRoot.add(R)}
+  slAttachTerminals(t,m);
   t.staticRoot.clear();
   let p=0;h.traverse(R=>{if(R.isMesh){let z=R.geometry;p+=(z.index?z.index.count:z.attributes.position.count)/3}});
   let d={pos:Rt(-32,0,6),yaw:-ss},
-      m=[
-        {id:"relay_a",label:"中继 A \u2014 堆场",zone:"yard",pos:Rt(1.5,0,7.5),object:o},
-        {id:"relay_b",label:"中继 B \u2014 仓库",zone:"shed",pos:Rt(i.relayPos.x,Zs.FLOOR,i.relayPos.z),object:r},
-        {id:"relay_c",label:"中继 C \u2014 码头",zone:"quay",pos:Rt(s.relayPos.x,0,s.relayPos.z),object:a}
-      ],
       x=(R,z,I)=>({pos:Rt(R,0,z),zone:I,type:"ground"}),
       v=(R,z,I,L)=>({pos:Rt(R,z,I),zone:L,type:"air"}),
       y=[
@@ -467,10 +484,7 @@ function PgExpanded(n){
   hP(t);
   const districts=slBuildDistricts(t,"expanded");
   let i=buildCitadelScene(t), s=mw(t);
-  let o=t.place("relay_node",0,4,ss,{seed:1},2.59),
-      r=t.place("relay_node",-4.5,-23.2,0,{seed:2},0),
-      a=t.place("relay_node",-6,21.5,Math.PI,{seed:3},0),
-      rD=t.place("relay_node",22.6,-15,-ss*.5,{seed:4},2.59);
+  const m=slPortMission(t,"expanded");
   slApron(t);slMastLights(n,t.dynRoot);t.staticRoot.updateMatrixWorld(!0);
   let l=[];t.staticRoot.traverse(R=>{R.userData&&R.userData.noMerge&&!(R.parent&&dP(R.parent,t.staticRoot))&&l.push(R)});
   for(let R of l)t.dynRoot.attach(R);
@@ -495,16 +509,10 @@ function PgExpanded(n){
   });
   let f={count:0,update(){}};try{f=fw(t.staticRoot)}catch(R){console.error("[level] label atlas failed",R)}
   let h=ig(t.staticRoot,{stream:n.params?.stream!=="0"});h.name="level-merged",e.add(h),e.add(t.dynRoot);
-  for(let R of[o,r,a,rD]){for(let z=R.children.length-1;z>=0;z--)R.remove(R.children[z]);t.dynRoot.add(R)}
+  slAttachTerminals(t,m);
   t.staticRoot.clear();
   let p=0;h.traverse(R=>{if(R.isMesh){let z=R.geometry;p+=(z.index?z.index.count:z.attributes.position.count)/3}});
   let d={pos:Rt(-33,0,18),yaw:-ss*.65},
-      m=[
-        {id:"relay_a",label:"中继 A \u2014 指挥塔顶",zone:"yard",pos:Rt(0,2.59,4),object:o},
-        {id:"relay_b",label:"中继 B \u2014 燃料掩体",zone:"shed",pos:Rt(-4.5,0,-23.2),object:r},
-        {id:"relay_c",label:"中继 C \u2014 南区能源站",zone:"yard",pos:Rt(-6,0,21.5),object:a},
-        {id:"relay_d",label:"中继 D \u2014 防波堤北哨",zone:"quay",pos:Rt(22.6,2.59,-15),object:rD}
-      ],
       x=(R,z,I)=>({pos:Rt(R,0,z),zone:I,type:"ground"}),
       v=(R,z,I,L)=>({pos:Rt(R,z,I),zone:L,type:"air"}),
       y=[

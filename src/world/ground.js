@@ -409,6 +409,10 @@ vec2 gRipple(vec2 p, float t, float cell, float seed){
     nxz += (rip + (wv * 0.03 + wv2 * 0.018) * (0.4 + 0.6 * deep)) * wsum;
     rough += (1.0 - rf) * 0.03 * puddle * uRain;
   }
+  #ifdef SL_MOBILE_GROUND
+    // Broaden the wet highlight across multiple pixels as the camera moves.
+    rough = max(rough, mix(0.24, 0.18, smoothstep(3.0, 12.0, gDist)));
+  #endif
   gSoak = soak;
   gRough = rough; gNxz = nxz; gPuddle = puddle; gWet = wet; gFilm = film;
 }
@@ -442,6 +446,7 @@ vec2 gRipple(vec2 p, float t, float cell, float seed){
                   + textureLod(uRefl,clamp(ruv-st*0.31,lo,hi),lod+0.12).rgb;
     pr = mix(pr,shoulder*0.5,0.4);
   }
+  if(any(isnan(pr)) || any(isinf(pr))) pr = radiance;
   pr = min(pr,vec3(36.0));
   float pw = mix(1.0 - smoothstep(0.55, 0.9, r), 1.0, max(gPuddle, gSoak)) * uReflOn;
   vec2 border = min(ruv,1.0-ruv);
@@ -497,6 +502,7 @@ function Nw(n,e){
   },i=new L0({
     color:16777215,roughness:1,metalness:0
   });
+  if(n.display?.phone)i.defines.SL_MOBILE_GROUND=1;
   i.name="apron_wet",i.onBeforeCompile=r=>{
     Object.assign(r.uniforms,t),r.vertexShader=`varying vec3 vGWorld;
 `+r.vertexShader.replace("#include <begin_vertex>",`#include <begin_vertex>
@@ -505,10 +511,19 @@ function Nw(n,e){
   normal = normalize(mat3(viewMatrix) * normalize(vec3(-gNxz.x, 1.0, -gNxz.y)));`).replace("#include <lights_physical_fragment>",`#include <lights_physical_fragment>
   material.specularColor = mix(material.specularColor, vec3(0.052+0.035*smoothstep(0.0,3.0,uGroundTier)), max(gPuddle, gSoak * 0.5));`).replace("#include <lights_fragment_maps>",`#include <lights_fragment_maps>
 `+RP).replace("#include <lights_fragment_end>",`#include <lights_fragment_end>
-  reflectedLight.directSpecular = min(reflectedLight.directSpecular,vec3(40.0));
+  #ifdef SL_MOBILE_GROUND
+    // Keep diffuse illumination even when a single specular sample is invalid.
+    vec3 spec = reflectedLight.directSpecular + reflectedLight.indirectSpecular;
+    if(any(isnan(spec)) || any(isinf(spec))) spec = vec3(0.0);
+    float peak = max(max(spec.r, spec.g), spec.b);
+    reflectedLight.directSpecular = spec / (1.0 + max(0.0, peak - 0.5) * 0.36);
+    reflectedLight.indirectSpecular = vec3(0.0);
+  #else
+    reflectedLight.directSpecular = min(reflectedLight.directSpecular,vec3(40.0));
+  #endif
   reflectedLight.indirectDiffuse += diffuseColor.rgb*uGroundSkyA*(0.43-0.28*gRoof);
   reflectedLight.indirectDiffuse *= gOcclusion;`)
-  },i.customProgramCacheKey=()=>"saltline-apron-3";
+  },i.customProgramCacheKey=()=>n.display?.phone?"saltline-apron-4-mobile":"saltline-apron-4";
   let s=new w0(190,320,1,1).rotateX(-Math.PI/2).translate(-65,0,0),o=new ht(s,i);
   return o.receiveShadow=!0,o.castShadow=!1,o.name="apron",o.matrixAutoUpdate=!1,o.updateMatrix(),{
     mesh:o,material:i,uniforms:t
@@ -725,7 +740,13 @@ bool wInside(vec3 p){
   }
   return false;
 }
-float wPhase(float c){ float g = 0.72; return (1.0 - g * g) / (12.566 * pow(1.0 + g * g - 2.0 * g * c, 1.5)); }
+// A drop exactly on the view axis has no projected width. Collapse its
+// billboard rather than normalizing a zero vector on a mobile GPU.
+vec3 wDirection(vec3 v){ return v * inversesqrt(max(dot(v,v),1e-8)); }
+float wPhase(float c){
+  const float g = 0.72;
+  return (1.0 - g * g) / (12.566 * pow(1.0 + g * g - 2.0 * g * clamp(c,-1.0,1.0), 1.5));
+}
 `,LP=`
 uniform float uTime, uRain, uPix, uDrip; uniform vec3 uVel, uBox, uSunDir, uSunCol, uAmb;
 attribute vec4 aSeed;
@@ -755,9 +776,9 @@ void main(){
     if (wInside(p) && !wSky(p)) kill = 1.0;
   }
   if (p.y < (p.x > 30.0 ? -1.6 : 0.0)) kill = 1.0;
-  vec3 dir = normalize(vel);
+  vec3 dir = wDirection(vel);
   vec3 toP = p - cameraPosition; float dist = length(toP);
-  vec3 side = normalize(cross(dir, toP));
+  vec3 side = wDirection(cross(dir, toP));
   float w0 = 0.005 + 0.004 * fract(aSeed.w * 3.7);
   float w = max(w0, dist * uPix * 0.75);
   vec3 wp = p + dir * (len * (position.y - 0.5)) + side * (w * position.x);
@@ -769,9 +790,11 @@ void main(){
 }`,FP=`
 varying vec3 vCol; varying float vA; varying vec2 vUv;
 void main(){
-  float x = 1.0 - abs(vUv.x) * 2.0;
-  float e = smoothstep(0.0, 0.12, vUv.y) * smoothstep(1.0, 0.55, vUv.y);
-  gl_FragColor = vec4(vCol, vA * x * e);
+  float x = max(0.0, 1.0 - abs(vUv.x) * 2.0);
+  float e = smoothstep(0.0, 0.12, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
+  float a = vA * x * e;
+  if (!(a > 0.0 && a <= 1.0)) discard;
+  gl_FragColor = vec4(vCol * a, a);
 }`,NP=`
 uniform float uTime, uRain; uniform vec3 uSunDir, uSunCol, uAmb, uMaskRect; uniform sampler2D uMask;
 attribute vec4 aSeed;
@@ -784,7 +807,9 @@ void main(){
   float tt = uTime / period + aSeed.w * 10.0; float cyc = floor(tt); float life = fract(tt);
   vec2 r = sHash(aSeed.xy * 91.7 + cyc * 0.371);
   vec2 rr = r - 0.5; rr *= 0.35 + 1.3 * abs(rr);                    // denser near the player
-  vec2 snap = floor(cameraPosition.xz / 4.0) * 4.0;
+  // Stagger the 4 m recycling grid per seed. Crossing a street seam should
+  // never move every splash under the player in a single frame.
+  vec2 snap = (floor(cameraPosition.xz * 0.25 - aSeed.xy + 0.5) + aSeed.xy) * 4.0;
   vec3 p = vec3(snap.x + rr.x * 30.0, 0.0, snap.y + rr.y * 30.0);
   float kill = 0.0;
   vec2 muv = (p.xz - uMaskRect.xy) * uMaskRect.z;
@@ -797,25 +822,26 @@ void main(){
   float sz = mix(0.04, 0.08, aSeed.z) * mix(0.65, 1.0, pud);
   float wd = sz * (0.7 + 1.5 * life), ht = sz * (0.4 + 1.3 * sin(life * 3.14159));
   vec3 toP = p - cameraPosition; float dist = length(toP);
-  vec3 side = normalize(vec3(toP.z, 0.0, -toP.x));
+  vec3 side = wDirection(vec3(toP.z, 0.0, -toP.x));
   vec3 wp = p + side * (wd * position.x * 2.0) + vec3(0.0, ht * position.y + 0.004, 0.0);
   float c = dot(toP / max(dist, 1e-3), uSunDir);
   vCol = uAmb * 1.4 + uSunCol * wPhase(c) * 0.8;
-  vA = (1.0 - life) * (1.0 - smoothstep(11.0, 15.0, dist)) * mix(0.5, 1.0, pud);
+  vA = (1.0 - life) * smoothstep(0.32, 0.85, dist) * (1.0 - smoothstep(11.0, 15.0, dist)) * mix(0.5, 1.0, pud);
   vLife = life;
   gl_Position = kill > 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(wp, 1.0);
 }`,UP=`
 varying vec3 vCol; varying float vA; varying vec2 vUv; varying float vLife;
 void main(){
   float x = vUv.x * 2.0, y = vUv.y;
-  // little crown: a rim arc that opens outward, plus a few thrown droplets
-  float dome = smoothstep(1.0, 0.25, length(vec2(x * 1.15, y * 1.5)));
+  // Analytic rim and core. GLSL leaves reversed smoothstep edges undefined.
+  float radius = length(vec2(x * 1.15, y * 1.5));
+  if (!(radius < 1.0)) discard;
+  float dome = 1.0 - smoothstep(0.25, 1.0, radius);
   float crown = dome * (0.35 + 0.65 * smoothstep(0.25, 0.75, length(vec2(x, y * 1.4))));
-  float core = smoothstep(0.5, 0.0, length(vec2(x * 1.6, (y - 0.25) * 1.6))) * (1.0 - vLife);
-  float dots = smoothstep(0.16, 0.05, length(vec2(abs(x) - 0.75, y - 0.82))) + smoothstep(0.14, 0.04, length(vec2(x - 0.2, y - 0.93)));
-  float a = clamp(crown * 0.5 + core * 0.8 + dots * 0.0, 0.0, 1.0) * vA * 0.6;
-  if (a < 0.003) discard;
-  gl_FragColor = vec4(vCol, a);
+  float core = (1.0 - smoothstep(0.0, 0.5, length(vec2(x * 1.6, (y - 0.25) * 1.6)))) * (1.0 - vLife);
+  float a = min(crown * 0.5 + core * 0.8, 1.0) * vA * 0.6;
+  if (!(a >= 0.003 && a <= 0.6)) discard;
+  gl_FragColor = vec4(vCol * a, a);
 }`;
 function Vw(n,e,t){
   let i=new Ra;
@@ -861,7 +887,7 @@ function Gw(n,e){
       value:new K(26,15,26)
     }
   },d=new vn({
-    uniforms:p,vertexShader:LP,fragmentShader:FP,transparent:!0,depthWrite:!1,blending:wr,side:ln,fog:!1
+    uniforms:p,vertexShader:LP,fragmentShader:FP,precision:"highp",premultipliedAlpha:true,transparent:!0,depthWrite:!1,blending:wr,side:ln,fog:!1
   }),m=new ht(Vw(s,o,t),d);
   m.frustumCulled=!1,m.renderOrder=900,m.name="rain",m.matrixAutoUpdate=!1,m.castShadow=m.receiveShadow=!1;
   let x={
@@ -871,7 +897,7 @@ function Gw(n,e){
       value:new K(Fi.x0,Fi.z0,1/Fi.size)
     }
   },v=new vn({
-    uniforms:x,vertexShader:NP,fragmentShader:UP,transparent:!0,depthWrite:!1,blending:wr,side:ln,fog:!1
+    uniforms:x,vertexShader:NP,fragmentShader:UP,precision:"highp",premultipliedAlpha:true,transparent:!0,depthWrite:!1,blending:wr,side:ln,fog:!1
   }),y=new ht(Vw(r,0,t),v);
   y.frustumCulled=!1,y.renderOrder=890,y.name="rainSplash",y.matrixAutoUpdate=!1;
   let b=.6,g=.6,E=22+t()*25,M=0,_=new We;
@@ -888,7 +914,7 @@ function Gw(n,e){
         I&&I.x>8?_.copy(I):n.renderer.getDrawingBufferSize(_),p.uPix.value=2*Math.tan(S.fov*Math.PI/360)/Math.max(1,_.y)
       }
       // Drops recycle inside a 26 m cube. Splashes can reach 15 m plus
-      // the 4 m snap offset. Skip all other roof boxes in both shaders.
+      // up to 2 m of stagger. Skip all other roof boxes in both shaders.
       const eye=S?.position;
       let count=0;
       for(const {min,max} of n.level?.interiorBoxes||[]){

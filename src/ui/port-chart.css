@@ -11,6 +11,7 @@
 .sl-port-chart b{color:var(--amber);font-weight:650;letter-spacing:.07em}
 .sl-port-chart b::before{content:"";display:inline-block;width:.82em;height:.88em;background:currentColor;clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%);margin-right:.52em}
 .sl-port-chart span{color:#acf0e4;display:flex;align-items:center}
+.sl-port-chart em{font-size:.94em;font-style:normal;color:#ffe3ad}
 .sl-port-chart span::before{content:"";width:.87em;height:.87em;margin-right:.46em;background:linear-gradient(currentColor 0 0) center/100% 24% no-repeat,linear-gradient(currentColor 0 0) center/24% 100% no-repeat}
 @media(max-height:540px) and (orientation:landscape){
  .menu[data-screen=paused] .sl-pause .sl-report{--chart:min(35vw,calc(100vh - var(--sat) - var(--sab) - 110px));width:clamp(188px,calc(var(--chart) + 1.6em),360px);padding:.66em .88em;font-size:clamp(11px,3.05vh,15px)}
