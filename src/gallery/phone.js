@@ -44,7 +44,8 @@ function slFitting(room){
  const cuts=make('div','sf-extra sf-details',center);
  const choices=[['idle','待命'],['ready','战斗'],['walk','行走'],['strafe','侧移'],['crouch','蹲行'],['sprint','冲刺'],['reload','换弹'],['gait','步态循环']];
  for(const [id,label] of choices)add(moves,'motion-'+id,label);
- for(const opt of $('.ah-section').options)if(opt.value)add(cuts,'view-'+opt.value,opt.textContent);
+ const views={all:'整枪',side:'侧视',body:'枪身',rail:'导轨',fore:'鱼骨',mag:'弹匣'};
+ for(const [id,label] of Object.entries(views))add(cuts,'view-'+id,label);
  const popups={views:[view,extra],motions:[motion,moves],details:[inspect,cuts]};
  for(const [key,[trigger,content]] of Object.entries(popups)){
    content.id='sf-'+key;trigger.setAttribute('aria-controls',content.id);
@@ -60,9 +61,6 @@ function slFitting(room){
  add(pickHeader,'cancel-pick','取消','back');
  const dest=make('h2','',pickHeader);
  stock.prepend(pickHeader);
- const line=make('select','sf-series',$('.ah-stock .ah-pick'));
- line.setAttribute('aria-label','筛选系列');
- for(const i of [-1,3,4,0,1,2])line.add(new Option(i<0?'全部系列':rc6Lines[i],String(i)));
  const meta=make('div','sf-pick-info',center);
  meta.innerHTML='<div class="sf-code"></div><div class="sf-kind"></div>';
  const tabs=make('nav','sf-tabs',center);
@@ -138,7 +136,7 @@ function slFitting(room){
    large.innerHTML=big?icon('close')+'退出':icon('wide')+'大图';
    large.setAttribute('aria-label',big?'退出大图':'打开大图');
    page(returning&&next==='pick'?returnPanel:-1);
-   if(next==='pick'&&i!==undefined){slot=i;dest.textContent='装备 · '+number(slot);line.value='-1'}
+   if(next==='pick'&&i!==undefined){slot=i;dest.textContent='装备 · '+number(slot)}
  }
  function refresh(draft,e,shown,changed,role){
    const hero=room.classList.contains('rc12-try');
@@ -165,7 +163,95 @@ function slFitting(room){
    }).join('')
  }
  stage('fit');pose('idle');closeup('');
- return {stage,page,menu,refresh,belt,line,pose,closeup,get slot(){return slot},
+ return {stage,page,menu,refresh,belt,pose,closeup,get slot(){return slot},
    get more(){return opened},get tab(){return active},get source(){return source},
    get picking(){return room.dataset.stage==='pick'}};
+}
+
+// The listbox borrows only the catalogue area, even in portrait mode.
+function slStockFilters(stock,shelf,categories,series,onChange){
+ const bar=stock.querySelector('.ah-pick'),list=stock.querySelector('.ah-list');
+ const box=stock.querySelector('.sf-options');
+ const groups={
+   type:{name:'类型',choices:categories},
+   series:{name:'系列',choices:[[-1,'全部系列'],...series.map(i=>[i,rc6Lines[i]])]}
+ };
+ const values={type:'all',series:-1};
+ let active='',savedTop=0;
+ function matching({type,series}){
+   return shelf.filter(e=>(series===-1||series===e.line)&&(type==='all'||type===(e.group===1?'pdw':e.type)))
+ }
+ for(const [key,group] of Object.entries(groups)){
+   const b=group.trigger=document.createElement('button');
+   b.type='button';b.className='sf-filter';b.dataset.filter=key;
+   b.setAttribute('aria-controls',box.id);b.setAttribute('aria-haspopup','listbox');
+   b.setAttribute('aria-expanded','false');bar.append(b)
+ }
+ function labels(){
+   for(const [key,{trigger,choices,name}] of Object.entries(groups)){
+     const [,label]=choices.find(([v])=>v===values[key]);
+     trigger.textContent=label.replace('与','/');
+     trigger.setAttribute('aria-label','筛选'+name+'，'+label);
+     trigger.classList.toggle('sf-filtered',values[key]!==choices[0][0])
+   }
+ }
+ function close(focus=false){
+   if(!active)return;
+   const trigger=groups[active].trigger;
+   active='';trigger.setAttribute('aria-expanded','false');
+   box.hidden=true;list.hidden=false;list.scrollTop=savedTop;
+   if(focus)trigger.focus({preventScroll:true})
+ }
+ function highlight(button){
+   button.focus({preventScroll:true});
+   button.scrollIntoView({block:'nearest',inline:'nearest'})
+ }
+ function open(key){
+   if(active===key)return close(true);
+   if(active)groups[active].trigger.setAttribute('aria-expanded','false');
+   else savedTop=list.scrollTop;
+   active=key;
+   const {trigger,choices,name}=groups[key];
+   trigger.setAttribute('aria-expanded','true');
+   box.setAttribute('aria-label','筛选'+name);
+   box.replaceChildren();
+   for(const [value,label] of choices){
+     const count=matching({...values,[key]:value}).length;
+     const b=document.createElement('button');
+     b.type='button';b.tabIndex=-1;b.dataset.choice=value;b.disabled=!count;
+     b.setAttribute('role','option');b.setAttribute('aria-selected',String(value===values[key]));
+     b.setAttribute('aria-label',label+'，'+count+' 款');
+     const total=document.createElement('span');
+     total.textContent=String(count).padStart(2,'0');
+     b.append(label,total);box.append(b)
+   }
+   list.hidden=true;box.hidden=false;box.scrollTop=0;
+   highlight(box.querySelector('[aria-selected=true]'))
+ }
+ function click(button){
+   if(button.dataset.filter)return open(button.dataset.filter);
+   if(!active||button.disabled||!box.contains(button))return;
+   const key=active,value=key==='type'?button.dataset.choice:Number(button.dataset.choice);
+   close(true);
+   if(values[key]===value)return;
+   values[key]=value;labels();onChange()
+ }
+ function key(e){
+   if(!active)return false;
+   if(e.code==='Tab'){close(true);return false}
+   e.preventDefault();
+   const rows=[...box.querySelectorAll('button:enabled')],i=rows.indexOf(document.activeElement);
+   switch(e.code){
+     case 'Escape':close(true);break;
+     case 'ArrowUp':case 'ArrowLeft':highlight(rows[Math.max(0,i-1)]);break;
+     case 'ArrowDown':case 'ArrowRight':highlight(rows[Math.min(rows.length-1,i+1)]);break;
+     case 'Home':highlight(rows[0]);break;
+     case 'End':highlight(rows[rows.length-1]);break;
+     case 'Space':case 'Enter':case 'NumpadEnter':if(i>=0&&!e.repeat)click(rows[i]);break
+   }
+   return true
+ }
+ function reset(){close();values.type='all';values.series=-1;labels()}
+ labels();
+ return {get open(){return !!active},click,close,key,reset,list:()=>matching(values)}
 }

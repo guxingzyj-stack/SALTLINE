@@ -1,4 +1,4 @@
-/* RC19. The studio reserves the whole height for the character.
+/* The studio reserves the whole height for the character.
    The side lists give way to the library and inspector during a fitting. */
 #rc6-room.sl-fitting{
  --au:#ffbe61;--te:#90e2d9;--side-bg:linear-gradient(145deg,#101f2bf7,#09131dfc);
@@ -132,8 +132,47 @@
 #rc6-room.sl-fitting .ah-stock{overflow:hidden}
 #rc6-room.sl-fitting .ah-stock .sf-head h2{font-size:clamp(12px,1.55vw,16px);letter-spacing:.035em;color:#edf2f5}
 #rc6-room.sl-fitting .ah-stock .ah-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0;gap:4px;padding-bottom:7px}
-#rc6-room.sl-fitting :is(.ah-stock .ah-pick small,.ah-stock .ah-pick strong,.ah-stock .ah-tabs,.ah-panel>.ah-pick){display:none}
-#rc6-room.sl-fitting .ah-stock select{width:100%;max-width:none;padding:0 1px;height:var(--hit);font-size:clamp(11px,1.3vw,14px);background-color:#122533}
+#rc6-room.sl-fitting .ah-panel>.ah-pick{display:none}
+#rc6-room.sl-fitting .ah-stock .sf-filter{
+ display:flex;align-items:center;justify-content:center;gap:clamp(4px,.62vw,9px);
+ height:var(--hit);padding:0 1px;background:#142836;color:#ccdee8;font-size:clamp(11px,1.35vw,14px);
+ border:1px solid #83acbf40;line-height:1.2
+}
+#rc6-room.sl-fitting .sf-filter::after{
+ content:"";width:5px;height:5px;flex:none;border:solid #98b6c6;border-width:0 1.5px 1.5px 0;
+ transform:translateY(-2px) rotate(45deg)
+}
+#rc6-room.sl-fitting .ah-stock .sf-filter.sf-filtered{background:#19343e;color:var(--te);border-color:#78d7cc70}
+#rc6-room.sl-fitting .ah-stock .sf-filter[aria-expanded=true]{
+ color:var(--au);border-color:#ffbe6194;background:linear-gradient(#282b2b,#392c1f);box-shadow:inset 0 -2px var(--au)
+}
+#rc6-room.sl-fitting .sf-filter[aria-expanded=true]::after{transform:translateY(1px) rotate(225deg);border-color:currentColor}
+#rc6-room.sl-fitting .sf-options{
+ flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:clamp(33px,14.2857%,50px);
+ align-content:start;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+ scrollbar-width:thin;scrollbar-color:#63828f transparent
+}
+#rc6-room.sl-fitting .sf-options button{
+ display:flex;align-items:center;justify-content:space-between;height:100%;padding:0 clamp(8px,1.16vw,16px);
+ background:linear-gradient(100deg,#132b39ba,#10243069);border:0;border-radius:0;
+ border-bottom:1px solid #aacdda22;font-size:clamp(12px,1.5vw,16px);color:#dbe6eb;touch-action:pan-y
+}
+#rc6-room.sl-fitting .sf-options button span{font:500 .92em/1 var(--f-mono);color:#8cb4bf;letter-spacing:.04em}
+#rc6-room.sl-fitting .sf-options button:disabled{opacity:.48}
+@media(hover:hover){
+ #rc6-room.sl-fitting .ah-stock .sf-filter:hover,#rc6-room.sl-fitting .sf-options button:enabled:hover{background:#1c3946;color:#adf5ed}
+}
+#rc6-room.sl-fitting .sf-options button[aria-selected=true]{
+ background:linear-gradient(100deg,#513b24,#2d2922);box-shadow:inset 3px 0 var(--au);color:#ffca7b;border-color:#ffbe6159
+}
+#rc6-room.sl-fitting .sf-options button[aria-selected=true] span{display:flex;align-items:center;gap:7px;color:inherit}
+#rc6-room.sl-fitting .sf-options button[aria-selected=true] span::before{
+ content:"";width:8px;height:4px;border:solid currentColor;border-width:0 0 1.6px 1.6px;transform:translateY(-1px) rotate(-45deg)
+}
+@media(orientation:landscape) and (max-width:780px){
+ #rc6-room.sl-fitting .ah-stock .ah-pick{grid-template-columns:1.05fr 1fr}
+ #rc6-room.sl-fitting .ah-stock .sf-filter{gap:3px;letter-spacing:-.02em}
+}
 #rc6-room.sl-fitting .ah-list{flex:1;gap:3px;scroll-padding-block:2px}
 #rc6-room.sl-fitting .ah-list button[data-art]{height:clamp(42px,11.3vh,61px);grid-template-columns:37% minmax(0,1fr) 13px;padding:2px 3px 2px 5px;gap:5px;border-width:0 0 1px;border-color:#bfe8f01a;border-radius:1px;background:#12263699}
 #rc6-room.sl-fitting .ah-list button[data-art]:hover{background-color:#203945}
@@ -303,7 +342,8 @@
  #rc6-room.sl-fitting[data-stage=pick] .ah-stock{border-top:1px solid var(--line);padding-bottom:5px}
  #rc6-room.sl-fitting[data-stage=pick] .ah-stock .sf-head{width:43%}
  #rc6-room.sl-fitting[data-stage=pick] .ah-stock .ah-pick{align-self:flex-end;width:54%;height:var(--head);margin-top:calc(-1 * var(--head));padding:0}
- #rc6-room.sl-fitting[data-stage=pick] .ah-stock select{height:32px}
+ #rc6-room.sl-fitting[data-stage=pick] .ah-stock .sf-filter{height:34px}
+ #rc6-room.sl-fitting[data-stage=pick] .sf-options{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px;grid-auto-rows:clamp(34px,25%,50px)}
  #rc6-room.sl-fitting[data-stage=pick] .ah-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
  #rc6-room.sl-fitting[data-stage=pick] .ah-list button[data-art]{height:46px}
  #rc6-room.sl-fitting.sf-open[data-stage=pick] main{margin-right:0}

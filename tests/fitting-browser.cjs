@@ -19,7 +19,7 @@ async function run(browser) {
   const errors = [];
   page.on('pageerror', e=>errors.push(String(e)));
   page.on('request', req=>{if(/^https?:/.test(req.url())) errors.push(req.url())});
-  const file = pathToFileURL(process.argv[2] || path.join(__dirname,'../dist/SALTLINE-Armory-RC19.html'));
+  const file = pathToFileURL(process.argv[2] || path.join(__dirname,'../dist/SALTLINE-Armory-RC20.html'));
   file.search = '?q=medium&step=1&noaudio=1&dt=0.0416666666666667';
   async function open() {
     await page.goto(file.href,{waitUntil:'domcontentloaded',timeout:110000});
@@ -50,8 +50,31 @@ async function run(browser) {
         const issues=[], seen=[];
         // Scrollable item lists are tested separately with real taps.
         const controls = '.ah-role,.ah-belt button,.sf-head button,.sf-quick button,.ah-angles button,'+
-          '.ah-title button,.sf-tabs button,.sf-commit button,.ah-stock select,.sf-portrait-nav button,'+
+          '.ah-title button,.sf-tabs button,.sf-commit button,.ah-stock .sf-filter,.sf-portrait-nav button,'+
           '.sf-bar button,.sf-panel-head button,.sf-stat button';
+        const menu=root.querySelector('.sf-options:not([hidden])');
+        if(menu){
+          const rail=menu.closest('.ah-stock').getBoundingClientRect(), r=menu.getBoundingClientRect();
+          const top=root.querySelector('.ah-stock .ah-pick').getBoundingClientRect().bottom;
+          if(r.left<rail.left-1||r.right>rail.right+1||r.top<top-1||r.bottom>rail.bottom+1||r.height<30)
+            issues.push('filter menu outside list');
+          if(menu.scrollWidth>menu.clientWidth+1 ||
+             (menu.scrollHeight>menu.clientHeight+1&&!/auto|scroll/.test(getComputedStyle(menu).overflowY)))
+            issues.push('unreachable filter options');
+          if(r.height>=231&&menu.scrollHeight>menu.clientHeight+1)
+            issues.push('unnecessary scrolling in filter options');
+          const options=menu.querySelectorAll('[role=option]');
+          for(const option of options){
+            if(option.offsetHeight<30||option.scrollWidth>option.clientWidth+1)
+              issues.push('small or clipped '+option.dataset.choice);
+          }
+          const previous=menu.scrollTop;
+          menu.scrollTop=menu.scrollHeight;
+          const last=options[options.length-1], end=last.getBoundingClientRect();
+          if(end.bottom>r.bottom+1||!last.contains(document.elementFromPoint(end.x+end.width/2,end.y+end.height/2)))
+            issues.push('last filter option out of reach');
+          menu.scrollTop=previous;
+        }
         const meter=root.querySelector('#sf-page0');
         if(meter.offsetHeight){
           const panel=meter.getBoundingClientRect();
@@ -69,6 +92,7 @@ async function run(browser) {
           const r=el.getBoundingClientRect();
           if(!r.width||!r.height||getComputedStyle(el).visibility==='hidden') continue;
           const key=el.dataset.act || el.dataset.slot || el.className;
+          if(el.dataset.filter&&el.scrollWidth>el.clientWidth+1) issues.push(key+' text overflow');
           const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
           if(!el.disabled&&!el.contains(hit)) issues.push(key+' cannot be tapped');
           if(r.x<l-.5||r.right>innerWidth-l+.5||r.y<t-.5||r.bottom>innerHeight-b+.5)
@@ -85,13 +109,77 @@ async function run(browser) {
       assert.deepEqual(problems,[],[stage,width,height,...problems].join(' '));
     }
   }
+  const items=()=>room.locator('.ah-list [data-art]').evaluateAll(rows=>rows.map(el=>el.dataset.art).sort());
+  async function filterCases(sizes,slot) {
+    const trigger=room.locator('[data-filter=type]'), menu=room.locator('.sf-options:visible');
+    const all=await items();
+    assert.equal(all.length,await page.evaluate(()=>__G.armory.catalog.length));
+    await tap('type','filter');
+    assert.equal(await trigger.getAttribute('aria-expanded'),'true');
+    assert.equal(await trigger.getAttribute('aria-controls'),await menu.getAttribute('id'));
+    assert.equal(await menu.getAttribute('role'),'listbox');
+    assert.equal(await menu.locator('[role=option]').count(),7);
+    assert(await room.locator('.ah-list').isHidden());
+    await layout('pick',sizes);
+    await page.keyboard.press('Escape');
+    assert.equal(await room.getAttribute('data-stage'),'pick');
+    assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+    assert(await trigger.evaluate(el=>document.activeElement===el));
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await menu.count(),1);
+    await tap('series','filter');
+    assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+    assert.equal(await menu.getAttribute('aria-label'),'筛选系列');
+    await room.locator('main').tap({timeout:8000});
+    assert.equal(await menu.count(),0);
+    assert.deepEqual(await items(),all);
+    await tap('type','filter');
+    if(sizes===landscape){
+      await page.keyboard.press('End');
+      await page.keyboard.press('Enter');await frame();
+    }else await tap('lmg','choice');
+    assert.deepEqual(await items(),['bt86','fx6','g6','n6']);
+    await tap('series','filter');
+    assert.equal(await menu.locator('[role=option]').count(),6);
+    assert(await menu.locator('[data-choice="2"]').isDisabled());
+    await tap('0','choice');
+    assert.deepEqual(await items(),['fx6']);
+    await tap('type','filter');
+    assert.equal(await menu.locator('[aria-selected=true]').getAttribute('data-choice'),'lmg');
+    assert(await menu.locator('[data-choice=pistol]').isDisabled());
+    await tap('all','choice');
+    assert.deepEqual(await items(),['fx1','fx2','fx3','fx4','fx5','fx6']);
+    await tap('cancel-pick');await tap(slot,'slot');
+    assert.deepEqual(await items(),all);
+  }
+  async function swipeFilter() {
+    await tap('type','filter');
+    await layout('pick',[[568,268,44,13]]);
+    const box=room.locator('.sf-options'), bounds=await box.boundingBox();
+    const session=await page.context().newCDPSession(page);
+    const swipe=(type,dy)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:
+      type==='touchEnd'?[]:[{x:bounds.x+bounds.width/2,y:bounds.y+bounds.height-14-dy}]});
+    await swipe('touchStart',0);
+    for(let d=10;d<=120;d+=10)await swipe('touchMove',d);
+    await swipe('touchEnd');
+    await session.detach();
+    await page.waitForFunction(()=>{
+      const el=document.querySelector('.sf-options');
+      return !el.hidden&&el.scrollTop>0&&el.scrollTop+el.clientHeight>=el.scrollHeight-1
+    },null,{timeout:5000});
+    await tap('lmg','choice');
+    assert.deepEqual(await items(),['bt86','fx6','g6','n6']);
+    await tap('type','filter');await tap('all','choice');
+  }
   await open();
   await page.locator('.m-title [data-act=bt-room]').tap();
   await frame();
+  assert.equal(await page.locator('select,datalist').count(),0);
   const start=await ids();
   await layout('fit',landscape);
   await tap('change-current');
-  await layout('pick',landscape);
+  await swipeFilter();
+  await filterCases(landscape,0);
   assert(!await room.locator('.ah-panel').isVisible());
   assert(await room.locator('main').evaluate(el=>{
     const root=getComputedStyle(el.closest('#rc6-room'));
@@ -164,6 +252,7 @@ async function run(browser) {
   await page.locator('.m-title [data-act=bt-room]').tap();await frame();
   await layout('fit',portrait);
   await tap('role-05');await tap(2,'slot');
+  await filterCases(portrait,2);
   await tap('page0');await layout('pick',portrait);
   await tap('hide-panel');await tap('cancel-pick');await tap('back');
   assert.match(await page.locator('.m-title [data-f=title-role]').innerText(),/幽灵/);
@@ -172,7 +261,7 @@ async function run(browser) {
   await page.setViewportSize({width:844,height:390});await frame();
   assert(['intro','playing'].includes(await page.evaluate(()=>__G.game.state)));
   assert.deepEqual(errors,[]);
-  console.log('通过   横竖屏布局、完整参数与微调、两种大图、八种动作、视角、互换、存档及横屏出击');
+  console.log('通过   横竖屏布局、游戏内双筛选与键盘操作、完整参数与微调、两种大图、八种动作、视角、互换、存档及横屏出击');
 }
 
 (async()=>{

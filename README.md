@@ -1,4 +1,4 @@
-# SALTLINE 盐线 · 重装围港 RC19
+# SALTLINE 盐线 · 重装围港 RC20
 
 一款可离线游玩的 3D 港区动作游戏。选择六名角色中的一员，在经典泊位和扩展要塞执行任务，或挑战无尽固守。支持第一人称、第三人称、触屏、键鼠和标准手柄。
 
@@ -6,7 +6,7 @@
 
 ## 开始游戏
 
-从仓库下载 [离线游戏 HTML](dist/SALTLINE-Armory-RC19.html)，或用 **Code → Download ZIP** 下载并解压整个项目。用支持 WebGL 2 的浏览器打开本地的 `dist/SALTLINE-Armory-RC19.html`，无需安装游戏或连接服务器。画面卡顿时可在「设置 → 常用」里选「流畅」。
+从仓库下载 [离线游戏 HTML](dist/SALTLINE-Armory-RC20.html)，或用 **Code → Download ZIP** 下载并解压整个项目。用支持 WebGL 2 的浏览器打开本地的 `dist/SALTLINE-Armory-RC20.html`，无需安装游戏或连接服务器。画面卡顿时可在「设置 → 常用」里选「流畅」。
 
 ## 开始行动
 
@@ -18,7 +18,11 @@
 
 ## 角色配装
 
-![横屏单件展示](docs/RC19-选装.png)
+![横屏选装与类型筛选](docs/RC20-类型筛选.png)
+
+点「全部类型」或「全部系列」展开筛选，数字表示符合另一个条件的款式数。灰色的 00 表示当前没有匹配款式。再次点筛选按钮或轻点模型即可收起。要恢复全部款式，把两项都切回「全部」。短屏可上下滑动菜单，竖屏时选项在模型下方分两列显示。
+
+[系列筛选](docs/RC20-系列筛选.png) · [竖屏筛选](docs/RC20-竖屏筛选.png)
 
 1. 点头像换人。点出战装备中的一个位置，在列表里选款式。切换「主角试装」和「单件展示」即可预览。
 2. 「参数」「外观」「瞄具」按需展开。参数每行显示一项，点减号或加号微调，长按连续调整。短线只显示当前比例，滑过不改值。金色数字表示有尚未保存的调整。
@@ -83,7 +87,7 @@
 | 用途 | 命令 |
 | --- | --- |
 | 检查发行包里的每个文件 | `python verify.py` |
-| 从源码构建并比对 RC19 网页摘要 | `python build.py --verify` |
+| 从源码构建并比对 RC20 网页摘要 | `python build.py --verify` |
 | 修改后生成单独的版本 | `python build.py --output dist/custom.html` |
 | 默认构建或生成调试版 | `python build.py` 或 `python build.py --readable` |
 | 逐字节对照解码结果和原始模型 | `node tests/mesh-check.cjs` |
@@ -96,15 +100,15 @@
 | 手机横屏、全屏与浏览器回退 | `node tests/mobile-check.cjs` |
 | 两张地图的通行检查 | `node tests/map-check.cjs` |
 
-已安装 Chrome 和 Node.js 版 Playwright 的环境还可以运行两项可选测试。`node tests/fitting-browser.cjs` 检查横竖屏、控件触达、配装和动作。`node tests/scene-check.cjs` 检查首页镜头、切图、图形上下文恢复及画质切换。
+已安装 Chrome 和 Node.js 版 Playwright 的环境还可以运行两项可选测试。`node tests/fitting-browser.cjs` 检查横竖屏、筛选与触摸滚动、键盘操作、参数、配装和动作。`node tests/scene-check.cjs` 检查首页镜头、切图、图形上下文恢复及画质切换。
 
-测试默认读取 RC19 网页。自定义版本可把路径接在脚本名之后，例如 `node tests/smoke.cjs dist/custom.html --all`。修改源码后与发行包摘要不同属于正常情况。
+测试默认读取 RC20 网页。自定义版本可把路径接在脚本名之后，例如 `node tests/smoke.cjs dist/custom.html --all`。修改源码后与发行包摘要不同属于正常情况。
 
-[项目结构和迭代说明](docs/开发说明.md) · [自动测试结果](docs/RC19-测试结果.txt) · [第三方组件](docs/ThirdParty.txt)
+[项目结构和迭代说明](docs/开发说明.md) · [自动测试结果](docs/RC20-测试结果.txt) · [第三方组件](docs/ThirdParty.txt)
 
 ## 版本与存档
 
-RC19 的离线 HTML 从 20.02 MB 缩至 15.11 MB。88 组网格数据解码后与压缩前逐字节一致。原有设置、配装、视角和固守纪录的存储项不变。浏览器可能按本地文件路径分隔存储，新文件不一定自动继承旧存档。包内没有个人存档。
+RC20 的离线 HTML 约 15.11 MB。88 组网格数据解码后与压缩前逐字节一致。原有设置、配装、视角和固守纪录的存储项不变。浏览器可能按本地文件路径分隔存储，新文件不一定自动继承旧存档。包内没有个人存档。
 
 RC12 工程从发布页重新拆分，保留了部分缩写函数名。网页源码包包含完整运行资源与构建工具。Blender 原工程和旧版本压缩包由开发者在本地另存。直接运行游戏或从现有资源构建网页都不需要安装 Blender。
 

@@ -18,7 +18,7 @@ async function check(browser) {
     if(message.type()==='error' || /WebGL: INVALID|GL_INVALID|FRAMEBUFFER_INCOMPLETE/.test(message.text()))
       errors.push(message.text().slice(0,240));
   });
-  const url = pathToFileURL(process.argv[2] || path.join(__dirname, '../dist/SALTLINE-Armory-RC19.html'));
+  const url = pathToFileURL(process.argv[2] || path.join(__dirname, '../dist/SALTLINE-Armory-RC20.html'));
   url.search = '?q=medium&step=1&dt=0.05&noaudio=1';
   await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:120000});
   await page.waitForFunction(()=>window.__ready && __step===0,null,{timeout:120000});

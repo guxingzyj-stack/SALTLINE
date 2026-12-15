@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#07131c">
-<title>SALTLINE 盐线 · 重装围港 · 第三人称 · RC19</title>
+<title>SALTLINE 盐线 · 重装围港 · 第三人称 · RC20</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%230d151c' width='32' height='32' rx='5'/%3E%3Cpath fill='%23ffb347' d='M7 5h18v5H12v4h13v13H7v-5h13v-4H7z'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1199,14 +1199,13 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
 #rc6-room{position:absolute;inset:0;z-index:47;display:grid;grid-template:"top top top" auto "stock center panel" minmax(0,1fr) "deck deck deck" auto / clamp(215px,20vw,292px) minmax(0,1fr) clamp(226px,20vw,302px);padding:var(--sat) var(--sar) var(--sab) var(--sal);--au:#ffc279;--te:#96e0d2;--line:#b6d8e22b;--muted:#a6bdc9;--panel:#0b151df5;--sz:14px;color:#f2f5f4;font:500 var(--sz)/1.35 var(--f-label);outline:0;pointer-events:auto}
 #rc6-room *{margin:0;min-width:0}
 #rc6-room [hidden]{display:none!important}
-#rc6-room button,#rc6-room select{font:600 1em/1 var(--f-label);color:#d4e0e9;background:#10202bce;border:1px solid var(--line);border-radius:4px;padding:0 11px;height:39px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
-#rc6-room select{font-size:.9em;height:33px;padding:0 3px;background:#13232c;max-width:54%}
+#rc6-room button{font:600 1em/1 var(--f-label);color:#d4e0e9;background:#10202bce;border:1px solid var(--line);border-radius:4px;padding:0 11px;height:39px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
 #rc6-room button:disabled{opacity:.58;cursor:default}
-#rc6-room button:focus-visible,#rc6-room input:focus-visible,#rc6-room select:focus-visible{outline:2px solid var(--au);outline-offset:-2px}
+#rc6-room button:focus-visible,#rc6-room input:focus-visible{outline:2px solid var(--au);outline-offset:-2px}
 #rc6-room button:is([aria-pressed=true],:not(:disabled):hover){border-color:var(--au);color:var(--au);background:#422e1dd9}
 #rc6-room button.ah-primary:not(:disabled){background:var(--au);color:#1d1711;border-color:var(--au)}
 #rc6-room .ah-mobile{display:none}
-.ah-top,.ah-deck,.ah-tools,.ah-pick,.ah-title,.ah-tabs,.ah-paints,.ah-gear,.ah-belt,.ah-unsaved>div>div{display:flex;align-items:center;gap:8px}
+.ah-top,.ah-deck,.ah-tools,.ah-pick,.ah-title,.ah-paints,.ah-gear,.ah-belt,.ah-unsaved>div>div{display:flex;align-items:center;gap:8px}
 .ah-top{grid-area:top;background:#09131bf7;padding:11px 16px;border-bottom:1px solid var(--line)}
 .ah-top h2{font:760 1.34em/1 var(--f-label);letter-spacing:.09em;white-space:nowrap}
 .ah-top h2 b{font:800 .84em/1 var(--f-mono);letter-spacing:.17em;color:var(--au);padding-right:18px}
@@ -1217,10 +1216,8 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
 .ah-stock{grid-area:stock;display:flex;flex-direction:column;gap:10px}
 .ah-pick{justify-content:space-between;min-height:34px;flex:none}
 .ah-pick strong,.ah-deck>div>strong{font-size:1.06em;white-space:nowrap}
-.ah-pick small{font:600 .83em/1.3 var(--f-mono);color:var(--te);white-space:nowrap}
-.ah-tabs,.ah-paints,.ah-gear{gap:4px}
-#rc6-room .ah-tabs button,#rc6-room .ah-gear button,#rc6-room .ah-paints button{flex:1;padding:0;font-size:.93em}
-#rc6-room .ah-tabs button{height:34px}
+.ah-paints,.ah-gear{gap:4px}
+#rc6-room .ah-gear button,#rc6-room .ah-paints button{flex:1;padding:0;font-size:.93em}
 #rc6-room .ah-list{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:5px;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#627986 transparent}
 #rc6-room .ah-list button[data-art]{border:1px solid transparent;border-radius:3px;display:grid;grid-template-columns:38% 1fr 19px;align-items:center;gap:7px;text-align:left;height:68px;flex:none;background:#192c388c;padding:5px 6px}
 #rc6-room .ah-list button[data-art]:is([aria-pressed=true],:hover){background:linear-gradient(90deg,#623f27a8,#332a23b0);border-color:#e8b26c94;box-shadow:inset 3px 0 var(--au)}
@@ -1343,8 +1340,6 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
 @media(max-width:580px){#rc6-room.rc6-pure .ah-top h2{visibility:hidden}#rc6-room.rc6-pure .ah-title{left:12px;transform:none}}
 
 /* RC7: collection browser and dedicated 3D close-up. */
-#rc6-room .ah-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;flex:none}
-#rc6-room .ah-tabs button{font-size:clamp(11px, .92vw, 14px)}
 #rc6-room .ah-center{grid-template-rows:auto auto minmax(0,1fr) auto}
 #rc6-room main{grid-row:3}
 #rc6-room .ah-tools{grid-row:4}
@@ -1360,7 +1355,6 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
 @media(max-width:1060px),(max-height:620px){
  #rc6-room .ah-opt{padding:6px 13px 0}
  #rc6-room .ah-opt button{height:31px;padding:0 8px}
- #rc6-room .ah-tabs button{height:30px}
  #rc6-room .ah-stock{gap:6px}
 }
 @media(max-width:670px){
@@ -1369,8 +1363,6 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
  #rc6-room .ah-opt button{padding:0 6px;font-size:11.5px}
 }
 @media(max-width:540px) and (orientation:portrait){
- #rc6-room .ah-tabs{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
- #rc6-room .ah-tabs button{font-size:11px}
  #rc6-room .ah-title small{display:none}
  #rc6-room .ah-title em{font-size:10px}
  #rc6-room .ah-belt button strong{font-size:10.5px}
@@ -1381,7 +1373,6 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
  #rc6-room .ah-opt button{height:28px}
  #rc6-room .ah-tools{padding-bottom:3px}
  #rc6-room .ah-tools button{height:29px}
- #rc6-room .ah-tabs button{height:27px}
 }
 /* Fixed set of seven choices, with the same hit area for each one. */
 #rc6-room .ah-opt{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:13px 16px 6px;width:100%;max-width:820px;justify-self:center;box-sizing:border-box}
@@ -1451,12 +1442,9 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
  #rc6-room:not(.rc6-pure) .ah-opt button{flex-direction:row;height:32px}
  #rc6-room:not(.rc6-pure) .ah-opt button svg{display:none}
 }
-#rc6-room .ah-tools select.ah-section{color:var(--te);border-color:#8ad8c583;background:#102b34;max-width:100%;width:94px;height:38px;padding:0 5px;font-size:13px;flex:none;cursor:pointer;touch-action:manipulation}
-#rc6-room .ah-section:not([hidden])+button[data-act=side]{display:none}
 #rc6-room .ah-tools{overflow-x:auto;overscroll-behavior-x:contain;justify-content:safe center;scrollbar-width:thin;scrollbar-color:#58808b transparent}
 #rc6-room .ah-tools>*{flex-shrink:0}
-@media(max-width:1130px),(max-height:650px){#rc6-room .ah-tools select.ah-section{height:33px;width:80px;font-size:12px;padding:0 2px}#rc6-room .ah-tools output{display:none}}
-@media(max-width:840px),(max-height:440px){#rc6-room .ah-tools select.ah-section{height:31px;width:73px;padding:0;font-size:11.5px}}
+@media(max-width:1130px),(max-height:650px){#rc6-room .ah-tools output{display:none}}
 @media(max-width:680px) and (orientation:landscape){#rc6-room:not(.rc6-pure) .ah-tools button[data-act=spin]{display:none}}
 @media(max-width:365px){#rc6-room .ah-tools button[data-act=reset]{display:none}}
 
@@ -1715,7 +1703,7 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
 :root[data-phone="1"] [data-s=paused] .m-line,:root[data-phone="1"] [data-s=paused] .m-k{display:none}
 :root[data-phone="1"] [data-s=paused] .m-h{font-size:26px!important;line-height:1!important;margin:0!important}
 </style>
-<style>/* RC19. The studio reserves the whole height for the character.
+<style>/* The studio reserves the whole height for the character.
    The side lists give way to the library and inspector during a fitting. */
 #rc6-room.sl-fitting{
  --au:#ffbe61;--te:#90e2d9;--side-bg:linear-gradient(145deg,#101f2bf7,#09131dfc);
@@ -1849,8 +1837,47 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
 #rc6-room.sl-fitting .ah-stock{overflow:hidden}
 #rc6-room.sl-fitting .ah-stock .sf-head h2{font-size:clamp(12px,1.55vw,16px);letter-spacing:.035em;color:#edf2f5}
 #rc6-room.sl-fitting .ah-stock .ah-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0;gap:4px;padding-bottom:7px}
-#rc6-room.sl-fitting :is(.ah-stock .ah-pick small,.ah-stock .ah-pick strong,.ah-stock .ah-tabs,.ah-panel>.ah-pick){display:none}
-#rc6-room.sl-fitting .ah-stock select{width:100%;max-width:none;padding:0 1px;height:var(--hit);font-size:clamp(11px,1.3vw,14px);background-color:#122533}
+#rc6-room.sl-fitting .ah-panel>.ah-pick{display:none}
+#rc6-room.sl-fitting .ah-stock .sf-filter{
+ display:flex;align-items:center;justify-content:center;gap:clamp(4px,.62vw,9px);
+ height:var(--hit);padding:0 1px;background:#142836;color:#ccdee8;font-size:clamp(11px,1.35vw,14px);
+ border:1px solid #83acbf40;line-height:1.2
+}
+#rc6-room.sl-fitting .sf-filter::after{
+ content:"";width:5px;height:5px;flex:none;border:solid #98b6c6;border-width:0 1.5px 1.5px 0;
+ transform:translateY(-2px) rotate(45deg)
+}
+#rc6-room.sl-fitting .ah-stock .sf-filter.sf-filtered{background:#19343e;color:var(--te);border-color:#78d7cc70}
+#rc6-room.sl-fitting .ah-stock .sf-filter[aria-expanded=true]{
+ color:var(--au);border-color:#ffbe6194;background:linear-gradient(#282b2b,#392c1f);box-shadow:inset 0 -2px var(--au)
+}
+#rc6-room.sl-fitting .sf-filter[aria-expanded=true]::after{transform:translateY(1px) rotate(225deg);border-color:currentColor}
+#rc6-room.sl-fitting .sf-options{
+ flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:clamp(33px,14.2857%,50px);
+ align-content:start;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+ scrollbar-width:thin;scrollbar-color:#63828f transparent
+}
+#rc6-room.sl-fitting .sf-options button{
+ display:flex;align-items:center;justify-content:space-between;height:100%;padding:0 clamp(8px,1.16vw,16px);
+ background:linear-gradient(100deg,#132b39ba,#10243069);border:0;border-radius:0;
+ border-bottom:1px solid #aacdda22;font-size:clamp(12px,1.5vw,16px);color:#dbe6eb;touch-action:pan-y
+}
+#rc6-room.sl-fitting .sf-options button span{font:500 .92em/1 var(--f-mono);color:#8cb4bf;letter-spacing:.04em}
+#rc6-room.sl-fitting .sf-options button:disabled{opacity:.48}
+@media(hover:hover){
+ #rc6-room.sl-fitting .ah-stock .sf-filter:hover,#rc6-room.sl-fitting .sf-options button:enabled:hover{background:#1c3946;color:#adf5ed}
+}
+#rc6-room.sl-fitting .sf-options button[aria-selected=true]{
+ background:linear-gradient(100deg,#513b24,#2d2922);box-shadow:inset 3px 0 var(--au);color:#ffca7b;border-color:#ffbe6159
+}
+#rc6-room.sl-fitting .sf-options button[aria-selected=true] span{display:flex;align-items:center;gap:7px;color:inherit}
+#rc6-room.sl-fitting .sf-options button[aria-selected=true] span::before{
+ content:"";width:8px;height:4px;border:solid currentColor;border-width:0 0 1.6px 1.6px;transform:translateY(-1px) rotate(-45deg)
+}
+@media(orientation:landscape) and (max-width:780px){
+ #rc6-room.sl-fitting .ah-stock .ah-pick{grid-template-columns:1.05fr 1fr}
+ #rc6-room.sl-fitting .ah-stock .sf-filter{gap:3px;letter-spacing:-.02em}
+}
 #rc6-room.sl-fitting .ah-list{flex:1;gap:3px;scroll-padding-block:2px}
 #rc6-room.sl-fitting .ah-list button[data-art]{height:clamp(42px,11.3vh,61px);grid-template-columns:37% minmax(0,1fr) 13px;padding:2px 3px 2px 5px;gap:5px;border-width:0 0 1px;border-color:#bfe8f01a;border-radius:1px;background:#12263699}
 #rc6-room.sl-fitting .ah-list button[data-art]:hover{background-color:#203945}
@@ -2020,7 +2047,8 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
  #rc6-room.sl-fitting[data-stage=pick] .ah-stock{border-top:1px solid var(--line);padding-bottom:5px}
  #rc6-room.sl-fitting[data-stage=pick] .ah-stock .sf-head{width:43%}
  #rc6-room.sl-fitting[data-stage=pick] .ah-stock .ah-pick{align-self:flex-end;width:54%;height:var(--head);margin-top:calc(-1 * var(--head));padding:0}
- #rc6-room.sl-fitting[data-stage=pick] .ah-stock select{height:32px}
+ #rc6-room.sl-fitting[data-stage=pick] .ah-stock .sf-filter{height:34px}
+ #rc6-room.sl-fitting[data-stage=pick] .sf-options{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px;grid-auto-rows:clamp(34px,25%,50px)}
  #rc6-room.sl-fitting[data-stage=pick] .ah-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
  #rc6-room.sl-fitting[data-stage=pick] .ah-list button[data-art]{height:46px}
  #rc6-room.sl-fitting.sf-open[data-stage=pick] main{margin-right:0}
@@ -23901,7 +23929,8 @@ function slFitting(room){
  const cuts=make('div','sf-extra sf-details',center);
  const choices=[['idle','待命'],['ready','战斗'],['walk','行走'],['strafe','侧移'],['crouch','蹲行'],['sprint','冲刺'],['reload','换弹'],['gait','步态循环']];
  for(const [id,label] of choices)add(moves,'motion-'+id,label);
- for(const opt of $('.ah-section').options)if(opt.value)add(cuts,'view-'+opt.value,opt.textContent);
+ const views={all:'整枪',side:'侧视',body:'枪身',rail:'导轨',fore:'鱼骨',mag:'弹匣'};
+ for(const [id,label] of Object.entries(views))add(cuts,'view-'+id,label);
  const popups={views:[view,extra],motions:[motion,moves],details:[inspect,cuts]};
  for(const [key,[trigger,content]] of Object.entries(popups)){
    content.id='sf-'+key;trigger.setAttribute('aria-controls',content.id);
@@ -23917,9 +23946,6 @@ function slFitting(room){
  add(pickHeader,'cancel-pick','取消','back');
  const dest=make('h2','',pickHeader);
  stock.prepend(pickHeader);
- const line=make('select','sf-series',$('.ah-stock .ah-pick'));
- line.setAttribute('aria-label','筛选系列');
- for(const i of [-1,3,4,0,1,2])line.add(new Option(i<0?'全部系列':rc6Lines[i],String(i)));
  const meta=make('div','sf-pick-info',center);
  meta.innerHTML='<div class="sf-code"></div><div class="sf-kind"></div>';
  const tabs=make('nav','sf-tabs',center);
@@ -23995,7 +24021,7 @@ function slFitting(room){
    large.innerHTML=big?icon('close')+'退出':icon('wide')+'大图';
    large.setAttribute('aria-label',big?'退出大图':'打开大图');
    page(returning&&next==='pick'?returnPanel:-1);
-   if(next==='pick'&&i!==undefined){slot=i;dest.textContent='装备 · '+number(slot);line.value='-1'}
+   if(next==='pick'&&i!==undefined){slot=i;dest.textContent='装备 · '+number(slot)}
  }
  function refresh(draft,e,shown,changed,role){
    const hero=room.classList.contains('rc12-try');
@@ -24022,16 +24048,104 @@ function slFitting(room){
    }).join('')
  }
  stage('fit');pose('idle');closeup('');
- return {stage,page,menu,refresh,belt,line,pose,closeup,get slot(){return slot},
+ return {stage,page,menu,refresh,belt,pose,closeup,get slot(){return slot},
    get more(){return opened},get tab(){return active},get source(){return source},
    get picking(){return room.dataset.stage==='pick'}};
+}
+
+// The listbox borrows only the catalogue area, even in portrait mode.
+function slStockFilters(stock,shelf,categories,series,onChange){
+ const bar=stock.querySelector('.ah-pick'),list=stock.querySelector('.ah-list');
+ const box=stock.querySelector('.sf-options');
+ const groups={
+   type:{name:'类型',choices:categories},
+   series:{name:'系列',choices:[[-1,'全部系列'],...series.map(i=>[i,rc6Lines[i]])]}
+ };
+ const values={type:'all',series:-1};
+ let active='',savedTop=0;
+ function matching({type,series}){
+   return shelf.filter(e=>(series===-1||series===e.line)&&(type==='all'||type===(e.group===1?'pdw':e.type)))
+ }
+ for(const [key,group] of Object.entries(groups)){
+   const b=group.trigger=document.createElement('button');
+   b.type='button';b.className='sf-filter';b.dataset.filter=key;
+   b.setAttribute('aria-controls',box.id);b.setAttribute('aria-haspopup','listbox');
+   b.setAttribute('aria-expanded','false');bar.append(b)
+ }
+ function labels(){
+   for(const [key,{trigger,choices,name}] of Object.entries(groups)){
+     const [,label]=choices.find(([v])=>v===values[key]);
+     trigger.textContent=label.replace('与','/');
+     trigger.setAttribute('aria-label','筛选'+name+'，'+label);
+     trigger.classList.toggle('sf-filtered',values[key]!==choices[0][0])
+   }
+ }
+ function close(focus=false){
+   if(!active)return;
+   const trigger=groups[active].trigger;
+   active='';trigger.setAttribute('aria-expanded','false');
+   box.hidden=true;list.hidden=false;list.scrollTop=savedTop;
+   if(focus)trigger.focus({preventScroll:true})
+ }
+ function highlight(button){
+   button.focus({preventScroll:true});
+   button.scrollIntoView({block:'nearest',inline:'nearest'})
+ }
+ function open(key){
+   if(active===key)return close(true);
+   if(active)groups[active].trigger.setAttribute('aria-expanded','false');
+   else savedTop=list.scrollTop;
+   active=key;
+   const {trigger,choices,name}=groups[key];
+   trigger.setAttribute('aria-expanded','true');
+   box.setAttribute('aria-label','筛选'+name);
+   box.replaceChildren();
+   for(const [value,label] of choices){
+     const count=matching({...values,[key]:value}).length;
+     const b=document.createElement('button');
+     b.type='button';b.tabIndex=-1;b.dataset.choice=value;b.disabled=!count;
+     b.setAttribute('role','option');b.setAttribute('aria-selected',String(value===values[key]));
+     b.setAttribute('aria-label',label+'，'+count+' 款');
+     const total=document.createElement('span');
+     total.textContent=String(count).padStart(2,'0');
+     b.append(label,total);box.append(b)
+   }
+   list.hidden=true;box.hidden=false;box.scrollTop=0;
+   highlight(box.querySelector('[aria-selected=true]'))
+ }
+ function click(button){
+   if(button.dataset.filter)return open(button.dataset.filter);
+   if(!active||button.disabled||!box.contains(button))return;
+   const key=active,value=key==='type'?button.dataset.choice:Number(button.dataset.choice);
+   close(true);
+   if(values[key]===value)return;
+   values[key]=value;labels();onChange()
+ }
+ function key(e){
+   if(!active)return false;
+   if(e.code==='Tab'){close(true);return false}
+   e.preventDefault();
+   const rows=[...box.querySelectorAll('button:enabled')],i=rows.indexOf(document.activeElement);
+   switch(e.code){
+     case 'Escape':close(true);break;
+     case 'ArrowUp':case 'ArrowLeft':highlight(rows[Math.max(0,i-1)]);break;
+     case 'ArrowDown':case 'ArrowRight':highlight(rows[Math.min(rows.length-1,i+1)]);break;
+     case 'Home':highlight(rows[0]);break;
+     case 'End':highlight(rows[rows.length-1]);break;
+     case 'Space':case 'Enter':case 'NumpadEnter':if(i>=0&&!e.repeat)click(rows[i]);break
+   }
+   return true
+ }
+ function reset(){close();values.type='all';values.series=-1;labels()}
+ labels();
+ return {get open(){return !!active},click,close,key,reset,list:()=>matching(values)}
 }
 function openBlackTide(n,prior){
  if(n.btRoom||n.studio?.active||n.game?.state!=="title")return;
  const T=ut,r=n.renderer,app=document.getElementById("app"),room=document.createElement("section");
  const arm=n.armory,items=arm.catalog,series=[3,4,0,1,2],shelf=series.flatMap(i=>items.filter(e=>e.line===i));
  const mobile=!!n.display?.phone;
- let draft=arm.state,changed=false,shown,selection=draft.ids[0],filter=-1,cat="all",focusOnly=false,detail=false,preview=false,live=null,panX=0,panY=0;
+ let draft=arm.state,changed=false,shown,selection=draft.ids[0],focusOnly=false,detail=false,preview=false,live=null,panX=0,panY=0;
  const rc8Glyphs=[
   "M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15M11 12H13",
   "M12 1V7M12 17V23M1 12H7M17 12H23M9 5A7.6 7.6 0 0 0 5 9M5 15A7.6 7.6 0 0 0 9 19M15 19A7.6 7.6 0 0 0 19 15M19 9A7.6 7.6 0 0 0 15 5",
@@ -24057,8 +24171,8 @@ function openBlackTide(n,prior){
    ${btn("tune","参数与装备","ah-mobile")}${btn("solo","全屏展示")}${btn("save","保存配置","ah-primary")}${btn("back","返回")}
   </header>
   <section class="ah-stock">
-    <div class="ah-pick"><strong>收藏</strong><small></small><select aria-label="筛选类型" class="ah-cat">${categories.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join("")}</select></div>
-    <nav class="ah-tabs" aria-label="系列">${[-1,...series].map(j=>btn("line"+j,j<0?"全部":rc6Lines[j])).join("")}</nav>
+    <div class="ah-pick"></div>
+    <div id="sf-options" class="sf-options" role="listbox" hidden></div>
     <div class="ah-list"></div>
   </section>
   <section class="ah-center">
@@ -24087,7 +24201,7 @@ function openBlackTide(n,prior){
    </nav>
    <div class="ah-tools">
     ${btn("prev","‹")
-  }<select aria-label="结构特写" title="结构特写" class="ah-section"><option value="" disabled>结构特写</option><option value="all">整枪</option><option value="side">侧视</option><option value="body">枪身</option><option value="rail">导轨</option><option value="fore">鱼骨</option><option value="mag">弹匣</option></select>${btn("side","侧视")
+  }${btn("side","侧视")
   }${btn("spin","旋转")
   }${btn("sun","灯光")
   }${btn("minus","−")
@@ -24123,6 +24237,9 @@ function openBlackTide(n,prior){
  const pad=$('main'),pointers=new Map(),dialog=$('.ah-unsaved'),cap=$('.ah-message');
  room.classList.toggle('sf-touch',mobile);
  const studio=slFitting(room);
+ const filters=slStockFilters($('.ah-stock'),shelf,categories,series,()=>{
+   preview=detail=false;refresh()
+ });
  const offRestore=n.events.on('render:restored',()=>{shadowKey='';dirty=true});
  const defaultYaw=-.48;
  for(const [id,txt] of Object.entries({minus:'缩小',plus:'放大',next:'下一款',prev:'上一款',sun:'切换灯光'}))actButton(id).setAttribute("aria-label",txt);
@@ -24300,7 +24417,6 @@ function openBlackTide(n,prior){
    room.classList.toggle("rc12-try",active);
    if(active)markRole();
    else pad.setAttribute('aria-label','单件模型，拖动旋转，双指缩放');
-   section.hidden=active||preview||detail;
    actButton('side').hidden=active;
    if(detail&&trying)actButton('glassView').textContent='返回试装'
  }
@@ -24346,11 +24462,10 @@ function openBlackTide(n,prior){
      press(actButton('action'),combatPose());
      if(!replay)studio.pose(combat?'ready':'idle')
    }
-   studio.closeup(section.value);
    $('.ah-tools output').textContent=Math.round(zoom*100)+'%';press(actButton('spin'),spin);dirty=true
  }
  // Object-space anchors keep the inspection centred through rotation and optic swaps.
- const section=$(".ah-section"),probe=new T.Vector3(),bounds=new WeakMap();
+ const probe=new T.Vector3(),bounds=new WeakMap();
  let cut="",anchor=null;
  function panelBounds(geo){
    if(bounds.has(geo))return bounds.get(geo);
@@ -24397,12 +24512,11 @@ function openBlackTide(n,prior){
    if(onHero())enterMode(false);
    if(id==="side"||id==="all"||!id){home(id==="side");return}
    if(detail||preview||!["rail","fore","body","mag"].includes(id))return;
-   cut=id;section.value=id;
+   cut=id;studio.closeup(id);
    spin=false;stamp=0;dx=dy=0;zoom=1;
    const mode={rail:[-.81,.64],fore:[-.45,.27],body:[.29,.19],mag:[-.39,-.18]}[id];
    yaw=mode[0];pitch=mode[1];locate();update()
  }
- section.onchange=e=>inspect(e.target.value);
 
  // One cached object-space depth pass, refreshed only for a new mesh or its reverse.
  let atlas=null,caster,depthCam,shadowKey="",localProjection=new T.Matrix4(),inv=new T.Matrix4();
@@ -24437,7 +24551,7 @@ function openBlackTide(n,prior){
  }
 
  function home(side=false,reset=false){
-   section.value=side?"side":"";cut="";anchor=null;spin=false;stamp=0;dx=dy=0;
+   studio.closeup(side?"side":"");cut="";anchor=null;spin=false;stamp=0;dx=dy=0;
    if(onHero()){
      if(side)return viewAngle('sideHero');
      if(!poseCache||reset)return viewAngle('default');
@@ -24445,10 +24559,8 @@ function openBlackTide(n,prior){
    }
    yaw=side?0:detail?-.63:-.308;pitch=side?0:detail?.23:.148;zoom=1;update()}
  function filterList(){
-   shown=shelf.filter(e=>(filter<0||filter===e.line)&&(cat==="all"||cat===(e.group===1?"pdw":e.type)));
+   shown=filters.list();
    for(const a of ["prev","next","solo"])actButton(a).disabled=!shown.length&&!focusOnly;
-   $('.ah-pick small').textContent=shown.length+' / '+items.length;
-   for(let i=-1;i<rc6Lines.length;i++)press(actButton('line'+i),i===filter);
    $('.ah-list').innerHTML=shown.map(e=>'<button type="button" data-art="'+e.key+'" aria-label="'+e.code+' '+e.name+' '+e.kind+'">'+picture(e.key)+'<span><b>'+e.code+'</b><small>'+e.name+'</small></span><em></em></button>').join("")||
      '<p>当前系列暂无此类型。</p>'+btn('clear','显示全部');
  }
@@ -24518,7 +24630,7 @@ function openBlackTide(n,prior){
    showAsset();
    if(replay?.kind==='reload'){replay.start=null;replay.duration=reloadDuration()}
    if(!shown.some(e=>e.key===selection)){
-     filter=-1;cat="all";$('.ah-cat').value=cat;filterList()
+     filters.reset();filterList()
    }
    pointers.clear();home();if(keep)inspect(keep);mark();sliders();
    const visible=$('[data-art="'+selection+'"]');
@@ -24531,7 +24643,7 @@ function openBlackTide(n,prior){
    const geo=detail?BTGame.rc7Look(mode,mode?0:originalView(item)):rc6GeoFor(selection,mode);
    if(model)model.geometry=geo;
    else{model=new T.Mesh(geo,mat);scene.add(model)}
-   if(!geo.boundingBox)geo.computeBoundingBox();locate();fitHero();section.hidden=onHero()||preview||detail;
+   if(!geo.boundingBox)geo.computeBoundingBox();locate();fitHero();
    u.classicFinish.value=!detail&&item.line===2;
    u.viewScale.value=detail?2.12:item.type==="pistol"?1.68:1;
    dirty=true
@@ -24586,7 +24698,7 @@ function openBlackTide(n,prior){
  function pickSlot(i){
    if(i<0||i>=5||focusOnly)return;
    setDemo();pointers.clear();
-   draft=arm.state;studio.stage('pick',i);filter=-1;cat='all';$('.ah-cat').value=cat;
+   draft=arm.state;studio.stage('pick',i);filters.reset();
    trying=false;preview=detail=false;cut='';anchor=null;poseCache=null;
    filterList();choose(draft.ids[i]);status();
  }
@@ -24600,7 +24712,7 @@ function openBlackTide(n,prior){
    }
    draft=arm.state;studio.stage('fit');setDemo();
    trying=true;preview=detail=false;poseCache=null;cut='';anchor=null;
-   filter=-1;cat='all';$('.ah-cat').value=cat;filterList();
+   filters.reset();filterList();
    choose(draft.ids[i]);status(commit?(arm.stored?'已保存 · '+entry().name+' 已装备':'本次已装备，浏览器未能保存'):null)
  }
  function adjust(f,x=0,y=0){
@@ -24609,6 +24721,7 @@ function openBlackTide(n,prior){
    dx=x+(dx-x)*zoom/old;dy=y+(dy-y)*zoom/old;update()
  }
  function act(id){
+   if(filters.open){filters.close();if(id==='back')return}
    if(['views','motions','details'].includes(id)){
      studio.menu(studio.more===id?'':id);return
    }
@@ -24678,22 +24791,26 @@ function openBlackTide(n,prior){
    if(id==='prev'||id==='next')return advance(id==='prev'?-1:1);
    if(id==='sun'){u.theme.value=(u.theme.value+1)%3;actButton(id).textContent=['灯光','白昼','夜港'][u.theme.value];dirty=true;return}
    if(id==='factory'){delete draft.tune[selection];detail=false;syncOpt();home();status("已恢复本款参数与外观");return}
-   if(id==='clear'){cat='all';filter=-1;studio.line.value='-1';$('.ah-cat').value=cat;refresh();return}
-   if(id.startsWith('line')){detail=false;filter=+id.slice(4);cat='all';$('.ah-cat').value=cat;refresh();return}
+   if(id==='clear'){filters.reset();refresh();return}
    if(id.startsWith('paint')){edit('finish',+id.slice(5));sliders();return}
    if(id.startsWith('gear')){const i=+id.slice(4);draft.gear=i?slOrbList[i].id:"auto";gear();status();return}
  }
  function key(e){
    if(e.metaKey||e.ctrlKey||e.altKey)return;
    const k=e.code;e.stopImmediatePropagation();
+   if(filters.key(e))return;
+   if(e.target.dataset?.filter&&(k==='ArrowUp'||k==='ArrowDown')){
+     e.preventDefault();studio.menu();filters.click(e.target);return
+   }
    if(k==="Escape"){e.preventDefault();if(!dialog.hidden)act('cancel');else if(room.classList.contains('rc6-open'))act('tune');else act('back');return}
    if(k==="Tab"){
-     const list=[...(dialog.hidden?room:dialog).querySelectorAll("button,input,select")].filter(x=>!x.disabled&&x.offsetParent!==null);
+     const list=[...(dialog.hidden?room:dialog).querySelectorAll("button,input")].filter(x=>
+       !x.disabled&&x.tabIndex>=0&&x.offsetParent!==null&&getComputedStyle(x).visibility!=='hidden');
      const at=list.indexOf(document.activeElement);
      if(list.length){e.preventDefault();list[(at<0?(e.shiftKey?list.length-1:0):at+(e.shiftKey?-1:1)+list.length)%list.length].focus()}
      return
    }
-   if(!dialog.hidden||["SELECT","INPUT"].includes(e.target.tagName)||e.target.tagName==="BUTTON"&&["Enter","NumpadEnter","Space"].includes(k))return;
+   if(!dialog.hidden||e.target.tagName==="INPUT"||e.target.tagName==="BUTTON"&&["Enter","NumpadEnter","Space"].includes(k))return;
    e.preventDefault();
    if(k==='KeyQ'||k==='KeyE'){if(onHero()&&!e.repeat)chooseRole(k==='KeyQ'?'prev':'next')}
    else if(k==='KeyV')act('live');
@@ -24837,7 +24954,10 @@ function openBlackTide(n,prior){
  });
  for(const event of ['pointercancel','lostpointercapture','pointerup'])room.addEventListener(event,stopStep);
  room.addEventListener('click',e=>{
-   const t=e.target.closest("button");if(!t||t.disabled||(!dialog.hidden&&!dialog.contains(t)))return;
+   const t=e.target.closest("button");
+   if(!t){filters.close();return}
+   if(t.disabled||(!dialog.hidden&&!dialog.contains(t)))return;
+   if(t.dataset.filter||t.dataset.choice!==undefined){studio.menu();filters.click(t);return}
    if(t.dataset.art){
      studio.menu();detail=false;preview=false;choose(t.dataset.art);
      return
@@ -24847,11 +24967,10 @@ function openBlackTide(n,prior){
    if(t.dataset.act)act(t.dataset.act)
  });
  room.addEventListener('input',e=>{if(e.target.dataset.stat){edit(e.target.dataset.stat,+e.target.value);readout(e.target)}});
- studio.line.onchange=e=>{filter=+e.target.value;preview=detail=false;refresh()};
- $('.ah-cat').onchange=e=>{cat=e.target.value;preview=detail=false;refresh()};
  pad.oncontextmenu=e=>e.preventDefault();
  pad.ondblclick=()=>act('reset');
  pad.onpointerdown=e=>{
+   if(filters.open){filters.close();return}
    if(studio.more){studio.menu();return}
    if(pointers.size>=2)return;
    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.button!==0||e.shiftKey});pad.setPointerCapture(e.pointerId);

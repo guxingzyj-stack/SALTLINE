@@ -3,7 +3,7 @@ function openBlackTide(n,prior){
  const T=ut,r=n.renderer,app=document.getElementById("app"),room=document.createElement("section");
  const arm=n.armory,items=arm.catalog,series=[3,4,0,1,2],shelf=series.flatMap(i=>items.filter(e=>e.line===i));
  const mobile=!!n.display?.phone;
- let draft=arm.state,changed=false,shown,selection=draft.ids[0],filter=-1,cat="all",focusOnly=false,detail=false,preview=false,live=null,panX=0,panY=0;
+ let draft=arm.state,changed=false,shown,selection=draft.ids[0],focusOnly=false,detail=false,preview=false,live=null,panX=0,panY=0;
  const rc8Glyphs=[
   "M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15M11 12H13",
   "M12 1V7M12 17V23M1 12H7M17 12H23M9 5A7.6 7.6 0 0 0 5 9M5 15A7.6 7.6 0 0 0 9 19M15 19A7.6 7.6 0 0 0 19 15M19 9A7.6 7.6 0 0 0 15 5",
@@ -29,8 +29,8 @@ function openBlackTide(n,prior){
    ${btn("tune","参数与装备","ah-mobile")}${btn("solo","全屏展示")}${btn("save","保存配置","ah-primary")}${btn("back","返回")}
   </header>
   <section class="ah-stock">
-    <div class="ah-pick"><strong>收藏</strong><small></small><select aria-label="筛选类型" class="ah-cat">${categories.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join("")}</select></div>
-    <nav class="ah-tabs" aria-label="系列">${[-1,...series].map(j=>btn("line"+j,j<0?"全部":rc6Lines[j])).join("")}</nav>
+    <div class="ah-pick"></div>
+    <div id="sf-options" class="sf-options" role="listbox" hidden></div>
     <div class="ah-list"></div>
   </section>
   <section class="ah-center">
@@ -59,7 +59,7 @@ function openBlackTide(n,prior){
    </nav>
    <div class="ah-tools">
     ${btn("prev","‹")
-  }<select aria-label="结构特写" title="结构特写" class="ah-section"><option value="" disabled>结构特写</option><option value="all">整枪</option><option value="side">侧视</option><option value="body">枪身</option><option value="rail">导轨</option><option value="fore">鱼骨</option><option value="mag">弹匣</option></select>${btn("side","侧视")
+  }${btn("side","侧视")
   }${btn("spin","旋转")
   }${btn("sun","灯光")
   }${btn("minus","−")
@@ -95,6 +95,9 @@ function openBlackTide(n,prior){
  const pad=$('main'),pointers=new Map(),dialog=$('.ah-unsaved'),cap=$('.ah-message');
  room.classList.toggle('sf-touch',mobile);
  const studio=slFitting(room);
+ const filters=slStockFilters($('.ah-stock'),shelf,categories,series,()=>{
+   preview=detail=false;refresh()
+ });
  const offRestore=n.events.on('render:restored',()=>{shadowKey='';dirty=true});
  const defaultYaw=-.48;
  for(const [id,txt] of Object.entries({minus:'缩小',plus:'放大',next:'下一款',prev:'上一款',sun:'切换灯光'}))actButton(id).setAttribute("aria-label",txt);
@@ -272,7 +275,6 @@ function openBlackTide(n,prior){
    room.classList.toggle("rc12-try",active);
    if(active)markRole();
    else pad.setAttribute('aria-label','单件模型，拖动旋转，双指缩放');
-   section.hidden=active||preview||detail;
    actButton('side').hidden=active;
    if(detail&&trying)actButton('glassView').textContent='返回试装'
  }
@@ -318,11 +320,10 @@ function openBlackTide(n,prior){
      press(actButton('action'),combatPose());
      if(!replay)studio.pose(combat?'ready':'idle')
    }
-   studio.closeup(section.value);
    $('.ah-tools output').textContent=Math.round(zoom*100)+'%';press(actButton('spin'),spin);dirty=true
  }
  // Object-space anchors keep the inspection centred through rotation and optic swaps.
- const section=$(".ah-section"),probe=new T.Vector3(),bounds=new WeakMap();
+ const probe=new T.Vector3(),bounds=new WeakMap();
  let cut="",anchor=null;
  function panelBounds(geo){
    if(bounds.has(geo))return bounds.get(geo);
@@ -369,12 +370,11 @@ function openBlackTide(n,prior){
    if(onHero())enterMode(false);
    if(id==="side"||id==="all"||!id){home(id==="side");return}
    if(detail||preview||!["rail","fore","body","mag"].includes(id))return;
-   cut=id;section.value=id;
+   cut=id;studio.closeup(id);
    spin=false;stamp=0;dx=dy=0;zoom=1;
    const mode={rail:[-.81,.64],fore:[-.45,.27],body:[.29,.19],mag:[-.39,-.18]}[id];
    yaw=mode[0];pitch=mode[1];locate();update()
  }
- section.onchange=e=>inspect(e.target.value);
 
  // One cached object-space depth pass, refreshed only for a new mesh or its reverse.
  let atlas=null,caster,depthCam,shadowKey="",localProjection=new T.Matrix4(),inv=new T.Matrix4();
@@ -409,7 +409,7 @@ function openBlackTide(n,prior){
  }
 
  function home(side=false,reset=false){
-   section.value=side?"side":"";cut="";anchor=null;spin=false;stamp=0;dx=dy=0;
+   studio.closeup(side?"side":"");cut="";anchor=null;spin=false;stamp=0;dx=dy=0;
    if(onHero()){
      if(side)return viewAngle('sideHero');
      if(!poseCache||reset)return viewAngle('default');
@@ -417,10 +417,8 @@ function openBlackTide(n,prior){
    }
    yaw=side?0:detail?-.63:-.308;pitch=side?0:detail?.23:.148;zoom=1;update()}
  function filterList(){
-   shown=shelf.filter(e=>(filter<0||filter===e.line)&&(cat==="all"||cat===(e.group===1?"pdw":e.type)));
+   shown=filters.list();
    for(const a of ["prev","next","solo"])actButton(a).disabled=!shown.length&&!focusOnly;
-   $('.ah-pick small').textContent=shown.length+' / '+items.length;
-   for(let i=-1;i<rc6Lines.length;i++)press(actButton('line'+i),i===filter);
    $('.ah-list').innerHTML=shown.map(e=>'<button type="button" data-art="'+e.key+'" aria-label="'+e.code+' '+e.name+' '+e.kind+'">'+picture(e.key)+'<span><b>'+e.code+'</b><small>'+e.name+'</small></span><em></em></button>').join("")||
      '<p>当前系列暂无此类型。</p>'+btn('clear','显示全部');
  }
@@ -490,7 +488,7 @@ function openBlackTide(n,prior){
    showAsset();
    if(replay?.kind==='reload'){replay.start=null;replay.duration=reloadDuration()}
    if(!shown.some(e=>e.key===selection)){
-     filter=-1;cat="all";$('.ah-cat').value=cat;filterList()
+     filters.reset();filterList()
    }
    pointers.clear();home();if(keep)inspect(keep);mark();sliders();
    const visible=$('[data-art="'+selection+'"]');
@@ -503,7 +501,7 @@ function openBlackTide(n,prior){
    const geo=detail?BTGame.rc7Look(mode,mode?0:originalView(item)):rc6GeoFor(selection,mode);
    if(model)model.geometry=geo;
    else{model=new T.Mesh(geo,mat);scene.add(model)}
-   if(!geo.boundingBox)geo.computeBoundingBox();locate();fitHero();section.hidden=onHero()||preview||detail;
+   if(!geo.boundingBox)geo.computeBoundingBox();locate();fitHero();
    u.classicFinish.value=!detail&&item.line===2;
    u.viewScale.value=detail?2.12:item.type==="pistol"?1.68:1;
    dirty=true
@@ -558,7 +556,7 @@ function openBlackTide(n,prior){
  function pickSlot(i){
    if(i<0||i>=5||focusOnly)return;
    setDemo();pointers.clear();
-   draft=arm.state;studio.stage('pick',i);filter=-1;cat='all';$('.ah-cat').value=cat;
+   draft=arm.state;studio.stage('pick',i);filters.reset();
    trying=false;preview=detail=false;cut='';anchor=null;poseCache=null;
    filterList();choose(draft.ids[i]);status();
  }
@@ -572,7 +570,7 @@ function openBlackTide(n,prior){
    }
    draft=arm.state;studio.stage('fit');setDemo();
    trying=true;preview=detail=false;poseCache=null;cut='';anchor=null;
-   filter=-1;cat='all';$('.ah-cat').value=cat;filterList();
+   filters.reset();filterList();
    choose(draft.ids[i]);status(commit?(arm.stored?'已保存 · '+entry().name+' 已装备':'本次已装备，浏览器未能保存'):null)
  }
  function adjust(f,x=0,y=0){
@@ -581,6 +579,7 @@ function openBlackTide(n,prior){
    dx=x+(dx-x)*zoom/old;dy=y+(dy-y)*zoom/old;update()
  }
  function act(id){
+   if(filters.open){filters.close();if(id==='back')return}
    if(['views','motions','details'].includes(id)){
      studio.menu(studio.more===id?'':id);return
    }
@@ -650,22 +649,26 @@ function openBlackTide(n,prior){
    if(id==='prev'||id==='next')return advance(id==='prev'?-1:1);
    if(id==='sun'){u.theme.value=(u.theme.value+1)%3;actButton(id).textContent=['灯光','白昼','夜港'][u.theme.value];dirty=true;return}
    if(id==='factory'){delete draft.tune[selection];detail=false;syncOpt();home();status("已恢复本款参数与外观");return}
-   if(id==='clear'){cat='all';filter=-1;studio.line.value='-1';$('.ah-cat').value=cat;refresh();return}
-   if(id.startsWith('line')){detail=false;filter=+id.slice(4);cat='all';$('.ah-cat').value=cat;refresh();return}
+   if(id==='clear'){filters.reset();refresh();return}
    if(id.startsWith('paint')){edit('finish',+id.slice(5));sliders();return}
    if(id.startsWith('gear')){const i=+id.slice(4);draft.gear=i?slOrbList[i].id:"auto";gear();status();return}
  }
  function key(e){
    if(e.metaKey||e.ctrlKey||e.altKey)return;
    const k=e.code;e.stopImmediatePropagation();
+   if(filters.key(e))return;
+   if(e.target.dataset?.filter&&(k==='ArrowUp'||k==='ArrowDown')){
+     e.preventDefault();studio.menu();filters.click(e.target);return
+   }
    if(k==="Escape"){e.preventDefault();if(!dialog.hidden)act('cancel');else if(room.classList.contains('rc6-open'))act('tune');else act('back');return}
    if(k==="Tab"){
-     const list=[...(dialog.hidden?room:dialog).querySelectorAll("button,input,select")].filter(x=>!x.disabled&&x.offsetParent!==null);
+     const list=[...(dialog.hidden?room:dialog).querySelectorAll("button,input")].filter(x=>
+       !x.disabled&&x.tabIndex>=0&&x.offsetParent!==null&&getComputedStyle(x).visibility!=='hidden');
      const at=list.indexOf(document.activeElement);
      if(list.length){e.preventDefault();list[(at<0?(e.shiftKey?list.length-1:0):at+(e.shiftKey?-1:1)+list.length)%list.length].focus()}
      return
    }
-   if(!dialog.hidden||["SELECT","INPUT"].includes(e.target.tagName)||e.target.tagName==="BUTTON"&&["Enter","NumpadEnter","Space"].includes(k))return;
+   if(!dialog.hidden||e.target.tagName==="INPUT"||e.target.tagName==="BUTTON"&&["Enter","NumpadEnter","Space"].includes(k))return;
    e.preventDefault();
    if(k==='KeyQ'||k==='KeyE'){if(onHero()&&!e.repeat)chooseRole(k==='KeyQ'?'prev':'next')}
    else if(k==='KeyV')act('live');
@@ -809,7 +812,10 @@ function openBlackTide(n,prior){
  });
  for(const event of ['pointercancel','lostpointercapture','pointerup'])room.addEventListener(event,stopStep);
  room.addEventListener('click',e=>{
-   const t=e.target.closest("button");if(!t||t.disabled||(!dialog.hidden&&!dialog.contains(t)))return;
+   const t=e.target.closest("button");
+   if(!t){filters.close();return}
+   if(t.disabled||(!dialog.hidden&&!dialog.contains(t)))return;
+   if(t.dataset.filter||t.dataset.choice!==undefined){studio.menu();filters.click(t);return}
    if(t.dataset.art){
      studio.menu();detail=false;preview=false;choose(t.dataset.art);
      return
@@ -819,11 +825,10 @@ function openBlackTide(n,prior){
    if(t.dataset.act)act(t.dataset.act)
  });
  room.addEventListener('input',e=>{if(e.target.dataset.stat){edit(e.target.dataset.stat,+e.target.value);readout(e.target)}});
- studio.line.onchange=e=>{filter=+e.target.value;preview=detail=false;refresh()};
- $('.ah-cat').onchange=e=>{cat=e.target.value;preview=detail=false;refresh()};
  pad.oncontextmenu=e=>e.preventDefault();
  pad.ondblclick=()=>act('reset');
  pad.onpointerdown=e=>{
+   if(filters.open){filters.close();return}
    if(studio.more){studio.menu();return}
    if(pointers.size>=2)return;
    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.button!==0||e.shiftKey});pad.setPointerCapture(e.pointerId);
