@@ -372,6 +372,10 @@ function slBindFire(id,node){
 
 // One owner per gesture. Pointer and legacy touch events often arrive together.
 function slMountOrbKeys(ui){
+ const phase=ui.btn.phase=si("button","t-btn t-phase");
+ phase.type="button";phase.dataset.a="phase";
+ phase.innerHTML=slPadSvg("phase")+"<span>榴弹</span><b>3</b>";
+ ui.root.appendChild(phase);
  const launch=ui.btn.toss,picker=ui.btn.kits,pop=si("div","sl-orb-palette");
  pop.hidden=true;pop.setAttribute("role","group");pop.setAttribute("aria-label","选择投掷物");
  ui.root.appendChild(pop);
@@ -410,11 +414,19 @@ function slMountOrbKeys(ui){
    edge(b,()=>{if(!menu)return;const api=ctrl();if(api?.select(j)){close();slHap(7)}sync()})
  }
  edge(picker,flip);
+ edge(phase,()=>{
+   if(!ctrl()?.phase)return;
+   close();v("touch","phase",true);v("touch","phase",false)
+ });
  function sync(){
    let api=ctrl(),j=api?.selected??0,stock=api?.stock||[2,2,2,2,2],spec=slOrbList[j];
    const aim=!!api?.aiming,cancel=!!api?.aborting,cd=api?.cooldown>0;
-   const sig=[j,aim,cancel,cd,...stock].join('/');
+   const sig=[j,aim,cancel,cd,...stock,api?.phase,api?.charges,api?.recover>0].join('/');
    if(sig===shown)return;shown=sig;
+   phase.hidden=!api?.phase;
+   phase.querySelector("b").textContent=String(api?.charges??3);
+   phase.setAttribute("aria-label","相位榴弹，剩余"+(api?.charges??3)+"枚");
+   phase.classList.toggle("cool",!!api&&(api.recover>0||!api.charges));
    launch.style.setProperty("--orb",spec.tint);
    launch.innerHTML=slPadSvg(spec.icon)+"<span>"+spec.name+"</span><b>"+stock[j]+"</b>";
    launch.setAttribute("aria-label","投掷"+spec.name+"球，剩余"+stock[j]+"个");
@@ -502,7 +514,7 @@ function slMountOrbKeys(ui){
 
 function slButtons(Te){
  for(let id in Te.btn){
-  if(id==="stick"||id==="toss"||id==="kits")continue;
+  if(id==="stick"||id==="phase"||id==="toss"||id==="kits")continue;
   let b=Te.btn[id];
   if(id==="fire"||id==="fireL"){slBindFire(id,b);continue}
   b.addEventListener("touchstart",ev=>{
@@ -793,7 +805,7 @@ try{
     }
   }catch(err){}
 let le={
-    jump:[0],crouch:[1,4],swap:[3],melee:[11],orbNext:[12],orbPrev:[13],orbThrow:[5],ads:[6],fire:[7],pause:[9],weapon1:[14],weapon2:[15]
+    jump:[0],crouch:[1],swap:[3],melee:[11],orbNext:[12],orbPrev:[13],orbThrow:[5],ads:[6],fire:[7],pause:[9],weapon1:[14],weapon2:[15]
   },xe={
     0:"accept",1:"back",9:"start",12:"up",13:"down",14:"left",15:"right"
   },j=typeof navigator<"u"&&!!navigator.getGamepads,O=0,q=0,ue=null,de=0,$=!1,se="",fe=new Uint8Array(20),me=0,ge=0,ce=0,P=(ne,ye=.14)=>{
@@ -829,8 +841,9 @@ let le={
     }
     return ye
   }
+  let lbAction="";
   function X(){
-    m.gamepad=!1,ue=null,$=!1,se="",fe.fill(0);
+    lbAction="";m.gamepad=!1,ue=null,$=!1,se="",fe.fill(0);
     slBlocked.pad.clear();
     for(let ne of[...o.pad])v("pad",ne,!1);
     m.device==="pad"&&d("kbm")
@@ -859,8 +872,13 @@ let le={
     v("pad","shoulder",ye.mapping==="standard"&&D(ye.buttons[8]));
     let Ge=D(ye.buttons[2]);
     Ge&&!se&&(se=p?"interact":"reload"),v("pad","interact",Ge&&se==="interact"),v("pad","reload",Ge&&se==="reload"),Ge||(se="");
+    // Bind LB once per press. Changing slots while it is held must not
+    // start the other action on the next frame.
+    if(!D(ye.buttons[4]))lbAction="";
+    else if(!lbAction)lbAction=n.game?.orbs?.phase?"phase":"crouch";
+    v("pad","phase",lbAction==="phase");
     for(let _e in le){
-      let Ne=le[_e],ke=!1;
+      let Ne=le[_e],ke=_e==="crouch"&&lbAction==="crouch";
       for(let je=0;
       je<Ne.length;
       je++)D(ye.buttons[Ne[je]])&&(ke=!0);

@@ -58,10 +58,21 @@ function checkLayout(slThumbLayout) {
         const dy=Math.max(0,Math.abs(camera.y-b.y)-camera.h/2);
         assert(Math.hypot(dx,dy)>=b.w/2,'镜头键遮挡 '+name+' @ '+w+'×'+h);
       }
+      // A pre-RC24 custom button can already occupy the new default position.
+      const {x,y}=keys.phase;
+      const moved=slThumbLayout(w,h,{left:inset,right:inset},{size,lefty,grip},{kits:{x:x/w,y:y/h}}).keys;
+      assert(Math.hypot(moved.kits.x-x,moved.kits.y-y)<.01,'旧布局被修改');
+      for(const layout of [keys,moved]){
+        const p=layout.phase;
+        for(const [id,b] of Object.entries(layout)){
+          if(id==='phase')continue;
+          assert(Math.hypot(p.x-b.x,p.y-b.y)>=(p.w+b.w)*.5,'榴弹遮挡 '+id+' @ '+w+'×'+h);
+        }
+      }
       count++;
     }
   }
-  console.log('通过   '+count+' 种横屏触控布局的镜头按键位置');
+  console.log('通过   '+count+' 种横屏触控布局的镜头、榴弹按键与旧布局避让');
 }
 
 function check({ ctx, T, BM, su, Sr, v_, gE, pT, slHeroPlay, slThumbLayout }) {
@@ -208,4 +219,12 @@ function check({ ctx, T, BM, su, Sr, v_, gE, pT, slHeroPlay, slThumbLayout }) {
   console.log('通过   键盘快捷键和触控、鼠标切换');
 }
 
-check(loadGame());
+const game=loadGame();
+check(game);
+const sample=game.audioSample('phase_chime');
+const data=sample.ch[0];
+assert.equal(data.length,Math.round(sample.sr*.32));
+assert(!sample.loop&&data.every(Number.isFinite));
+const peak=data.reduce((a,v)=>Math.max(a,Math.abs(v)),0);
+assert(peak>.39&&peak<.41);
+console.log('通过   相位提示音采样、音量和时长');

@@ -1979,6 +1979,18 @@ function fz(n,e){
     lp:420
   }),0,1,n),Se(t,i,0,1,n),Se(t,i,.36,.3,n),Se(t,i,.61,.12,n),t
 }
+// Two descending, slightly detuned electronic voices. Generated once in the
+// normal effects bank, with a short attack and a zero-amplitude tail.
+function slPhaseChime(rate){
+  const out=it(rate,.32);
+  for(let i=0;i<out.length;i++){
+    const t=i/rate,u=i/out.length;
+    const pitch=2*Math.PI*(156*t+24*(1-Math.exp(-29*t)));
+    const envelope=Math.min(1,t*320)*Math.exp(-9*t)*(1-u*u);
+    out[i]=envelope*(Math.sin(pitch)+.39*Math.sin(2.03*pitch)+.5*Math.sin(pitch*.5));
+  }
+  return out
+}
 function hz(n,e){
   let t=it(n,.09);
   return Se(t,Xt(n,.08,[[1820,.009,1],[2730,.007,.6],[640,.012,.5]],e),0,1,n),Se(t,xt(n,e,.004,.001,{

@@ -115,7 +115,15 @@ void main(){
   gl_FragColor=vec4(max(mix(col,min(col,vec3(6.0)),uEnv),vec3(0.0)),1.0);
 }`,O9=`
 varying vec3 vDir;
-void main(){ vDir = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }`;
+// Unproject a far-depth screen quad. A world cube had vertices at w=0
+// along diagonal views, clipping whole triangles across the foreground.
+void main(){
+  vec2 q=position.xy;
+  vec3 rd=vec3((q.x+projectionMatrix[2][0])/projectionMatrix[0][0],
+               (q.y+projectionMatrix[2][1])/projectionMatrix[1][1],-1.);
+  vDir=rd*mat3(viewMatrix);
+  gl_Position=vec4(q,1.,1.);
+}`;
 function V9(n){
   return{
     tNoise:{
@@ -143,8 +151,8 @@ function V9(n){
 }
 function XM(n,game){
   let e=new vn({
-    name:"saltline-sky",side:ts,depthWrite:!1,depthTest:!0,fog:!1,toneMapped:!1,uniforms:V9(n),vertexShader:O9,fragmentShader:H9
-  }),t=new R0(2,2,2),i=new ht(t,e);
+    name:"saltline-sky",depthWrite:!1,depthTest:!0,fog:!1,toneMapped:!1,uniforms:V9(n),vertexShader:O9,fragmentShader:H9
+  }),t=new w0(2,2),i=new ht(t,e);
   let U=e.uniforms;
   U.slWeather={value:new ut.Vector3()};
   i.onBeforeRender=()=>slWeatherState(game,U.slWeather.value);

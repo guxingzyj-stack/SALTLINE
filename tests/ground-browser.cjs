@@ -7,7 +7,7 @@ const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright');
 const file = process.argv.slice(2).find(arg=>!arg.startsWith('--')) ||
-  path.join(__dirname,'../dist/SALTLINE-Armory-RC23.html');
+  path.join(__dirname,'../dist/SALTLINE-Armory-RC24.html');
 
 // Injected only in the offline test page. Read before browser compositing.
 function installMeter(){

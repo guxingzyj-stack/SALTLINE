@@ -225,29 +225,48 @@ function pT(n){
     }):new L0({
       color:2238248,roughness:.5,metalness:.6
     });
+    // One set of shared geometry, still four draws per visible cache.
+    const part=(w,h,d,x,y,z,r=0)=>th(r?Ei(w,h,d,r):new R0(w,h,d),{p:[x,y,z]});
+    const shell=[part(.93,.397,.57,0,.242,0,.029),part(.938,.082,.578,0,.504,0,.022)];
+    const fittings=[part(.952,.064,.594,0,.045,0,.018),part(.96,.03,.594,0,.449,0,.01)];
+    const paint=[part(.942,.047,.584,0,.364,0,.009)];
+    for(const side of [-1,1]){
+      fittings.push(part(.036,.086,.211,.47*side,.229,0),part(.06,.041,.262,.479*side,.253,0));
+      shell.push(part(.037,.017,.193,.496*side,.253,0));
+      paint.push(part(.191,.044,.012,0,.213,.289*side),part(.044,.158,.014,0,.213,.289*side));
+      for(const end of [-1,1]){
+        fittings.push(part(.096,.486,.081,.435*side,.271,.257*end),
+          part(.091,.164,.037,.287*side,.417,.293*end));
+        paint.push(part(.063,.026,.019,.287*side,.392,.315*end));
+        shell.push(part(.035,.191,.022,.184*side,.201,.287*end));
+      }
+      fittings.push(part(.078,.034,.56,.289*side,.541,0));
+    }
+    paint.push(part(.24,.009,.062,0,.546,0),part(.062,.011,.214,0,.546,0));
+    const bodyGeo=Jr(shell),frameGeo=Jr(fittings),paintGeo=Jr(paint);
+    const badge=Jr([part(.061,.218,.029,0,0,0),...[-1,1].map(d=>part(.081,.061,.029,d*.071,0,0))]);
     for(const sp of s.supplies){
       const grp=new At;
       grp.position.copy(sp.pos);
-      let base=new ht(new R0(.94,.46,.58),mBody);
-      base.position.y=.23;
-      base.castShadow=!0;
-      base.receiveShadow=!0;
-      grp.add(base);     let lid=new ht(new R0(.98,.08,.62),mDark);
-      lid.position.y=.5;
-      lid.castShadow=!0;
-      grp.add(lid);     let stripe=new ht(new R0(.96,.09,.6),mTrim);
-      stripe.position.y=.35;
-      grp.add(stripe);     let bMat=new An({
-        color:new Qe(.18,4.2,1.6)
-      });     let beacon=new ht(new Gi(.11,10,8),bMat);
+      let base=new ht(bodyGeo,mBody),lid=new ht(frameGeo,mDark),stripe=new ht(paintGeo,mTrim);
+      base.castShadow=base.receiveShadow=lid.castShadow=lid.receiveShadow=stripe.receiveShadow=true;
+      grp.add(base,lid,stripe);
+      let bMat=new An({color:new Qe(.15,2.9,1.42)});
+      let beacon=new ht(badge,bMat);
       beacon.position.y=.86;
+      // Title fly-throughs, paused camera previews and reflections can use
+      // different cameras between simulation ticks.
+      beacon.onBeforeRender=(_renderer,_scene,camera)=>{
+        beacon.quaternion.copy(camera.quaternion);
+        beacon.updateMatrixWorld();
+      };
       grp.add(beacon);     slSupRoot.add(grp);     slSupplies.push({
         id:sp.id,label:sp.label,pos:grp.position,grp,beacon,bMat,ready:!0,cd:0,t:0
       });   } })(); function slResetSupplies(){   for(let c0 of slSupplies){
       c0.ready=!0;
       c0.cd=0;
       c0.t=0;
-      c0.bMat.color.setRGB(.18,4.2,1.6);
+      c0.bMat.color.setRGB(.15,2.9,1.42);
       c0.beacon.scale.setScalar(1)
     } } function slClaimSupply(c0){   c0.ready=!1;
     c0.cd=45;
@@ -529,14 +548,14 @@ let slSupNear=null;
         if(c0.cd<=0){
           c0.ready=!0;
           c0.cd=0;
-          c0.bMat.color.setRGB(.18,4.2,1.6);
+          c0.bMat.color.setRGB(.15,2.9,1.42);
           c0.beacon.scale.setScalar(1);
           J()
         }
       }else{
         let pulse=.85+.28*Math.sin(g.time*4.2+c0.pos.x);
         c0.beacon.position.y=.86+Math.sin(g.time*3+c0.pos.z)*.06;
-        c0.bMat.color.setRGB(.18*pulse,4.2*pulse,1.6*pulse)
+        c0.bMat.color.setRGB(.15*pulse,2.9*pulse,1.42*pulse)
       }
     }
     if(!he&&i.alive){

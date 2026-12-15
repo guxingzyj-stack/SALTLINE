@@ -8,6 +8,7 @@ var sL=`
     <div><dt>瞄准</dt><dd>鼠标右键</dd></div>
     <div><dt>装填</dt><dd><kbd>R</kbd></dd></div>
     <div><dt>切换武器</dt><dd><kbd>Q</kbd>、滚轮或 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>0</kbd>（轻机枪）</dd></div>
+    <div><dt>相位榴弹</dt><dd><kbd>H</kbd> 施放下挂技能，三枚共用，补给箱可补满</dd></div>
     <div><dt>投掷物</dt><dd>按 <kbd>5</kbd> 至 <kbd>9</kbd> 选择，<kbd>T</kbd> 轮换。按住 <kbd>G</kbd> 预览，松开投出，<kbd>X</kbd> 取消</dd></div>
     <div><dt>补充</dt><dd>绿箱补满投掷物，切断中继或守完一波后每种补 1 个</dd></div>
     <div><dt>拾取弹药</dt><dd>靠近金色弹药盒自动拾取。优先补当前枪，备弹全满时保留盒子</dd></div>
@@ -23,13 +24,14 @@ var sL=`
     <div><dt>左右换肩</dt><dd>第三人称时按 <kbd>View</kbd> / <kbd>Select</kbd>，视角可在「常用」切换</dd></div>
     <div><dt>开火 \xB7 瞄准</dt><dd><kbd>RT</kbd> \xB7 <kbd>LT</kbd></dd></div>
     <div><dt>装填</dt><dd><kbd>X</kbd></dd></div>
+    <div><dt>相位榴弹</dt><dd><kbd>LB</kbd> 施放下挂技能，补给箱可补满</dd></div>
     <div><dt>投掷物</dt><dd>方向键上下选择，按住 <kbd>RB</kbd> 预览，松开投出。预览时按上或下取消</dd></div>
     <div><dt>补充</dt><dd>绿箱补满投掷物，切断中继或守完一波后每种补 1 个</dd></div>
     <div><dt>拾取弹药</dt><dd>靠近金色弹药盒自动拾取。优先补当前枪，备弹全满时保留盒子</dd></div>
     <div><dt>切断中继</dt><dd>在中继处长按 <kbd>X</kbd></dd></div>
     <div><dt>切换武器</dt><dd><kbd>Y</kbd></dd></div>
     <div><dt>跳跃</dt><dd><kbd>A</kbd></dd></div>
-    <div><dt>蹲伏</dt><dd><kbd>B</kbd> 或 <kbd>LB</kbd></dd></div>
+    <div><dt>蹲伏</dt><dd><kbd>B</kbd>，没有下挂技能时也可按 <kbd>LB</kbd></dd></div>
     <div><dt>冲刺</dt><dd>按下左摇杆</dd></div>
     <div><dt>近战</dt><dd>按下右摇杆</dd></div>
     <div><dt>暂停</dt><dd><kbd>Start</kbd></dd></div>
@@ -43,6 +45,7 @@ var sL=`
     <div><dt>开镜</dt><dd>默认点按切换，也能改为按住。两种方式都能拖动</dd></div>
     <div><dt>换枪</dt><dd>点底部图标或弹量直接换枪。金色短线表示当前选择</dd></div>
     <div><dt>动作</dt><dd>点按跳跃、蹲下或换弹。再点蹲下可起身</dd></div>
+    <div><dt>相位榴弹</dt><dd>切到下挂款，轻点「榴弹」。补给箱可补满</dd></div>
     <div><dt>投掷物</dt><dd>点「选择」切换。轻点球图标投出，按住拖动查看落点，松手投出。滑到「取消」再松手可收回</dd></div>
     <div><dt>补充</dt><dd>绿箱补满投掷物，切断中继或守完一波后每种补 1 个</dd></div>
     <div><dt>拾取弹药</dt><dd>靠近金色弹药盒自动拾取。优先补当前枪，备弹全满时保留盒子</dd></div>

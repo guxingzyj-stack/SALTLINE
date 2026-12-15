@@ -103,6 +103,8 @@ var hn=44100,_n=32e3,wu=22050,Ir={
     gen:uz,n:2,sr:_n,peak:.3,bus:"world",max:2,pri:1
   },container_bang:{
     gen:fz,n:1,sr:wu,peak:.6,bus:"world",max:1,pri:2
+  },phase_chime:{
+    gen:slPhaseChime,n:1,sr:hn,peak:.4,bus:"dry",max:1,pri:7
   },ui_click:{
     gen:hz,n:1,sr:hn,peak:.3,bus:"dry",max:2,pri:9
   },ui_hover:{
@@ -1119,7 +1121,7 @@ function uE(n,e,t){
     ke("thunder",{
       variant:ae>.6?1:0,delay:.5+(1-ae)*2+s()*.6,gain:.35+.65*ae,jitter:.1
     })
-  }),Fe("ui:click",()=>ke("ui_click")),Fe("ui:hover",()=>ke("ui_hover")),Fe("game:state",ie=>{
+  }),Fe("phase:cast",()=>ke("phase_chime")),Fe("ui:click",()=>ke("ui_click")),Fe("ui:hover",()=>ke("ui_hover")),Fe("game:state",ie=>{
     let ae=de;
     if(de=ie.state||de,Bt.state(de,ae),de==="playing"&&ae!=="paused"){
       me=0,ce=0,cl();
@@ -1360,7 +1362,7 @@ function uE(n,e,t){
   }),_e
 }
 var fE={
-  KeyW:"forward",KeyS:"back",KeyA:"left",KeyD:"right",Space:"jump",ShiftLeft:"sprint",ShiftRight:"sprint",KeyC:"crouch",ControlLeft:"crouch",ControlRight:"crouch",KeyR:"reload",KeyE:"interact",KeyF:"melee",KeyV:"melee",Escape:"pause",KeyP:"pause",KeyQ:"swap",KeyG:"orbThrow",KeyT:"orbNext",KeyX:"orbStop",Digit5:"orb0",Digit6:"orb1",Digit7:"orb2",Digit8:"orb3",Digit9:"orb4",Digit1:"weapon1",Digit2:"weapon2",Digit3:"weapon3",Digit4:"weapon4",Digit0:"weapon5",Numpad1:"weapon1",Numpad2:"weapon2",Numpad3:"weapon3",Numpad4:"weapon4",Numpad0:"weapon5",Enter:"fire",NumpadEnter:"fire",ArrowLeft:"turnL",ArrowRight:"turnR",ArrowUp:"turnU",ArrowDown:"turnD",KeyJ:"turnL",KeyL:"turnR",KeyI:"turnU",KeyK:"turnD"
+  KeyW:"forward",KeyS:"back",KeyA:"left",KeyD:"right",Space:"jump",ShiftLeft:"sprint",ShiftRight:"sprint",KeyC:"crouch",ControlLeft:"crouch",ControlRight:"crouch",KeyR:"reload",KeyE:"interact",KeyF:"melee",KeyV:"melee",Escape:"pause",KeyP:"pause",KeyQ:"swap",KeyH:"phase",KeyG:"orbThrow",KeyT:"orbNext",KeyX:"orbStop",Digit5:"orb0",Digit6:"orb1",Digit7:"orb2",Digit8:"orb3",Digit9:"orb4",Digit1:"weapon1",Digit2:"weapon2",Digit3:"weapon3",Digit4:"weapon4",Digit0:"weapon5",Numpad1:"weapon1",Numpad2:"weapon2",Numpad3:"weapon3",Numpad4:"weapon4",Numpad0:"weapon5",Enter:"fire",NumpadEnter:"fire",ArrowLeft:"turnL",ArrowRight:"turnR",ArrowUp:"turnU",ArrowDown:"turnD",KeyJ:"turnL",KeyL:"turnR",KeyI:"turnU",KeyK:"turnD"
 },hE=.0021,dE=.0052,pE=2.1,Az=2.9,Rz=1.75,Cz=.45,x1=58,mE={
   pause:1
 };// Saltline — one coordinate system for controls, editor and safe-area HUD.

@@ -56,19 +56,25 @@ function slOrbVisuals(n){
    for(const sign of [-1,1]){
      const line=mesh(item,rim,bright);line.scale.setScalar(.83);line.rotation.x=PI/2;line.position.y=sign*.078
    }
+   if(f.spec.phase){
+     const glow=mesh(item,ico,mat(f.spec.tint,.19,true));glow.scale.setScalar(.215);
+     const orbit=mesh(item,target,mat(f.spec.tint,.8,true));orbit.scale.setScalar(.249);
+     f.ring=orbit;
+   }
    f.trail=inst(group,ico,mat(f.spec.tint,.7,true),9);
    f.trail.count=0;item.visible=false
  }
  function flight(f){
    const tr=f.tr;f.model.position.copy(f.tip);
    f.model.visible=f.age>.044;f.model.rotation.set(f.age*8,.4+f.age*9,1.05);
+   if(f.ring)f.ring.rotation.y=f.age*14;
    let count=0;
    for(let j=0;j<9;j++){
      const k=(f.age-.011*(j+1))/.046;
      if(k<.79)break;
      let i=Math.floor(k);
      pt.lerpVectors(tr.points[i],tr.points[i+1],k-i);
-     f.trail.setMatrixAt(count++,matrix.compose(pt,plain,scl.setScalar(.073*(1-j/10))))
+     f.trail.setMatrixAt(count++,matrix.compose(pt,plain,scl.setScalar((f.ring ? .113 : .073)*(1-j/10))))
    }
    f.trail.count=count;f.trail.instanceMatrix.needsUpdate=true
  }
@@ -181,11 +187,17 @@ function slOrbHud(n){
  let prior="",last="",fogT=-1;
  function bar(api){
    if(n.input.touch)return;
-   const pad=n.input.device==="pad",key=[pad,api.selected,...api.stock].join("/");
+   const pad=n.input.device==="pad",key=[pad,api.selected,...api.stock,api.phase,api.charges,api.recover>0].join("/");
    if(key===prior)return;
    prior=key;
    const legend=pad?"方向键 ↑↓ 选择 · 按住 RB 预览，松开投出":"5–9 选择 · 按住 G 预览，松开投出";
    panel.innerHTML='<div class="orb-row">'+slOrbList.map((s,j)=>'<div class="orb-cell'+(api.selected===j?' on':'')+(api.stock[j]?'':' empty')+'" style="--orb:'+s.tint+'">'+slPadSvg(s.icon)+'<span>'+(pad?'':(j+5)+' ')+s.name+'</span><b>'+api.stock[j]+'</b></div>').join("")+'</div><div class="orb-legend">'+legend+"</div>"
+   if(api.phase){
+     const badge=si("div","orb-cell phase-cell");
+     badge.classList.toggle("empty",!api.charges||api.recover>0);
+     badge.innerHTML=slPadSvg("phase")+"<span>"+(pad?"LB":"H")+" 榴弹</span><b>"+api.charges+"</b>";
+     panel.firstElementChild.appendChild(badge)
+   }
  }
  function note(text,tint="#fff"){
    const key=text+tint;
@@ -218,6 +230,12 @@ function slOrbSystem(n,playing){
  const aim=track(),gp=()=>r.device==="pad";
  let sender="",queue=false,feedback="",hold=0,lastHint="",intro=true,spawnTime=0;
  const api={stock,selected:0,aiming:false,aborting:false,cooldown:0,fields,flights,aim,begin,release,cancel,select,step:tick,reset,clear,refill,blocks,slow};
+ // A standalone phase skill on the three module-bearing loadouts. The team
+ // reserve is shared between slots, never taken from the five throwable stacks.
+ const phaseSpec={...slOrbList[0],name:"相位榴弹",tint:"#6cf3ef",phase:true};
+ const phaseMax=3;
+ const equipped=()=>rc6ByKey.get(n.weapon?.art)?.group===5;
+ Object.assign(api,{phase:false,charges:0,recover:0});
  function ready(){return playing()&&p.alive&&!document.hidden}
  function sync(){r.orbUI?.sync?.();ui.bar(api)}
  function notify(text,life=1.45){feedback=text;hold=life}
@@ -249,35 +267,49 @@ function slOrbSystem(n,playing){
  }
  function refill(full=false){
    let changed=false;
+   const next=Math.min(phaseMax,api.charges+(full?phaseMax:1));
+   if(next!==api.charges){api.charges=next;changed=true}
    for(let i=0;i<5;i++){const old=stock[i];stock[i]=Math.max(old,Math.min(2,stock[i]+(full?2:1)));changed||=stock[i]!==old}
-   if(changed){notify(full?"投掷物已补满":"投掷物补充 · 每类 +1");sync()}
+   if(changed){
+     const label=api.phase?"投掷物和相位榴弹":"投掷物";
+     notify(label+(full?"已补满":"补充 · 每类 +1"));sync()
+   }
  }
  function clear(){
    cancel();fields.length=flights.length=0;
    fx.reset();r.orbUI?.close?.();ui.note("");ui.fog(0);hold=0;feedback="";intro=true;spawnTime=0;
-   api.cooldown=0;aim.ok=false
+   api.cooldown=api.recover=0;api.phase=false;aim.ok=false
  }
  function reset(){clear();stock.fill(2);
  const kit=n.armory?.state;
+ api.charges=phaseMax;api.phase=equipped();
  api.selected=Math.max(0,slOrbList.findIndex(item=>item.id===kit?.gear));
  if(rc7Bonus(kit?.ids))stock[api.selected]+=1;
  sync()}
  function controls(){
    if(r.pressed("orbStop")||api.aiming&&(r.pressed("orbNext")||r.pressed("orbPrev"))){cancel();return}
+   if(r.pressed("phase")&&api.phase){castPhase();return}
    for(let i=0;i<5;i++)if(r.pressed("orb"+i)){select(i);return}
    if(r.pressed("orbNext"))rotate(1);else if(r.pressed("orbPrev"))rotate(-1);
    if(r.pressed("orbThrow"))begin("keys");
    if(sender==="keys"&&!r.down("orbThrow"))release("keys")
  }
  // Sweep every segment of the display arc. Never charge an invalid off-map throw.
- function trace(tr,terrainOnly=false){
+ function trace(tr,terrainOnly=false,phase=false){
    const yaw=p.yaw-(r.look?.dx||0)*(p.lookScale||1);
    const pitch=Math.min(1.35,Math.max(-1.47,p.pitch-(r.look?.dy||0)*(p.lookScale||1)));
    let x=-Math.sin(yaw)*Math.cos(pitch)*16.5,z=-Math.cos(yaw)*Math.cos(pitch)*16.5,y=16.5*Math.sin(pitch)+5.2;
    tr.points[0].copy(p.eye);tr.count=1;tr.ok=false;tr.target=null;tr.normal.copy(up);tr.surface="air";
-   for(let i=1;i<=maxSteps;i++){
+   // The phase orb glides along a short animated arc and bursts at its
+   // endpoint even if there is no surface. A nearer collision ends it early.
+   const ticks=phase?22:maxSteps;
+   for(let i=1;i<=ticks;i++){
      const t=i*step,prev=tr.points[i-1],next=tr.points[i];
-     next.set(p.eye.x+x*t,p.eye.y+y*t-8.45*t*t,p.eye.z+z*t);
+     if(phase){
+       const u=i/ticks,d=40*u;
+       next.set(p.eye.x-Math.sin(yaw)*Math.cos(pitch)*d,
+         p.eye.y+Math.sin(pitch)*d-4*u*u*u,p.eye.z-Math.cos(yaw)*Math.cos(pitch)*d);
+     }else next.set(p.eye.x+x*t,p.eye.y+y*t-8.45*t*t,p.eye.z+z*t);
      tr.count++;dir.subVectors(next,prev);
      const len=dir.length();if(len<.0001)continue;
      dir.multiplyScalar(1/len);
@@ -292,9 +324,26 @@ function slOrbSystem(n,playing){
        break
      }
      if(!slInWorld(next)||next.y< -2)break
+     if(phase&&i===ticks)tr.ok=true;
    }
    tr.at.copy(tr.points[tr.count-1]);
    return tr
+ }
+ function castPhase(){
+   if(!ready()||api.aiming||queue||api.recover>0||!equipped())return;
+   const w=n.weapon;
+   if(w.pending||w.state==="switching"||w.state==="reloading"||w.state==="inspect"||
+      ["reload","swap","weapon1","weapon2","weapon3","weapon4","weapon5"].some(key=>r.pressed(key)))return;
+   if(!api.charges){notify("榴弹已用完 · 前往补给点");return}
+   const tr=trace(track(),false,true);
+   if(!tr.ok){notify("超出港区 · 已取消");return}
+   if(tr.target)trace(tr,true,true);
+   const f={tr,spec:phaseSpec,age:0,span:(tr.count-1)*step,tip:tr.points[0].clone()};
+   flights.push(f);fx.send(f);
+   api.charges--;api.recover=1.35;intro=false;
+   r.orbUI?.close?.();p.addShake?.(.075);r.rumble?.(.24,.3,72);
+   n.events.emit("phase:cast",{remaining:api.charges});
+   notify("相位榴弹  ·  余 "+api.charges,.95);sync()
  }
  function toss(){
    queue=false;fx.hidePath();
@@ -367,7 +416,7 @@ function slOrbSystem(n,playing){
      n.fx?.explosion?.(pos.clone(),.85);p.addShake?.(.26*Math.max(0,1-p.pos.distanceTo(pos)/18));
      n.events.emit("explosion",{pos:pos.clone(),size:.6})
    }else n.events.emit("ui:click",{});
-   n.events.emit("orb:impact",{kind:spec.id,pos:pos.clone()})
+   n.events.emit("orb:impact",{kind:spec.id,phase:!!spec.phase,pos:pos.clone()})
  }
  function slow(e){
    if(!e.alive)return 1;
@@ -399,6 +448,9 @@ function slOrbSystem(n,playing){
    return repair
  }
  function tick(dt){
+   const was=api.recover>0,active=equipped()&&!n.weapon.pending;
+   api.recover=Math.max(0,api.recover-dt);
+   if(api.phase!==active||was!==(api.recover>0)){api.phase=active;sync()}
    const cd=api.cooldown>0;api.cooldown=Math.max(0,api.cooldown-dt);if(cd&&api.cooldown===0)sync();
    if(hold>0)hold-=dt;
    if(!ready()){if(sender||queue)cancel();return}

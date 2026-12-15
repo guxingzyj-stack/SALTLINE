@@ -234,6 +234,19 @@ function Fw(n,e=1){
   }
   d("BERTH 3",23,-38,1.6,Math.PI,a);
   d("BERTH 5",23,37,1.6,0,a);
+  // Wayfinding is baked into the apron map so lettering and crosswalks
+  // share its wear, wetness and perspective filtering. No floating planes.
+  d("N2",-18,-36.94,1.7,0,a);
+  d("S3",-9,34.81,1.68,Math.PI,a);
+  d("W1",-47.76,-.62,1.66,Math.PI/2,a);
+  for(const z of [-33,31]){
+    for(let j=-3;j<=3;j++)f(-36+j*.48,z-2.27,-36+j*.48,z+2.27,.24,a);
+    f(-38.46,z-2.33,-38.46,z+2.33,.21,r);
+    f(-33.54,z-2.33,-33.54,z+2.33,.21,r);
+  }
+  for(const z of [-38.44,36.1]){
+    for(const dx of [-27,-4])m(dx,z,dx+4,z+.92,r,.84,.13);
+  }
   let g=new Rs(t);
   return g.flipY=!1,g.colorSpace=ci,g.wrapS=g.wrapT=Vi,g.minFilter=yn,g.magFilter=x0,g.generateMipmaps=!0,g.anisotropy=e,g.needsUpdate=!0,g
 }

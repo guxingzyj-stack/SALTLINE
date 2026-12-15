@@ -61,6 +61,26 @@ async function ov(n){
         let oe=te.userData;
         oe.busy&&!oe.persistent&&(oe.ttl-=G,oe.ttl<=0?(oe.busy=!1,te.intensity=0):te.intensity=oe.peak*(oe.ttl/oe.dur))
       }
+      // Only idle slots are borrowed. Flashes and persistent effects always
+      // take priority. Reset previously lit slots on exit and level changes.
+      for(let j=x.length-2;j<x.length;j++)if(!x[j].userData.busy)x[j].intensity=0;
+      for(const site of n.level?.districts||[]){
+        const pair=site.lamps;
+        if(!pair)continue;
+        const dx=a.position.x-(pair[0][0]+pair[1][0])*.5;
+        const dz=a.position.z-(pair[0][2]+pair[1][2])*.5;
+        const dist=dx*dx+dz*dz;
+        if(dist>=24*24)continue;
+        const weight=1-ks.smoothstep(dist,14*14,24*24);
+        for(let j=0;j<2;j++){
+          const light=x[x.length-1-j],lamp=pair[j];
+          if(light.userData.busy)continue;
+          light.position.set(lamp[0],lamp[1],lamp[2]);
+          light.color.setHex(lamp[3]);light.distance=12;
+          light.intensity=weight*lamp[4];
+        }
+        break
+      }
     }
   },y=null;
   try{

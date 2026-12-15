@@ -25,13 +25,14 @@ function slThumbLayout(W,H,safe={},cfg={},custom=null){
  key("interact",w-214*side,h-141*rise,66);
  key("toss",w-126*side,h-228*rise,63,.7);
  key("kits",w-198*side,h-228*rise,53,.65);
+ key("phase",w-268*side,h-228*rise,58,.65);
  key("pause",w-126,35,45,.55);
  key("gyro",w-191,35,44,.55);
  const camera=box(w-159.5,85,115,42);
  // Existing custom layouts keep their coordinates. Find room for the two new keys locally.
  if(custom){
    const reserved=[run,box(w-52,56,84,94),camera,belt,box(w/2,34,Math.min(302,w-467),51),box(w/2,h/2,86,75)];
-   for(const id of ["toss","kits"]){
+   for(const id of ["toss","kits","phase"]){
      if(custom[id])continue;
      const b=keys[id],rad=b.w*.5;
      function free(x,y){
@@ -53,6 +54,7 @@ function slThumbLayout(W,H,safe={},cfg={},custom=null){
 }
 function slPadIcon(id){
  const paths={
+  phase:'M12 2l7 5v9l-7 6-7-6V7l7-5zM5 9l7 5 7-5M12 14v8M9 8l3-2 3 2-3 2-3-2z',
   kits:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   toss:'M12 2l2.55 6.8L22 12l-7.45 3.2L12 22l-2.55-6.8L2 12l7.45-3.2zM12 10.2v3.6M10.2 12h3.6',
   frost:'M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10.6l4-1.1-1-4.1M17 18.6l-1-4.1 4-1.1M7 18.6l1-4.1-4-1.1M20 10.6l-4-1.1 1-4.1',

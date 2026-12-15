@@ -94,7 +94,7 @@ function slSanLayout(L){
   try{
     if(!L||typeof L!=="object"||Array.isArray(L))return null;
     let o={},ok=!1;
-    for(let k of["fire","fireL","ads","crouch","reload","jump","interact","gyro","pause","stick","toss","kits"]){
+    for(let k of["fire","fireL","ads","crouch","reload","jump","interact","gyro","pause","stick","toss","kits","phase"]){
       let p=L[k];
       if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)){
         o[k]={

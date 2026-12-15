@@ -481,7 +481,7 @@ function openBlackTide(n,prior){
     }
     for(let i=0;i<rc6Finishes.length;i++)press(actButton('paint'+i),param.finish===i);
     u.skin.value=detail?0:param.finish;
-    $('.ah-note').textContent=e.group===5?"装备后，开局选中的投掷物额外增加 1 个。":e.type==="shotgun"?"伤害按单枚计算，每次发出 8 枚。":e.type==="pistol"?"备弹不限 · 每款参数单独保存。":"每款参数单独保存，调整后可带入关卡。";
+    $('.ah-note').textContent=e.group===5?"相位榴弹 ×3 · " + (n.input?.touch?"点「榴弹」":n.input?.device==="pad"?"按 LB":"按 H") + "施放，补给箱补满。":e.type==="shotgun"?"伤害按单枚计算，每次发出 8 枚。":e.type==="pistol"?"备弹不限 · 每款参数单独保存。":"每款参数单独保存，调整后可带入关卡。";
     dirty=true
  }
  function readout(input){

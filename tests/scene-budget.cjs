@@ -9,7 +9,7 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 async function measure(browser){
   const file=process.argv.slice(2).find(arg=>!arg.startsWith('--'))||
-    path.join(__dirname,'../dist/SALTLINE-Armory-RC23.html');
+    path.join(__dirname,'../dist/SALTLINE-Armory-RC24.html');
   const url=pathToFileURL(file);
   url.search='?q=low&step=1&noaudio=1&dt=0.0416666666666667';
   if(process.argv.includes('--full'))url.searchParams.set('stream','0');
