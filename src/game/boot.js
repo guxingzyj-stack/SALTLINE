@@ -149,6 +149,7 @@ async function cL(){
     }
   };
   h.err={},t.renderer.setAnimationLoop(()=>{
+    if(t.render.contextLost){l=performance.now();return}
     if(n.step){
       if(!(window.__step>0))return;
       window.__step--

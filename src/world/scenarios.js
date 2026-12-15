@@ -235,10 +235,10 @@ function PgClassic(n){
       b=[{name:"gate",min:[-40,-30],max:[-24,30]},{name:"yard",min:[-24,-10],max:[16,30]},{name:"shed",min:[-24,-30],max:[16,-10]},{name:"quay",min:[16,-30],max:[40,30]}],
       g=[{min:Rt(Zs.X0,0,Zs.Z0),max:Rt(Zs.X1,Zs.RIDGE,Zs.Z1)}],
       E=[
-        {pos:[-34,1.6,6.2],look:[-12,2.6,6.6]},{pos:[-20,1.3,5.6],look:[0,2.2,7]},{pos:[-6.2,2.1,7.9],look:[2,1.6,7.6]},
-        {pos:[-6.6,2.5,.4],look:[-4,2.6,-12]},{pos:[-4.4,1.9,-8.6],look:[-2.4,2.8,-19.5]},{pos:[-3.2,2.2,-15],look:[-2,2.2,-20.5]},
-        {pos:[4.2,2.6,-19.6],look:[12,3.2,-19.5]},{pos:[15,2,-19.5],look:[24,3.5,-6]},{pos:[20.2,1.7,-9],look:[23,1.6,0]},
-        {pos:[25.9,1.8,1.5],look:[27.5,1.2,12]},{pos:[27.3,1.8,12],look:[29.6,.4,20]},{pos:[28.4,1.9,17.2],look:[31.5,-.8,21]}
+        {pos:[-34,1.6,6.2],look:[-12,2.6,6.6]},{pos:[-20,1.8,5.6],look:[0,2.2,7]},{pos:[-7.3,5.2,7.3],look:[2,3.2,6]},
+        {pos:[-7.7,6.8,.4],look:[-3,3,-12]},{pos:[-4.4,2.6,-8.6],look:[-2.4,2.8,-19.5]},{pos:[-3.2,2.2,-15],look:[-2,2.2,-20.5]},
+        {pos:[4.2,2.6,-19.6],look:[12,3.2,-19.5]},{pos:[15,2.6,-19.5],look:[24,3.5,-6]},{pos:[20.2,2.8,-9],look:[23,2.5,0]},
+        {pos:[25.9,2.5,1.5],look:[27.5,1.7,12]},{pos:[27.3,1.8,12],look:[29.6,.4,20]},{pos:[28.4,1.9,17.2],look:[31.5,-.8,21]}
       ],
       M=[
         Rt(-33.9,0,3.8),Rt(-27.3,0,2.3),Rt(-19.2,0,4.7),Rt(-17.4,0,4.9),Rt(-12.5,0,7.2),Rt(-9.3,0,6.4),Rt(-6.3,0,7.3),
@@ -375,13 +375,21 @@ function slSwitchScenario(n,sc){
   let target=sc==="classic"?"classic":"expanded";
   if(n.level&&n.level.scenario===target)return!1;
   try{
-    if(n.level&&n.level.root){
-      n.scene.remove(n.level.root);
-      n.level.root.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.dispose)try{o.geometry.dispose()}catch{}});
+    // Both roots own GPU buffers. The label atlas is unique to one map,
+    // unlike the surface materials which stay cached across switches.
+    const oldGeometry=new Set(),atlases=new Set();
+    n.explosives?.dispose?.();
+    for(const root of [n.level?.root,n.explosives?.root]){
+      if(!root)continue;
+      n.scene.remove(root);
+      root.traverse(o=>{
+        if(o.geometry)oldGeometry.add(o.geometry);
+        if(o.isInstancedMesh)o.dispose();
+        if(o.material?.name==="label_atlas")atlases.add(o.material);
+      })
     }
-    if(n.explosives&&n.explosives.root){
-      n.explosives.dispose?.();n.scene.remove(n.explosives.root);
-    }
+    for(const geo of oldGeometry)geo.dispose();
+    for(const atlas of atlases){atlas.map.dispose();atlas.dispose()}
     n.enemies?.clear?.();
     if(n.physics&&Array.isArray(n.physics.boxes)){
       let bx=n.physics.boxes;
@@ -475,14 +483,14 @@ function PgExpanded(n){
       g=[],
       E=[
         {pos:[-33,2.4,19],look:[0,4.5,4]},
-        {pos:[-18,4.2,11],look:[0,3.2,4]},
+        {pos:[-18,4.2,12.6],look:[0,3.2,4]},
         {pos:[-6,5.2,9],look:[1,3.5,3]},
         {pos:[6,4.8,6],look:[-4,3.5,-16]},
-        {pos:[2,2.6,-8],look:[-5,4.2,-19]},
-        {pos:[-10,3.2,-14],look:[6,4.5,-18]},
-        {pos:[13,3.8,-15],look:[22,3.2,-15]},
-        {pos:[20,2.8,-4],look:[25,2.2,10]},
-        {pos:[23,2.4,11],look:[29,1.2,20]},
+        {pos:[2,5.2,-7],look:[0,4.7,-19]},
+        {pos:[-8,6.8,-10],look:[8,4.8,-15]},
+        {pos:[11,7.2,-5],look:[22,4.5,-12]},
+        {pos:[18,6.3,1],look:[28,4,11]},
+        {pos:[24,3.2,10],look:[31,2,19]},
         {pos:[27,2.1,16],look:[31.5,-.8,21]}
       ],
       M=[

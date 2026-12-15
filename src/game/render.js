@@ -267,7 +267,11 @@ let z=[],I={},L=(G,te)=>{
   },W=null;
   function J(){
     let G=n.level&&n.level.interiorBoxes;
-    if(!G||!G.length)return;
+    if(!G||!G.length){
+      if(W?.out){W.out.dispose();W.out=null}
+      Q.interiorEnv=null;
+      return
+    }
     let te=G[0],oe=(te.min.x+te.max.x)/2,ee=(te.min.z+te.max.z)/2,le=te.min.y+Math.min(2.4,(te.max.y-te.min.y)*.4);
     if(!W){
       let q=new Lc(128,{
@@ -294,6 +298,58 @@ let z=[],I={},L=(G,te)=>{
     } material(s)`)
   }
   Q.captureInteriorProbe=J,Q.resize(),window.addEventListener("resize",()=>Q.resize());
+  // Three restores its WebGL state first. Repaint GPU-only resources before
+  // drawing the world again, even when the game is paused.
+  t.addEventListener("webglcontextlost",event=>{
+    event.preventDefault();
+    Q.contextLost=true;
+    n.game?.pause?.();
+    // Detach render-target disposal hooks while they still refer to the
+    // previous context. Otherwise a later resize deletes stale GL handles.
+    g.dispose();
+    E?.dispose();
+    y?.dispose();y=null;
+    if(W){W.out?.dispose();W.cubeRT.dispose();W.pmrem.dispose();W=null}
+    Q.interiorEnv=Q.env=r.environment=null;
+    f.shadow.map?.dispose();f.shadow.map=null;
+    n.ground?.reflectionTarget?.dispose();
+    n.mats?.releaseTargets?.();
+    // Drop old VAO, instance and texture disposal callbacks as well. Three
+    // uploads their retained CPU data again on the first visible frame.
+    const buffers=new Set(),materials=new Set(),textures=new Set();
+    r.traverse(node=>{
+      if(node.isInstancedMesh)node.dispose();
+      if(node.geometry)buffers.add(node.geometry);
+      if(Array.isArray(node.material))node.material.forEach(m=>materials.add(m));
+      else if(node.material)materials.add(node.material)
+    });
+    for(const geometry of buffers)geometry.dispose();
+    for(const mat of materials){
+      for(const value of Object.values(mat))if(value?.isTexture)textures.add(value);
+      for(const uniform of Object.values(mat.uniforms||{}))if(uniform.value?.isTexture)textures.add(uniform.value);
+      mat.dispose()
+    }
+    // Apron uniforms are injected by onBeforeCompile, outside mat.uniforms.
+    for(const uniform of Object.values(n.ground?.uniforms||{}))if(uniform.value?.isTexture)textures.add(uniform.value);
+    for(const tex of textures)if(!tex.isRenderTargetTexture)tex.dispose();
+  });
+  t.addEventListener("webglcontextrestored",()=>{
+    try{
+      C=0;S.settle=3.5;S.acc=S.n=0;
+      i.setRenderTarget(null);i.shadowMap.needsUpdate=true;
+      Q.resize();
+      E?.resetHistory();
+      n.mats?.restore?.();
+      u.mesh.onBeforeRender();
+      y=YM(i,u);r.environment=Q.env=y.texture;
+      J();
+      i.shadowMap.needsUpdate=true;
+      n.events?.emit("render:restored");
+    }finally{
+      i.setRenderTarget(null);
+      Q.contextLost=false;
+    }
+  });
   try{
     let G=new L0({
       color:8421504

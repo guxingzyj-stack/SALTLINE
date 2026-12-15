@@ -1,10 +1,57 @@
 const r10Hot=new Map();
+// Mirrored by tools/meshpack.py. References point to byte sequences shared
+// across meshes. Only the dictionary and the selected mesh are inflated.
+const slMeshData=/*@asset mesh-dictionary*/null;
+let slSharedBytes;
+function slInflate64(text){
+ const src=atob(text),input=new Uint8Array(src.length);
+ for(let i=0;i<src.length;i++)input[i]=src.charCodeAt(i);
+ return r10Inflate(input)
+}
+function slReadMesh(block){
+ const [nv,ni]=block,raw=slInflate64(block[8]);
+ const shared=slSharedBytes??=slInflate64(slMeshData);
+ let at=4,lit=4+new DataView(raw.buffer,raw.byteOffset,4).getUint32(0,true);
+ const end=lit,first=11*nv,output=new Uint8Array(first+ni*4);
+ const stream=new Uint8Array(output.length+ni);
+ function next(){
+   let v=0;
+   for(let shift=0;shift<=28&&at<end;shift+=7){
+     const b=raw[at++];v|=(b&127)<<shift;
+     if(b<128)return v>>>0
+   }
+   throw Error('Invalid mesh reference')
+ }
+ let w=0,base=0;
+ while(at<end){
+   const count=next(),size=next();
+   stream.set(raw.subarray(lit,lit+count),w);lit+=count;w+=count;
+   if(!size)break;
+   const v=next(),start=base+((v>>>1)^-(v&1));
+   base=start+size;
+   if(start<0||base>shared.length)throw Error('Invalid mesh offset');
+   stream.set(shared.subarray(start,base),w);w+=size
+ }
+ if(at!==end||lit!==raw.length||w<first+ni)throw Error('Truncated mesh');
+ output.set(stream.subarray(0,first));
+ let p=first;
+ for(let i=first;i<first+ni;i++){
+   let x=stream[p++];
+   if(x>=128){
+     let part,shift=7;x&=127;
+     do{part=stream[p++];x|=(part&127)<<shift;shift+=7}while(part>=128&&shift<=28);
+   }
+   const v=(x>>>1)^-(x&1);
+   output[i]=v;output[i+ni]=v>>>8;output[i+ni*2]=v>>>16;output[i+ni*3]=v>>>24
+ }
+ if(p!==w)throw Error('Bad mesh indices');
+ return output
+}
 function r10Bytes(id){
  let bytes=r10Hot.get(id);
  if(bytes){r10Hot.delete(id);r10Hot.set(id,bytes);return bytes}
- const block=r10Parts[id],src=atob(block[8]),input=new Uint8Array(src.length);
- for(let i=0;i<src.length;i++)input[i]=src.charCodeAt(i);
- bytes=r10Inflate(input);
+ const block=r10Parts[id];
+ bytes=slReadMesh(block);
  if(bytes.length!==block[0]*11+block[1]*4)throw Error('Invalid display block '+id);
  if(r10Hot.size>=7)r10Hot.delete(r10Hot.keys().next().value);
  r10Hot.set(id,bytes);return bytes

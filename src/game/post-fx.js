@@ -916,6 +916,8 @@ z.defines.VOL_STEPS!==me&&(z.defines.VOL_STEPS=me,z.needsUpdate=!0),R.defines.AO
     }
   }
   let fe={
+    // The dirt pass runs once. Exposure and motion use previous frames.
+    resetHistory(){M=false;E=g=0;ee=false},
     readAdapt:se,run:q,resize:xe,copyDepth:O,ensureDepthCopy:j,applyQuality:le,dispose:de,materials:r,rt:y,size:_,TUNE:x,autoExposure:!0,pass:l,quad:s,fsCam:o
   };
   return fe

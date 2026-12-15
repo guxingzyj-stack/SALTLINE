@@ -3,7 +3,7 @@ function openBlackTide(n,prior){
  const T=ut,r=n.renderer,app=document.getElementById("app"),room=document.createElement("section");
  const arm=n.armory,items=arm.catalog,series=[3,4,0,1,2],shelf=series.flatMap(i=>items.filter(e=>e.line===i));
  const mobile=!!n.display?.phone;
- let draft=arm.state,changed=false,shown,selection=mobile?draft.ids[0]:n.rc6Last||"fx6",filter=-1,cat="all",focusOnly=false,detail=false,preview=false,live=null,panX=0,panY=0;
+ let draft=arm.state,changed=false,shown,selection=draft.ids[0],filter=-1,cat="all",focusOnly=false,detail=false,preview=false,live=null,panX=0,panY=0;
  const rc8Glyphs=[
   "M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15M11 12H13",
   "M12 1V7M12 17V23M1 12H7M17 12H23M9 5A7.6 7.6 0 0 0 5 9M5 15A7.6 7.6 0 0 0 9 19M15 19A7.6 7.6 0 0 0 19 15M19 9A7.6 7.6 0 0 0 15 5",
@@ -93,8 +93,10 @@ function openBlackTide(n,prior){
  const $=q=>room.querySelector(q),all=q=>[...room.querySelectorAll(q)],actButton=id=>$('[data-act="'+id+'"]');
  for(let i=0;i<7;i++){const el=actButton('optic'+i);el.title=rc7Scopes[i];el.setAttribute("aria-label",rc7Scopes[i])}
  const pad=$('main'),pointers=new Map(),dialog=$('.ah-unsaved'),cap=$('.ah-message');
- const phone=mobile?slPhoneFitting(room):null;
- const defaultYaw=mobile?-.48:-.26;
+ room.classList.toggle('sf-touch',mobile);
+ const studio=slFitting(room);
+ const offRestore=n.events.on('render:restored',()=>{shadowKey='';dirty=true});
+ const defaultYaw=-.48;
  for(const [id,txt] of Object.entries({minus:'缩小',plus:'放大',next:'下一款',prev:'上一款',sun:'切换灯光'}))actButton(id).setAttribute("aria-label",txt);
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,1,600);
  cam.position.z=260;
@@ -165,7 +167,7 @@ function openBlackTide(n,prior){
    button.title='选用 '+id+' '+name;
  }
  const replayButton=actButton('reload'),gaitButton=actButton('gait');
- const gaits=['行走','侧移','蹲行','冲刺'];
+ const gaits=['行走','侧移','蹲行','冲刺'],clips=['walk','strafe','crouch','sprint'];
  const combatPose=()=>replay?1:combat;
  actButton('action').setAttribute('aria-label','战斗姿态');
  actButton('action').title='切换待命与战斗姿态';
@@ -177,13 +179,13 @@ function openBlackTide(n,prior){
    const duration=rig?.reloadTime?.(false);
    return Number.isFinite(duration)&&duration>0?duration:actor.reloadDuration;
  }
- function setDemo(kind=null){
+ function setDemo(kind=null,soloClip=-1){
    if(replay?.original){
      if(onHero())({yaw,pitch,zoom,dx,dy}=replay.original);
      if(poseCache)Object.assign(poseCache,replay.original);
    }
    const gait=kind==='gait',reload=kind==='reload';
-   replay=kind?{kind,start:null}:null;
+   replay=kind?{kind,start:null,soloClip}:null;
    if(reload)replay.duration=reloadDuration();
    const standard=!spin&&zoom===1&&!dx&&!dy&&yaw===defaultYaw&&pitch===.038;
    // Walk in a full-body view. Restore a previous close-up on stop, unless
@@ -203,15 +205,17 @@ function openBlackTide(n,prior){
    gaitButton.querySelector('.ah-stop').hidden=!gait;
    gaitButton.querySelector('.ah-demo').hidden=gait;
    gaitButton.querySelector('b').textContent=gait?gaits[0]:'步态';
+   studio.pose(soloClip>=0?clips[soloClip]:kind||(combat?'ready':'idle'));
    gaitButton.title=gait?'停止步态演示':'循环演示战术行走、侧移、蹲行和冲刺';
    dirty=true
  }
  function sampleGait(pose,elapsed){
    // Each clip spans whole strides. The feet meet the same phase on every
    // boundary, including the wrap from sprint to a tactical walk.
-   const position=elapsed/3.25,clip=Math.floor(position),stage=clip%4,t=position-clip;
+   const position=elapsed/3.25,clip=Math.floor(position),single=replay.soloClip>=0;
+   const stage=single?replay.soloClip:clip%4,t=position-clip;
    const x=Math.min(1,t*6),fade=x*x*(3-2*x);
-   const blend=i=>stage===i?fade:clip&&(stage+3)%4===i?1-fade:0;
+   const blend=i=>stage===i?(single&&clip?1:fade):!single&&clip&&(stage+3)%4===i?1-fade:0;
    const angle=blend(1)*Math.PI*.5;
    pose.walk=clip?1:fade;
    pose.run=blend(3);pose.crouch=blend(2);
@@ -253,11 +257,14 @@ function openBlackTide(n,prior){
    // and the current animation, framing and orbit stay independent.
    actor.setRole(next.id);
    slHeroSelect(next.id);
+   const homepage=document.querySelector('.m-title [data-f="title-role"]');
+   if(homepage)homepage.textContent=next.name;
    role=next;markRole();dirty=true;
    status('已选用 '+role.id+' '+role.name+' · 下次出战生效')
  }
  function showMode(){
    const active=onHero();
+   room.classList.toggle('sf-preview',preview||detail);
    if(!active&&replay)setDemo();
    press(actButton('hero'),active);
    press(actButton('single'),!trying&&!preview&&!detail);
@@ -270,11 +277,11 @@ function openBlackTide(n,prior){
    if(detail&&trying)actButton('glassView').textContent='返回试装'
  }
  function viewAngle(id){
+   if(replay&&(id==='action'||id==='default'))setDemo();
    if(replay)replay.original=null;
    spin=false;stamp=0;dx=dy=0;zoom=1;
    if(id==='action')combat=1-combatPose();
    if(id==='default')combat=0;
-   if(replay&&(id==='action'||id==='default'))setDemo();
    yaw=id==='front'?0:id==='rear'?Math.PI:id==='sideHero'?-Math.PI/2:combat?-.96:defaultYaw;
    pitch=id==='front'||id==='rear'||id==='sideHero'?0:combat?.067:.038;
    update()
@@ -295,7 +302,7 @@ function openBlackTide(n,prior){
    room.classList.toggle("rc6-changed",changed);
    actButton("undo").disabled=!changed;
    actButton("save").textContent=changed?"保存配置":"已保存";
-   phone?.refresh(draft,entry(),shown,changed,role);
+   studio.refresh(draft,entry(),shown,changed,role);
    actButton("save").disabled=!changed;
    clearTimeout(timer);
    cap.textContent=msg||(preview?"拖动查看港区 · 切换瞄具对比":changed?"更改尚未保存":"拖动旋转模型 · 双指或滚轮缩放");
@@ -308,8 +315,10 @@ function openBlackTide(n,prior){
      poseCache={yaw,pitch,dx,dy,zoom,combat};
      for(const [id,a] of [['front',0],['sideHero',-Math.PI/2],['rear',Math.PI]])
        press(actButton(id),!spin&&Math.abs(pitch)<.001&&Math.cos(a-yaw)>.999999);
-     press(actButton('action'),combatPose())
+     press(actButton('action'),combatPose());
+     if(!replay)studio.pose(combat?'ready':'idle')
    }
+   studio.closeup(section.value);
    $('.ah-tools output').textContent=Math.round(zoom*100)+'%';press(actButton('spin'),spin);dirty=true
  }
  // Object-space anchors keep the inspection centred through rotation and optic swaps.
@@ -412,7 +421,7 @@ function openBlackTide(n,prior){
    for(const a of ["prev","next","solo"])actButton(a).disabled=!shown.length&&!focusOnly;
    $('.ah-pick small').textContent=shown.length+' / '+items.length;
    for(let i=-1;i<rc6Lines.length;i++)press(actButton('line'+i),i===filter);
-   $('.ah-list').innerHTML=shown.map(e=>'<button type="button" data-art="'+e.key+'">'+picture(e.key)+'<span><b>'+e.code+'</b><small>'+e.name+' · '+e.kind+'</small></span><em></em></button>').join("")||
+   $('.ah-list').innerHTML=shown.map(e=>'<button type="button" data-art="'+e.key+'" aria-label="'+e.code+' '+e.name+' '+e.kind+'">'+picture(e.key)+'<span><b>'+e.code+'</b><small>'+e.name+'</small></span><em></em></button>').join("")||
      '<p>当前系列暂无此类型。</p>'+btn('clear','显示全部');
  }
  function mark(){
@@ -440,12 +449,8 @@ function openBlackTide(n,prior){
     a.setAttribute('aria-label',dir+(detail||preview?'个瞄具':'款模型'));
     a.title=a.getAttribute('aria-label')||dir
    }
-   if(phone)phone.belt(draft.ids,selection,picture);
-   else $('.ah-belt').innerHTML=draft.ids.map((id,i)=>{
-     const c=rc6ByKey.get(id);
-     return '<button data-slot="'+i+'" type="button" title="槽位 '+(i+1)+' · '+c.name+'" aria-pressed="'+(id===selection)+'"><b>0'+(i+1)+'</b>'+picture(id)+'<strong>'+c.code+'</strong><small>'+rc6Lines[c.line]+' · '+c.name+'</small></button>'
-   }).join("");
-   phone?.refresh(draft,e,shown,changed,role);
+   if(!studio.picking)studio.belt(draft.ids,selection,picture);
+   studio.refresh(draft,e,shown,changed,role);
    gear()
  }
  function gear(){
@@ -467,8 +472,12 @@ function openBlackTide(n,prior){
  }
  function readout(input){
    const id=input.dataset.stat;
-   $('output[data-value="'+id+'"]').textContent=input.value+(id==='stability'?'%':id==='rpm'?' / 分':'');
-   input.style.setProperty('--fill',(100*(+input.value-input.min)/(input.max-input.min))+'%')
+   $('output[data-value="'+id+'"]').textContent=input.value+(id==='stability'?'%':'');
+   const row=input.closest('.sf-stat');
+   row.classList.toggle('is-adjusted',+input.value!==rc6Tune(entry(),arm.state.tune[selection])[id]);
+   row.querySelector('[data-delta="-1"]').disabled=+input.value<=+input.min;
+   row.querySelector('[data-delta="1"]').disabled=+input.value>=+input.max;
+   row.style.setProperty('--fill',(100*(+input.value-input.min)/(input.max-input.min))+'%')
  }
  function edit(k,v){
    const e=entry();draft.tune[e.key]={...rc6Tune(e,draft.tune[e.key]),[k]:v};status()
@@ -534,35 +543,34 @@ function openBlackTide(n,prior){
     return true
    }catch(error){console.error('[armory] apply failed',error);status("配置未生效，请重试");return false}
  }
- function solo(enable){const keep=cut;
-   focusOnly=enable;
-   if(phone){
-     pointers.clear();setDemo();phone.stage(enable?'portrait':'fit');
-     n.display.setPortrait(enable);
-     viewAngle('default');status();return
-   }
-   room.classList.toggle('rc6-pure',enable);
-   actButton('solo').textContent=enable?"返回配置":"全屏展示";
-   room.classList.remove('rc6-open');home();if(keep)inspect(keep)
+ function solo(enable){
+   if(enable===focusOnly)return;
+   focusOnly=enable;pointers.clear();
+   studio.stage(enable?'portrait':studio.source);
+   if(studio.picking)revealSelected=true;
+   if(mobile)n.display.setPortrait(enable&&onHero());
+   // Keep an active animation, the selected detail and the unsaved loadout.
+   if(onHero()&&!replay){zoom=1;dx=dy=0;update()}
+   else if(!onHero()){zoom=1;dx=dy=0}
+   status();dirty=true
  }
- // Mobile selects a destination first. Preview and parameter changes stay
- // local until a single confirmation persists the whole validated draft.
+ // Edits stay in the draft until the destination is confirmed.
  function pickSlot(i){
    if(i<0||i>=5||focusOnly)return;
    setDemo();pointers.clear();
-   draft=arm.state;phone.stage('pick',i);filter=-1;cat='all';$('.ah-cat').value=cat;
+   draft=arm.state;studio.stage('pick',i);filter=-1;cat='all';$('.ah-cat').value=cat;
    trying=false;preview=detail=false;cut='';anchor=null;poseCache=null;
    filterList();choose(draft.ids[i]);status();
  }
  function endPick(commit){
-   const i=phone.slot;
+   const i=studio.slot;
    if(commit){
      if(!shown.includes(entry()))return;
      const old=draft.ids.slice();
      if(old[i]!==selection)assign(i);
      if(!save()){draft.ids=old;mark();return}
    }
-   draft=arm.state;phone.stage('fit');setDemo();
+   draft=arm.state;studio.stage('fit');setDemo();
    trying=true;preview=detail=false;poseCache=null;cut='';anchor=null;
    filter=-1;cat='all';$('.ah-cat').value=cat;filterList();
    choose(draft.ids[i]);status(commit?(arm.stored?'已保存 · '+entry().name+' 已装备':'本次已装备，浏览器未能保存'):null)
@@ -573,19 +581,31 @@ function openBlackTide(n,prior){
    dx=x+(dx-x)*zoom/old;dy=y+(dy-y)*zoom/old;update()
  }
  function act(id){
-   if(phone){
-     if(id==='views'){phone.menu(!phone.more);return}
-     if(!['minus','plus','sun'].includes(id))phone.menu(false);
-     if(id==='change-current')return pickSlot(draft.ids.indexOf(selection));
-     if(id==='equip'&&phone.picking)return endPick(true);
-     if(id==='cancel-pick'||id==='back'&&phone.picking)return endPick(false);
-     if(/^page[0-2]$/.test(id)){
-       if(id!=='page2'&&(preview||detail))enterMode(trying);
-       return phone.page(+id.slice(-1))
+   if(['views','motions','details'].includes(id)){
+     studio.menu(studio.more===id?'':id);return
+   }
+   if(id==='back'&&studio.more)return studio.menu();
+   if(!['minus','plus','sun'].includes(id))studio.menu();
+   if(id==='change-current')return pickSlot(draft.ids.indexOf(selection));
+   if(id==='equip'&&studio.picking)return endPick(true);
+   if(id==='back'&&focusOnly)return solo(false);
+   if(id==='hide-panel'||id==='back'&&studio.tab>=0||/^page[0-2]$/.test(id)){
+     const target=id.startsWith('page')?+id.slice(-1):-1;
+     const next=target===studio.tab?-1:target;
+     if(next!==2&&(preview||detail))enterMode(trying);
+     studio.page(next);dirty=true;return
+   }
+   if(id==='cancel-pick'||id==='back'&&studio.picking)return endPick(false);
+   if(!studio.picking&&['glassView','single','live','tune'].includes(id))return;
+   if(id.startsWith('role-')&&focusOnly&&!onHero())return advance(id==='role-prev'?-1:1);
+   if(id.startsWith('motion-')&&onHero()){
+     const move=id.slice(7),clip=clips.indexOf(move);
+     if(move==='idle'||move==='ready'){
+       setDemo();combat=move==='ready'?1:0;zoom=1;dx=dy=0;return update()
      }
-     if(id==='solo'&&phone.picking)return;
-     if(!phone.picking&&['glassView','single','live','tune'].includes(id))return;
-     if(focusOnly&&id==='back')return solo(false);
+     if(clip>=0)setDemo('gait',clip);
+     else setDemo(move);
+     return update()
    }
    if(id==='hero'||id==='single')return enterMode(id==='hero');
    if(id.startsWith('role-'))return chooseRole(id.slice(5));
@@ -596,7 +616,6 @@ function openBlackTide(n,prior){
    }
    if(id.startsWith("view-"))return inspect(id.slice(5));
    if(id==='back'){
-     if(focusOnly)return solo(false);
      if(preview)return act('live');
      if(detail)return act("glassView");
      if(cut)return home();
@@ -631,7 +650,7 @@ function openBlackTide(n,prior){
    if(id==='prev'||id==='next')return advance(id==='prev'?-1:1);
    if(id==='sun'){u.theme.value=(u.theme.value+1)%3;actButton(id).textContent=['灯光','白昼','夜港'][u.theme.value];dirty=true;return}
    if(id==='factory'){delete draft.tune[selection];detail=false;syncOpt();home();status("已恢复本款参数与外观");return}
-   if(id==='clear'){cat='all';filter=-1;if(phone)phone.line.value='-1';$('.ah-cat').value=cat;refresh();return}
+   if(id==='clear'){cat='all';filter=-1;studio.line.value='-1';$('.ah-cat').value=cat;refresh();return}
    if(id.startsWith('line')){detail=false;filter=+id.slice(4);cat='all';$('.ah-cat').value=cat;refresh();return}
    if(id.startsWith('paint')){edit('finish',+id.slice(5));sliders();return}
    if(id.startsWith('gear')){const i=+id.slice(4);draft.gear=i?slOrbList[i].id:"auto";gear();status();return}
@@ -656,15 +675,16 @@ function openBlackTide(n,prior){
    else if(k==='KeyR')act('reset');
    else if(k==='KeyF')act('solo');
    else if(k==='ArrowLeft'||k==='ArrowRight'){
-     if(phone&&!phone.picking)chooseRole(k==='ArrowLeft'?'prev':'next');
+     if(!studio.picking&&onHero())chooseRole(k==='ArrowLeft'?'prev':'next');
      else advance(k==="ArrowLeft"?-1:1)
    }
-   else if(!focusOnly&&/^Digit[1-5]$/.test(k)&&!phone?.picking)(phone?pickSlot:assign)(+k.slice(-1)-1)
+   else if(!focusOnly&&/^Digit[1-5]$/.test(k)&&!studio.picking)pickSlot(+k.slice(-1)-1)
  }
  function close(){
    if(closed)return;closed=true;clearTimeout(timer);
+   stopStep();offRestore();
    replay=null;
-   if(phone&&focusOnly)n.display.setPortrait(false);
+   if(mobile&&focusOnly)n.display.setPortrait(false);
    n.btRoom=null;n.rc6Last=selection;window.removeEventListener('keydown',key,true);window.removeEventListener('resize',update);
    pointers.clear();app.classList.remove('bt-open');room.remove();
    actor?.dispose();
@@ -680,6 +700,7 @@ function openBlackTide(n,prior){
     scene.clear();
    prior?.focus?.({preventScroll:true})
  }
+ let revealSelected=false;
  function frame(now){
    if(closed)return;
    if(n.game?.state!=='title')return close();
@@ -690,20 +711,27 @@ function openBlackTide(n,prior){
      if((replay||!reduceMotion?.matches)&&!document.hidden&&now-poseAt>=1000/30-.2)dirty=true
    }
    const W=app.clientWidth||innerWidth,H=app.clientHeight||innerHeight;
+   if(studio.picking&&(revealSelected||w!==W||h!==H)){
+     $('[data-art="'+selection+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+     revealSelected=false
+   }
    if(!dirty&&w===W&&h===H)return;dirty=false;w=W;h=H;
    b=pad.getBoundingClientRect();
    const size=model.geometry.boundingBox.getSize(new T.Vector3());
-   const rail=active&&!phone?(angleNav.offsetWidth||0)+(parseFloat(window.getComputedStyle?.(angleNav)?.marginLeft)||0)+7:0;
-   const right=active&&!phone?(roster.offsetWidth||0)+(parseFloat(window.getComputedStyle?.(roster)?.marginRight)||0)+7:0;
-   const viewWidth=Math.max(1,b.width-rail-right);
+   const viewWidth=Math.max(1,b.width);
    const stance=combatPose();
-   const fullBody=phone?Math.max((focusOnly?85:87)/Math.max(1,b.height),
-     (stance?70:focusOnly?38:44)/viewWidth):Math.max(89.5/Math.max(1,b.height),(stance?80:62)/viewWidth);
+   // Leave more room for the changing silhouette in narrow portrait views.
+   const vertical=focusOnly&&b.height>b.width;
+   const side=Math.sin(yaw),reach=Math.abs(side);
+   const longModel=['railgun','lmg'].includes(entry().type);
+   const range=stance?41+reach*(longModel?27:19):38+Math.max(0,Math.cos(yaw)*side)*8;
+   const fullBody=Math.max((focusOnly?85:87)/Math.max(1,b.height),
+     (vertical?range:stance?70:44)/viewWidth);
    if(active&&replay?.kind==='reload'&&replay.original){
      // Keep a 60-unit window for the entire arm sweep on compact screens.
      // In the automatic three-quarter view the midpoint sits left of the spine.
      const focus=clamp(fullBody*viewWidth/60,1,1.67);
-     const offset=10*focus/(fullBody*Math.max(1,b.width));
+     const offset=vertical?0:10*focus/(fullBody*Math.max(1,b.width));
      if(zoom!==focus||dx!==offset){zoom=focus;dx=offset;dy=.457*(zoom-1);update()}
    }
    const unit=active?fullBody/zoom:anchor?Math.max(anchor.width/Math.max(b.width,1),anchor.height/Math.max(b.height,1))/zoom:Math.max((detail?Math.hypot(size.x,size.z)*1.29:size.x*1.105)/Math.max(1,b.width),(detail?Math.hypot(size.y,size.z)*1.39:size.y*1.21)/Math.max(1,b.height))/zoom;
@@ -719,7 +747,7 @@ function openBlackTide(n,prior){
      spinRoot.rotation.set(pitch,yaw,0,'XYZ');
    }else model.rotation.set(pitch,yaw,0,'ZYX');
    if(anchor)probe.copy(anchor.pt).applyEuler(model.rotation);else probe.set(0,0,0);
-   const shift=(rail-right)*.5+(phone&&focusOnly&&b.height>b.width?1.45*Math.cos(yaw)/unit:0);
+   const shift=active&&vertical?(stance?-(longModel?10:7.7)*side:1.45*Math.cos(yaw))/unit:0;
    const x=b.left+b.width*(.5+dx)+shift-probe.x/unit,y=b.top+b.height*(.5+dy)+probe.y/unit;
    Object.assign(cam,{left:-x*unit,right:(w-x)*unit,top:y*unit,bottom:(y-h)*unit});cam.updateProjectionMatrix();
    light.uniforms.center.value.set((b.left+b.width*.5)/w,1-(b.top+b.height*.5)/h);
@@ -748,22 +776,55 @@ function openBlackTide(n,prior){
      if(smooth){r.setRenderTarget(null);r.clear();r.render(present,cam)}
    }finally{if(old)r.setRenderTarget(old)}
  }
+ // A swipe never changes a parameter. A deliberate hold repeats slowly at
+ // first, then accelerates on larger ranges. Stop on gesture loss.
+ let stepTimer,repeatDone=false,stepPointer=null;
+ function stepStat(button,step=1){
+   const input=button.closest('.sf-stat').querySelector('input');
+   const value=clamp(+input.value+step*Number(button.dataset.delta),+input.min,+input.max);
+   if(+input.value===value)return;
+   input.value=value;edit(input.dataset.stat,value);readout(input)
+ }
+ function stopStep(){
+   clearTimeout(stepTimer);stepPointer=null
+ }
+ room.addEventListener('pointerdown',e=>{
+   stopStep();repeatDone=false;
+   const target=e.target.closest('button[data-delta]');
+   if(!target||target.disabled||!e.isPrimary||e.button!==0)return;
+   stepPointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+   target.setPointerCapture(e.pointerId);
+   let count=0;
+   const repeat=()=>{
+     if(target.disabled||closed||document.hidden||!target.offsetWidth)return stopStep();
+     repeatDone=true;count++;
+     stepStat(target,count>10&&target.closest('.sf-stat').querySelector('[data-stat=rpm]')?10:1);
+     stepTimer=setTimeout(repeat,count>5?85:140)
+   };
+   stepTimer=setTimeout(repeat,480)
+ });
+ room.addEventListener('pointermove',e=>{
+   const p=stepPointer;
+   if(p&&p.id===e.pointerId&&Math.hypot(p.x-e.clientX,p.y-e.clientY)>8){repeatDone=true;stopStep()}
+ });
+ for(const event of ['pointercancel','lostpointercapture','pointerup'])room.addEventListener(event,stopStep);
  room.addEventListener('click',e=>{
    const t=e.target.closest("button");if(!t||t.disabled||(!dialog.hidden&&!dialog.contains(t)))return;
    if(t.dataset.art){
-     detail=false;if(phone)preview=false;choose(t.dataset.art);
+     studio.menu();detail=false;preview=false;choose(t.dataset.art);
      return
    }
-   if(t.dataset.slot!=null)return (phone?pickSlot:assign)(+t.dataset.slot);
+   if(t.dataset.slot!=null)return pickSlot(+t.dataset.slot);
+   if(t.dataset.delta){if(!repeatDone||e.detail===0)stepStat(t);repeatDone=false;return}
    if(t.dataset.act)act(t.dataset.act)
  });
  room.addEventListener('input',e=>{if(e.target.dataset.stat){edit(e.target.dataset.stat,+e.target.value);readout(e.target)}});
- if(phone)phone.line.onchange=e=>{filter=+e.target.value;preview=detail=false;refresh()};
- $('.ah-cat').onchange=e=>{cat=e.target.value;if(phone)preview=detail=false;refresh()};
+ studio.line.onchange=e=>{filter=+e.target.value;preview=detail=false;refresh()};
+ $('.ah-cat').onchange=e=>{cat=e.target.value;preview=detail=false;refresh()};
  pad.oncontextmenu=e=>e.preventDefault();
  pad.ondblclick=()=>act('reset');
  pad.onpointerdown=e=>{
-   if(phone?.more)phone.menu(false);
+   if(studio.more){studio.menu();return}
    if(pointers.size>=2)return;
    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.button!==0||e.shiftKey});pad.setPointerCapture(e.pointerId);
    spin=false;update();

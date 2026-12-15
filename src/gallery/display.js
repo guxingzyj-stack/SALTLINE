@@ -334,7 +334,7 @@ vec3 rc8Harbor(vec2 p){
  return {apply,render,dispose}
 }
 
-return {inflate12:r10Inflate,getGeo,vMain,fMain,dress,btCut,armClip,rc8Live,rc7Object,rc7Look,rc7Hold,rc6LegacyGeo,rc6LegacyPose};
+return {slReadMesh,getGeo,vMain,fMain,dress,btCut,armClip,rc8Live,rc7Object,rc7Look,rc7Hold,rc6LegacyGeo,rc6LegacyPose};
 
 })();
 

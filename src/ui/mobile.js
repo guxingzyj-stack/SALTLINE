@@ -1,9 +1,10 @@
-// The app shell owns fullscreen. Only the large character preview may use
-// portrait. A browser that refuses orientation changes can rotate manually.
+// Portrait browsing is temporary. Starting a game still requires landscape.
 function slMobileDisplay(n){
  const doc=document,root=doc.documentElement,app=doc.getElementById('app');
  const gate=doc.getElementById('sl-rotate'),start=doc.getElementById('sl-wide');
  const hint=doc.getElementById('sl-wide-hint');
+ const browse=doc.getElementById('sl-browse'),logo=gate.querySelector?.('.sl-wide-logo');
+ if(logo)logo.innerHTML=slTitleStack().word;
  const query=s=>window.matchMedia?.(s)?.matches;
  const phone=!!(navigator.userAgentData?.mobile||/Android|iPhone|iPod|iPad|Mobile/i.test(navigator.userAgent)||
    (navigator.maxTouchPoints>0&&query('(pointer:coarse)')));
@@ -13,6 +14,7 @@ function slMobileDisplay(n){
  const supported=!!(native&&(app.requestFullscreen?doc.fullscreenEnabled:doc.webkitFullscreenEnabled)!==false);
  const orientation=window.screen?.orientation;
  let pending=null,lock=null,portrait=false,requested=false,blocked=false,failed=false;
+ let browsing=false,waiting=null;
  root.dataset.phone=phone?'1':'0';
  function unlock(){
    try{orientation?.unlock?.()}catch(_){}
@@ -23,7 +25,7 @@ function slMobileDisplay(n){
  }
  function orient(){
    const name=portrait?'portrait':'landscape';
-   if(!phone||pending||doc.hidden||!orientation?.lock)return;
+   if(!phone||pending||doc.hidden||browsing&&!portrait||!orientation?.lock)return;
    const full=!!current()||standalone();
    if(lock?.name===name&&lock.full===full)return;
    // Release the old direction first. If the new request fails, the player
@@ -45,8 +47,12 @@ function slMobileDisplay(n){
    portrait=!!enabled;
    release();
    sync();
-   if(portrait)enter();
+   if(portrait&&!browsing)enter();
    else orient()
+ }
+ function deferPlay(run){
+   if(!browsing)return false;
+   waiting=run;browsing=false;sync();enter();return true
  }
  function sync(){
    const full=!!current()||standalone();
@@ -58,7 +64,12 @@ function slMobileDisplay(n){
    }
    const label=doc.getElementById('fs-t');
    if(phone&&label)label.textContent=current()?'退出全屏':failed?'重试全屏':'进入全屏';
-   const next=phone&&!portrait&&window.innerHeight>window.innerWidth;
+   const vertical=window.innerHeight>window.innerWidth;
+   const canBrowse=!n.game||n.game.state==='title';
+   if(browsing&&(!vertical&&!portrait||!canBrowse))browsing=false;
+   if(browse)browse.hidden=!canBrowse;
+   root.dataset.browsing=browsing?'1':'0';
+   const next=phone&&!portrait&&!browsing&&vertical;
    if(blocked!==next){
      blocked=next;
      root.dataset.rotate=blocked?'1':'0';
@@ -70,10 +81,13 @@ function slMobileDisplay(n){
      start.hidden=full||!supported;
      start.disabled=!!pending;
      start.textContent=failed?'重试全屏':'全屏进入';
-     hint.textContent=full?'请将手机横过来。如未切换，请关闭系统的竖屏锁定。':
+     hint.textContent=waiting?'请横放手机，切换后将开始行动。':full?'请将手机横过来。如未切换，请关闭系统的竖屏锁定。':
        !supported?'请将手机横过来。浏览器不支持网页全屏时，可尝试从主屏幕打开。':
        failed?'浏览器未允许全屏。请将手机横过来，或点下方按钮重试。':
        '请将手机横过来，或轻点下方按钮。';
+   }else if(waiting&&!vertical&&!doc.hidden){
+     const run=waiting;waiting=null;
+     if(canBrowse)run()
    }
  }
  function finish(ok){
@@ -120,6 +134,10 @@ function slMobileDisplay(n){
      const button=ev.target.closest?.('button'),action=button?.dataset.act;
      // The preview button chooses its new direction in the gallery handler.
      if(ev.isTrusted===false||action==='fullscreen'||action==='solo'||button?.disabled)return;
+     if(browse&&button===browse){
+       waiting=null;browsing=true;release();sync();return
+     }
+     if(browsing&&button?.id!=='sl-expand')return;
      if(blocked&&button!==start)return;
      if(button===start||button?.id==='sl-expand'||!requested||
         ['bt-room','ig','deploy','redeploy','resume','retry','restart'].includes(action))enter();
@@ -129,5 +147,5 @@ function slMobileDisplay(n){
    },true);
  }
  restore();
- return {phone,landscape:orient,enter,sync,setPortrait,get blocked(){return blocked}};
+ return {phone,landscape:orient,enter,sync,setPortrait,deferPlay,get blocked(){return blocked}};
 }

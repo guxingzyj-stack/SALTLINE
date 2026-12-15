@@ -2,7 +2,7 @@
 'use strict';
 
 /*
- * SALTLINE RC18 离线冒烟测试，建议 Node.js 20 或以上，无需安装 npm 包。
+ * SALTLINE RC19 离线冒烟测试，建议 Node.js 20 或以上，无需安装 npm 包。
  * node tests/smoke.cjs [游戏 HTML 路径] [--all]
  * 只运行自己信任的游戏文件。此脚本执行游戏的内联 JavaScript，不写入游戏或用户存档。
  * --all 会遍历每件装备的所有搭配。测试不依赖浏览器，不覆盖 WebGL 出图和真机触控。
@@ -15,7 +15,7 @@ const { performance } = require('node:perf_hooks');
 const args = process.argv.slice(2);
 const full = args.includes('--all');
 const source = args.find(x => !x.startsWith('--')) ||
-    path.join(__dirname, '..', 'dist', 'SALTLINE-Armory-RC18.html');
+    path.join(__dirname, '..', 'dist', 'SALTLINE-Armory-RC19.html');
 
 function eventTarget() {
   const listeners = new Map();
@@ -36,7 +36,7 @@ function eventTarget() {
 }
 
 // 仅在内存里把最后的浏览器启动语句改为测试入口。其余代码和资源按发布页实际内容加载。
-function loadGame() {
+function loadGame({checkMeshes=false}={}) {
   const html = fs.readFileSync(source, 'utf8');
   const js = Array.from(html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/ig),
       m => m[1]).find(code => code.includes('function slHeroPlay('));
@@ -64,12 +64,15 @@ function loadGame() {
   };
   ctx.window = ctx.self = ctx;
   const probe = `globalThis.testAPI = {
+    ${checkMeshes?'meshTables:[BTGame.r10Parts,sl12Blocks,slRoleBlocks],readMesh:BTGame.slReadMesh,':''}
     T:ut, rc6Catalog, rc6GeoFor, rc6Clean, slHeroModel, slHeroPlay, v_, fv, Pg, UM, su, BM, Sr, gE, pT, slThumbLayout,
     ...(typeof slHeroRoster === 'undefined' ? {} : { slHeroRoster, slHeroSelected, slHeroSelect }),
     ...(typeof slMobileDisplay === 'undefined' ? {} : { slMobileDisplay })
   };})();`;
   const key = Object.keys(ctx);
-  const script = Function('globalThis', ...key, js.slice(0, pos) + probe);
+  const code = js.slice(0,pos);
+  const script = Function('globalThis', ...key, (checkMeshes ?
+      code.replace('return {slReadMesh,getGeo,','return {slReadMesh,r10Parts,getGeo,') : code) + probe);
   script(ctx, ...key.map(k => ctx[k]));
   return { ...ctx.testAPI, ctx, storage };
 }

@@ -1,9 +1,8 @@
 function sl12Skin(T,key){
  if(sl12Meshes.has(key))return sl12Meshes.get(key);
  const palette=slRoleBlocks[key]?slRolePalette:sl12Palette;
- const [nv,ni,x0,y0,z0,sx,sy,sz,buf]=sl12Blocks[key]||slRoleBlocks[key],src=atob(buf),inbuf=new Uint8Array(src.length);
- for(let i=0;i<src.length;i++)inbuf[i]=src.charCodeAt(i);
- const b=BTGame.inflate12(inbuf);
+ const block=sl12Blocks[key]||slRoleBlocks[key];
+ const [nv,ni,x0,y0,z0,sx,sy,sz]=block,b=BTGame.slReadMesh(block);
  if(b.length!==nv*11+ni*4)throw Error("Truncated suit mesh "+key);
  const g=new T.BufferGeometry(),pos=new Float32Array(nv*3),nn=new Int8Array(nv*3),col=new Uint8Array(nv*3),finish=new Uint8Array(nv*4),indices=new(nv>65535?Uint32Array:Uint16Array)(ni);
  for(let i=0,x=0,y=0,z=0;i<nv;i++){

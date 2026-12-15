@@ -471,6 +471,17 @@ async function lv(n){
  });
  n.render?.addPrePass?.(retexture);
  return{
+    // GPU-generated maps have no CPU image for Three to re-upload.
+    releaseTargets(){
+      M();
+      for(const set of p.values())for(const target of set.targets)target.dispose();
+    },
+    restore(){
+      slResets.length=0;
+      for(const key of p.keys())E(key,true);
+      M();
+      n.events?.emit("quality:surface",{pending:0});
+    },
     get:w,emissive:S,decal:R.decal,label:R.label,number:R.number,names:Object.keys(ug),decalNames:R.names,uniforms:r,update(I){
       f.size&&performance.now()-d>4e3&&M()
     },prewarm(I){

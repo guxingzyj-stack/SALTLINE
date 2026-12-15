@@ -19,7 +19,7 @@ async function run(browser) {
   const errors = [];
   page.on('pageerror', e=>errors.push(String(e)));
   page.on('request', req=>{if(/^https?:/.test(req.url())) errors.push(req.url())});
-  const file = pathToFileURL(process.argv[2] || path.join(__dirname,'../dist/SALTLINE-Armory-RC18.html'));
+  const file = pathToFileURL(process.argv[2] || path.join(__dirname,'../dist/SALTLINE-Armory-RC19.html'));
   file.search = '?q=medium&step=1&noaudio=1&dt=0.0416666666666667';
   async function open() {
     await page.goto(file.href,{waitUntil:'domcontentloaded',timeout:110000});
@@ -50,7 +50,21 @@ async function run(browser) {
         const issues=[], seen=[];
         // Scrollable item lists are tested separately with real taps.
         const controls = '.ah-role,.ah-belt button,.sf-head button,.sf-quick button,.ah-angles button,'+
-          '.ah-title button,.sf-tabs button,.sf-commit button,.ah-stock select,.sf-portrait-nav button,.ah-tools select';
+          '.ah-title button,.sf-tabs button,.sf-commit button,.ah-stock select,.sf-portrait-nav button,'+
+          '.sf-bar button,.sf-panel-head button,.sf-stat button';
+        const meter=root.querySelector('#sf-page0');
+        if(meter.offsetHeight){
+          const panel=meter.getBoundingClientRect();
+          for(const stat of meter.querySelectorAll('.sf-stat')){
+            const r=stat.getBoundingClientRect();
+            if(r.top<panel.top-1||r.bottom>panel.bottom+1||stat.scrollWidth>stat.clientWidth+1)
+              issues.push('clipped '+stat.innerText);
+            for(const btn of stat.querySelectorAll('button')){
+              if(btn.offsetHeight<30||btn.getBoundingClientRect().bottom>panel.bottom+1)
+                issues.push('small or clipped '+btn.dataset.act)
+            }
+          }
+        }
         for(const el of root.querySelectorAll(controls)) {
           const r=el.getBoundingClientRect();
           if(!r.width||!r.height||getComputedStyle(el).visibility==='hidden') continue;
@@ -78,14 +92,42 @@ async function run(browser) {
   await layout('fit',landscape);
   await tap('change-current');
   await layout('pick',landscape);
+  assert(!await room.locator('.ah-panel').isVisible());
+  assert(await room.locator('main').evaluate(el=>{
+    const root=getComputedStyle(el.closest('#rc6-room'));
+    return el.clientWidth>(innerWidth-parseFloat(root.paddingLeft)-parseFloat(root.paddingRight))*.70;
+  }));
   await tap('fx2','art');
+  await tap('page0');
+  await layout('pick',landscape);
+  const value=()=>room.locator('input[data-stat=damage]').inputValue().then(Number);
+  const before=await value();
+  await tap('adjust-damage-up');assert.equal(await value(),before+1);
+  await tap('adjust-damage-down');assert.equal(await value(),before);
+  await tap('adjust-damage-up');await tap('undo');assert.equal(await value(),before);
+  await tap('hide-panel');
+  await tap('details');await tap('view-body');
+  await tap('solo');
+  await layout('portrait',[landscape[0]]);
+  assert(!await page.evaluate(()=>__G.btRoom.tryOn));
+  await tap('details');await tap('view-all');await tap('solo');
+  assert.equal(await room.getAttribute('data-stage'),'pick');
   await tap('page2');
   await tap('live');
   await tap('page1');
   assert.equal(await room.locator('[data-act=live]').getAttribute('aria-pressed'),'false');
+  await tap('hide-panel');
   await tap('hero');
   await layout('pick',[landscape[1],landscape[3],landscape[9]]);
-  await tap('reload');
+  await tap('solo');await layout('portrait',[portrait[1]]);
+  for(const move of ['walk','strafe','crouch','sprint','gait','reload','ready','idle']){
+    await tap('motions');await tap('motion-'+move);
+    assert.equal(await room.locator('[data-act=motion-'+move+']').getAttribute('aria-pressed'),'true');
+  }
+  await tap('views');await tap('rear');await tap('solo');
+  await layout('pick',[landscape[0]]);
+  assert(await page.evaluate(()=>__G.btRoom.tryOn));
+  await tap('motions');await tap('motion-reload');
   await tap('equip');
   const saved=['fx2',...start.slice(1)];
   assert.deepEqual(await ids(),saved);
@@ -117,8 +159,20 @@ async function run(browser) {
   assert.deepEqual(await page.evaluate(()=>window.__errors||[]),[]);
   await open();
   assert.deepEqual(await ids(),saved);
+  await page.setViewportSize({width:390,height:700});
+  await page.locator('#sl-browse').tap();
+  await page.locator('.m-title [data-act=bt-room]').tap();await frame();
+  await layout('fit',portrait);
+  await tap('role-05');await tap(2,'slot');
+  await tap('page0');await layout('pick',portrait);
+  await tap('hide-panel');await tap('cancel-pick');await tap('back');
+  assert.match(await page.locator('.m-title [data-f=title-role]').innerText(),/幽灵/);
+  await page.locator('.m-title [data-act=deploy]').tap();await frame();
+  assert.equal(await page.evaluate(()=>__G.game.state),'title');
+  await page.setViewportSize({width:844,height:390});await frame();
+  assert(['intro','playing'].includes(await page.evaluate(()=>__G.game.state)));
   assert.deepEqual(errors,[]);
-  console.log('通过   31 组试装界面布局，横竖屏切换，款式预览、演示、取消、互换及重新加载存档');
+  console.log('通过   横竖屏布局、完整参数与微调、两种大图、八种动作、视角、互换、存档及横屏出击');
 }
 
 (async()=>{

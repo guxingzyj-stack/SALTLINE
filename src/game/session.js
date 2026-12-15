@@ -12,6 +12,9 @@ function pT(n){
     },scenario(Y){
       slSwitchScenario(n,Y)
     },deploy(){
+      if(n.display?.deferPlay?.(()=>{r.requestLock();G({})})){
+        a(n.audio,"resume");return
+      }
       a(n.audio,"resume"),r.requestLock(),G({})
     },resume(){
       xe(!0)
@@ -209,9 +212,11 @@ function pT(n){
   }
   function Z(Y){
     let he=Math.max(26,F.len/xi.titleSpeed);
-    F.t+=Y,F.t>=he&&(F.t=0);
-    let V=F.t/he,ne=V*V*(3-2*V)*.25+V*.75,ye=n.camera,Te=n.time.t;
-    N(F.pos,ne,L),N(F.look,ne,U),L.x+=Math.sin(Te*.31)*.05,L.y+=Math.sin(Te*.43+1.7)*.035,L.z+=Math.sin(Te*.27+.6)*.05,U.y+=Math.sin(Te*.19)*.12,U.x+=Math.sin(Te*.13+2)*.2,ye.position.copy(L),ye.lookAt(U),ye.rotation.z+=Math.sin(Te*.21)*.006,!n.params.fov&&Math.abs(ye.fov-xi.titleFov)>.01&&(ye.fov=xi.titleFov,ye.updateProjectionMatrix()),e.fade=Math.max(1-ou(0,1.8,F.t),ou(he-1.6,he,F.t))
+    // Ease into a return trip instead of fading the entire live preview to
+    // black on map selection and each time the camera reaches the pier.
+    F.t=(F.t+Y)%(2*he);
+    let V=1-Math.abs(1-F.t/he),ne=V*V*(3-2*V),ye=n.camera,Te=n.time.t;
+    N(F.pos,ne,L),N(F.look,ne,U),L.x+=Math.sin(Te*.31)*.05,L.y+=Math.sin(Te*.43+1.7)*.035,L.z+=Math.sin(Te*.27+.6)*.05,U.y+=Math.sin(Te*.19)*.12,U.x+=Math.sin(Te*.13+2)*.2,ye.position.copy(L),ye.lookAt(U),ye.rotation.z+=Math.sin(Te*.21)*.006,!n.params.fov&&Math.abs(ye.fov-xi.titleFov)>.01&&(ye.fov=xi.titleFov,ye.updateProjectionMatrix()),e.fade=0
   }
   const slSupRoot=new At,slSupplies=[];
   slSupRoot.name="tactical-supplies";
