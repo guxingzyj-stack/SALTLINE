@@ -5,12 +5,26 @@
 function slCrewMesh(T,source,step){
   const p=source.attributes.position.array,faces=source.index.array;
   const cells=new Map(),representative=new Uint32Array(p.length/3);
+  // The first point in a cell can be an outlier on the far edge of a
+  // bevel. Preserve the centre of each suit patch and keep hard normals
+  // and finish seams per corner instead of tearing the surface into spikes.
+  const centres=source.attributes.coat?new Float32Array(p.length):null;
+  const samples=centres&&new Uint32Array(representative.length);
   for(let i=0,j=0;j<p.length;i++,j+=3){
     const x=Math.round(p[j]/step),y=Math.round(p[j+1]/step),z=Math.round(p[j+2]/step);
     const id=x+4096*(y+4096*z);
     let selected=cells.get(id);
     if(selected===undefined)cells.set(id,selected=i);
     representative[i]=selected;
+    if(centres){
+      const q=3*selected;
+      centres[q]+=p[j];centres[q+1]+=p[j+1];centres[q+2]+=p[j+2];
+      samples[selected]++;
+    }
+  }
+  if(centres)for(const index of cells.values()){
+    const j=index*3,count=samples[index];
+    centres[j]/=count;centres[j+1]/=count;centres[j+2]/=count;
   }
   const remap=new Int32Array(representative.length).fill(-1);
   const corners=[],indices=[];
@@ -27,9 +41,10 @@ function slCrewMesh(T,source,step){
   const reduced=new T.BufferGeometry();
   for(const [name,attr] of Object.entries(source.attributes)){
     const {array,itemSize,normalized}=attr,copy=new array.constructor(itemSize*corners.length);
+    const values=name==='position'&&centres?centres:array;
     for(let i=0,item=0;i<corners.length;i++){
       const start=(name==='position'?representative[corners[i]]:corners[i])*itemSize;
-      for(let j=0;j<itemSize;j++)copy[item++]=array[start+j];
+      for(let j=0;j<itemSize;j++)copy[item++]=values[start+j];
     }
     reduced.setAttribute(name,new T.BufferAttribute(copy,itemSize,normalized));
   }
@@ -41,6 +56,7 @@ function slCrewMesh(T,source,step){
 function slCrewAI(n,squad){
   const T=n.THREE,world=n.physics,nav=world.nav;
   const roster=new Map(),meshes=new Map();
+  squad.packFor=m=>roster.get(m)?.actor?.parts.pack;
   const scene=Object.create(n); // slHeroLighting samples the actor's own position.
   const end=new K,low=new K,high=new K,spot=new K,from=new K,direction=new K;
   const mobile=n.quality.name==='low'||n.input.touch;
@@ -92,10 +108,13 @@ function slCrewAI(n,squad){
   function makeActor(mate){
     const actor=slHeroModel(T,true);
     actor.setRole(mate.role);
+    // Keep the same mesh on both sides of boarding. The open cockpit puts
+    // the helmet, shoulders and hands close to the camera even on phones.
+    const detail=mobile?.82:n.quality.name==='medium'?.56:.36;
     for(const [key,part] of Object.entries(actor.parts)){
       const original=part.geometry;
-      const unit=key==='head'||key.startsWith('hand')?6:10;
-      part.geometry=lite(original.userData.roleToken||key,original,unit*(mobile?1.28:1));
+      const unit=key==='head'||key.startsWith('hand')?6:/^(boot|shin|pack)/.test(key)?15:10;
+      part.geometry=lite(original.userData.roleToken||key,original,unit*detail);
       if(part.geometry!==original)slReleasePart(original);
     }
     actor.root.scale.setScalar(1.86/820);
@@ -182,6 +201,7 @@ function slCrewAI(n,squad){
   function clear(){
     unsubscribe?.();unsubscribe=null;
     for(const s of roster.values()){
+      s.rider?.dispose();
       s.actor?.dispose();
       s.badge.el.remove();
     }
@@ -192,7 +212,7 @@ function slCrewAI(n,squad){
   }
   function reset(){
     clear();
-    if(!squad.enabled||squad.members.length<2)return;
+    if(!squad.enabled||(!squad.car&&squad.members.length<2))return;
     unsubscribe=n.events.on('game:state',({state})=>{
       if(state!=='playing')for(const s of roster.values())s.badge.el.hidden=true;
     });
@@ -341,7 +361,21 @@ function slCrewAI(n,squad){
     }
   }
   function show(m,s,dt){
-    const hidden=m===squad.active||m.retired||m.seat>=0;
+    // The chase camera has no first-person avatar. The active driver or
+    // passenger needs exactly the same seated figure as a computer teammate.
+    if(m.seat>=0&&!m.retired&&squad.car){
+      if(!s.riding){
+        s.riding=true;s.badge.el.hidden=true;
+        s.actor.equip(null,null,null);s.gear=null;
+        s.rider??=slCrewSeat(T,s.actor,mobile);
+      }
+      s.rider.show(m,squad.car,time,scene);
+      return;
+    }
+    if(s.riding){
+      s.rider.leave();s.riding=false;s.pose=s.walk=s.run=s.air=s.turn=0;
+    }
+    const hidden=m===squad.active||m.retired;
     const d=m.pos.distanceToSquared(n.player.pos);
     if(hidden||d>range*range){
       s.actor.root.visible=false;
@@ -369,7 +403,7 @@ function slCrewAI(n,squad){
     actor.environment(scene,time,s.air);
   }
   function sync(){
-    if(!squad.enabled||!squad.active||squad.members.length<2)return;
+    if(!squad.enabled||!squad.active||(squad.members.length<2&&!squad.seated&&!roster.size))return;
     if(leader!==squad.active){
       leader=squad.active;heading=n.player.yaw;
       for(const s of roster.values()){
@@ -379,7 +413,8 @@ function slCrewAI(n,squad){
     for(const m of squad.members)show(m,roster.get(m)||enlist(m),0);
   }
   function update(dt){
-    if(!squad.enabled||!squad.active||squad.members.length<2||dt<=0||n.game.state!=='playing')return;
+    if(!squad.enabled||!squad.active||dt<=0||n.game.state!=='playing')return;
+    if(squad.members.length<2&&!squad.seated&&!roster.size)return;
     if(leader!==squad.active)sync();
     time+=dt;
     if(n.player.speed>.5||squad.active.seat>=0)heading+=turn(heading,n.player.yaw)*Math.min(1,dt*3.8);

@@ -1,105 +1,50 @@
-// M1 port shuttle. The authored model can replace just this factory. Metres,
-// Y up, forward -Z. Merge painted pieces by vertex colour to keep draws low.
+// RECON-4X4. Generated offline with tools/export_rover.py. A shared tyre mesh
+// and face colours keep the assembled vehicle to seven draws before loading.
+const slRoverData=/*@asset transport/rover.json*/null;
 function slCrewTruckMesh(T){
-  const root=new T.Group(), chassis=new T.Group(), wheels=[];
+  const root=new T.Group(),chassis=new T.Group(),wheels=[],geos=new Set();
   root.name='SL_Rover';chassis.name='Body';root.add(chassis);
-  const panel=new T.MeshStandardMaterial({vertexColors:true,roughness:.57,metalness:.28});
-  const light=new T.MeshBasicMaterial({vertexColors:true});
-  const block=new T.BoxGeometry(), tube=new T.CylinderGeometry(1,1,1,18);
-  let points=[],normals=[],colours=[];
-  const vec=new T.Vector3(), colour=new T.Color(), euler=new T.Euler();
-  function piece(src,tint,x,y,z,w,h,d,rx=0,ry=0,rz=0){
-    colour.set(tint);euler.set(rx,ry,rz);
-    const {position,normal}=src.attributes;
-    for(const idx of src.index.array){
-      vec.fromBufferAttribute(position,idx);
-      vec.set(vec.x*w,vec.y*h,vec.z*d).applyEuler(euler);
-      points.push(x+vec.x,y+vec.y,z+vec.z);
-      vec.fromBufferAttribute(normal,idx).applyEuler(euler);
-      normals.push(vec.x,vec.y,vec.z);
-      colours.push(colour.r,colour.g,colour.b);
+  const {parts,palette,anchors}=slRoverData;
+  const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.47,metalness:.39});
+  const rubber=new T.MeshStandardMaterial({vertexColors:true,roughness:.74,metalness:.14});
+  const lights=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+  const tints=palette.map(hex=>new T.Color(hex));
+  function load(id,material){
+    const [nv,nt,payload]=parts[id],bytes=BTGame.slInflate64(payload);
+    if(bytes.length!==6*nv+7*nt)throw Error('Invalid vehicle mesh '+id);
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    const points=new Float32Array(nt*9),colors=new Uint8Array(nt*9);
+    for(let i=0;i<nt;i++){
+      const tint=tints[bytes[6*nv+6*nt+i]];
+      for(let k=0;k<3;k++){
+        const v=view.getUint16(nv*6+i*6+k*2,true)*6,j=i*9+k*3;
+        for(let axis=0;axis<3;axis++)points[j+axis]=view.getInt16(v+2*axis,true)*.0001;
+        colors[j]=Math.round(255*tint.r);colors[j+1]=Math.round(255*tint.g);colors[j+2]=Math.round(255*tint.b);
+      }
     }
-  }
-  const box=(...args)=>piece(block,...args);
-  function mesh(name,material=panel){
     const geometry=new T.BufferGeometry();
-    for(const [key,data] of [['position',points],['normal',normals],['color',colours]])
-      geometry.setAttribute(key,new T.Float32BufferAttribute(data,3));
-    points=[];normals=[];colours=[];
-    const result=new T.Mesh(geometry,material);
-    result.name=name;
-    result.castShadow=result.receiveShadow=material===panel;
-    return result;
+    geometry.setAttribute('position',new T.BufferAttribute(points,3));
+    geometry.setAttribute('color',new T.BufferAttribute(colors,3,true));
+    geometry.computeVertexNormals();geometry.computeBoundingSphere();geos.add(geometry);
+    const obj=new T.Mesh(geometry,material);
+    obj.name=id;obj.receiveShadow=obj.castShadow=material!==lights;
+    return obj;
   }
-  const paint=0x28525c, fender=0x416c73, rim=0x727f7c, frame=0x151f25;
-  const glass=0x16313e, trim=0x0b1319, stripe=0xfda745, white=0xe9e8d9;
-  box(frame,0,.54,0,1.62,.38,3.72);
-  box(paint,0,.94,0,1.74,.53,3.71);
-  box(fender,0,1.21,-1.29,1.73,.13,1.11);
-  box(paint,0,1.24,-.07,1.77,.17,1.87);
-  box(glass,0,1.53,.03,1.64,.51,1.72);
-  box(glass,0,1.51,-.876,1.59,.6,.12,.42);
-  box(paint,0,1.82,.06,1.79,.11,1.91);
-  box(fender,0,1.88,.04,1.61,.035,1.72);
-  box(trim,0,1,-1.871,1.65,.31,.06);
-  for(let i=-4;i<=4;i++)box(rim,i*.099,.998,-1.91,.043,.224,.025);
-  for(const sign of [-1,1]){
-    box(frame,0,.63,sign*1.91,1.96,.25,.21);
-    box(rim,0,.61,sign*2.017,.85,.109,.026);
-    box(frame,0,1.926,sign*.55,1.6,.065,.083);
-    box(frame,sign*.655,1.956,.02,.076,.07,1.79);
-    box(paint,sign*.795,1.525,-.902,.079,.57,.095,.42);
-    for(const offset of [.036,.86])box(paint,sign*.795,1.526,offset,.096,.55,.091);
-    box(frame,sign*.954,.578,-.02,.135,.084,1.58);
-    box(trim,sign*.948,1.394,-.74,.194,.13,.11);
-    box(stripe,sign*.892,1.226,-.023,.022,.069,1.789);
-    box(frame,sign*.88,.946,.03,.026,.462,.041);
-    for(const offset of [-.09,.725])box(rim,sign*.883,1.122,offset,.046,.047,.144);
-    for(const axle of [-1.275,1.275]){
-      box(frame,sign*.898,.93,axle,.321,.097,.98);
-      box(fender,sign*.887,.999,axle,.294,.062,.953);
-      for(const side of [-1,1])box(frame,sign*.96,.766,axle+side*.512,.182,.39,.116,.355*side);
-    }
-    box(frame,sign*.81,1.28,1.38,.118,.22,.94);
-    box(trim,sign*.533,1.287,-1.317,.216,.03,.595);
-    box(trim,sign*.856,1.006,1.862,.21,.32,.075);
-    box(white,sign*.894,1.031,-.365,.025,.18,.17);
+  chassis.add(load('Body',paint),load('Light',lights));
+  const column=new T.Group(),steering=load('Steering',paint);
+  column.position.fromArray(anchors.Steering);column.rotation.x=anchors.tilt;
+  column.add(steering);chassis.add(column);
+  const wheel=load('Wheel_FR',rubber);
+  for(const name of ['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR']){
+    const hub=new T.Group(),rim=wheel.clone();hub.name=name;
+    rim.name='Airless';rim.scale.x=name.endsWith('L')?-1:1;
+    hub.position.fromArray(anchors[name]);hub.add(rim);root.add(hub);wheels.push(hub);
   }
-  box(frame,0,1.208,1.791,1.62,.096,.115);
-  box(rim,0,1.082,1.881,1.42,.033,.038);
-  box(stripe,0,.889,1.877,.47,.089,.035);
-  chassis.add(mesh('Cab'));
-  for(const sign of [-1,1]){
-    box(0xd9ffff,sign*.659,1.05,-1.916,.354,.095,.032);
-    box(stripe,sign*.786,.922,-1.912,.123,.047,.031);
-    box(0xf34833,sign*.815,1.086,1.926,.149,.122,.032);
-    box(stripe,sign*.815,.948,1.926,.149,.035,.032);
-  }
-  chassis.add(mesh('Lamps',light));
-  box(0xcb6430,0,1.478,1.373,1.26,.492,.771);
-  box(white,0,1.709,1.373,1.307,.108,.784);
-  for(const sign of [-1,1])box(frame,sign*.364,1.489,1.373,.091,.573,.81);
-  const cargo=mesh('Cargo');cargo.visible=false;chassis.add(cargo);
-  const wheel=(colour,r,height)=>piece(tube,colour,0,0,0,r,height,r,0,0,Math.PI/2);
-  wheel(trim,.412,.306);wheel(frame,.3,.318);wheel(rim,.217,.335);wheel(paint,.145,.35);
-  for(let i=0;i<12;i++){
-    const a=i*Math.PI/6;
-    box(frame,0,.409*Math.cos(a),.409*Math.sin(a),.308,.035,.124,a);
-    if(!(i%2))box(trim,0,.173*Math.cos(a),.173*Math.sin(a),.349,.047,.047,a);
-  }
-  const tyre=mesh('Tyre');
-  for(const axle of [-1,1])for(const side of [-1,1]){
-    const hub=new T.Group();
-    hub.name='Wheel_'+(axle<0?'F':'R')+(side<0?'L':'R');
-    hub.position.set(side*.894,.421,axle*1.275);
-    hub.add(tyre.clone());root.add(hub);wheels.push(hub);
-  }
-  block.dispose();tube.dispose();
-  return {root,wheels,cargo,chassis,dispose(){
-    root.removeFromParent();
-    const geometries=new Set();
-    root.traverse(child=>{if(child.geometry)geometries.add(child.geometry)});
-    geometries.forEach(g=>g.dispose());panel.dispose();light.dispose();
+  const parcel=slColdCaseMesh(T),cargo=parcel.root;
+  cargo.position.fromArray(anchors.CargoSocket);cargo.visible=false;chassis.add(cargo);
+  return {root,wheels,cargo,chassis,steering,dispose(){
+    root.removeFromParent();parcel.dispose();
+    geos.forEach(g=>g.dispose());paint.dispose();lights.dispose();rubber.dispose();
   }};
 }
 
@@ -454,6 +399,7 @@ function slCrewVehicle(n,squad){
       if(i<2)wheel.rotation.y=-steer*.42;
       wheel.children[0].rotation.x=turn;
     });
+    model.steering.rotation.y=-1.6*steer;
     model.chassis.rotation.z=steer*speed*.004;
     sync();
   }
@@ -472,6 +418,7 @@ function slCrewVehicle(n,squad){
     return true;
   }
   return {reset,clear,update,camera,board,exit,ride,stop,canBoard,pos,save,restore,sync,
+    get steering(){return steer},get chassis(){return model?.chassis},
     get driver(){return driver()},get yaw(){return yaw},get ready(){return !!model},
     get waiting(){return !!request||!!invitations.length},get speed(){return speed},
     get destination(){return destination},get message(){return message}};

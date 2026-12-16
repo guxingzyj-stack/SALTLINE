@@ -1,28 +1,165 @@
+// One self-contained cold case for both the crew and the cargo socket.
+// Bottom centre at the origin, metres, Y up. The display is geometry so it
+// stays legible without a canvas, a font, a texture atlas or a loading step.
+function slColdCaseMesh(T){
+  const root=new T.Group();
+  root.name='SL_ColdCase';
+  const shell=0xe6eae2,white=0xfaf9ee,trim=0xaac2c0,frame=0x1b4551,edge=0x376271;
+  const rubber=0x0d1d25,steel=0x8da1a7,belt=0xff8132,ice=0x8cfff8;
+  const coat=bin('Case',new T.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.13}));
+  const fittings=bin('Hardware',new T.MeshStandardMaterial({vertexColors:true,roughness:.39,metalness:.56}));
+  const glow=bin('Indicator',new T.MeshBasicMaterial({vertexColors:true}));
+  const rgb=new T.Color();
+  function bin(name,material){
+    return {name,material,positions:[],colors:[],index:[]}
+  }
+  // Faces do not share vertices across a crease. All points wind outwards.
+  function face(bin,points){
+    const base=bin.positions.length/3;
+    for(const p of points){
+      bin.positions.push(...p);
+      bin.colors.push(rgb.r,rgb.g,rgb.b)
+    }
+    for(let i=2;i<points.length;i++)bin.index.push(base,base+i-1,base+i)
+  }
+  // The same chamfered profile works in the lid, end and front planes.
+  // Positive depth follows the normal of the local drawing plane.
+  let side=1;
+  const front=(x,y,z)=>[x*side,y,z*side],end=(x,y,z)=>[z*side,y,-x*side];
+  const deck=(x,y,z)=>[x,z,-y];
+  function panel(bin,color,plane,x,y,z,width,height,depth,cut=0,bevel=0){
+    rgb.set(color);
+    function ring(offset,inset){
+      const a=width/2-inset,b=height/2-inset,c=cut-inset*.586;
+      const outline=cut?[
+        [-a+c,-b],[a-c,-b],[a,-b+c],[a,b-c],[a-c,b],[-a+c,b],[-a,b-c],[-a,-b+c]
+      ]:[[-a,-b],[a,-b],[a,b],[-a,b]];
+      return outline.map(([u,v])=>plane(x+u,y+v,z+offset))
+    }
+    const d=depth/2;
+    const rings=bevel?[ring(-d,bevel),ring(-d+bevel,0),ring(d-bevel,0),ring(d,bevel)]:
+      [ring(-d,0),ring(d,0)];
+    for(let k=1;k<rings.length;k++){
+      const lo=rings[k-1],hi=rings[k];
+      for(let j=0;j<lo.length;j++){
+        const next=(j+1)%lo.length;
+        face(bin,[lo[j],lo[next],hi[next],hi[j]])
+      }
+    }
+    face(bin,rings[0].reverse());
+    face(bin,rings[rings.length-1])
+  }
+  // Thin printed / illuminated strokes need only their outer face.
+  function stroke(bin,color,plane,x,y,z,w,h,angle=0){
+    rgb.set(color);
+    const c=Math.cos(angle),s=Math.sin(angle);
+    const point=(u,v)=>plane(x+u*c-v*s,y+u*s+v*c,z);
+    face(bin,[point(-w/2,-h/2),point(w/2,-h/2),point(w/2,h/2),point(-w/2,h/2)])
+  }
+  function frost(plane,x,y,z){
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3,c=Math.cos(a),s=Math.sin(a);
+      stroke(glow,ice,plane,x+.031*c,y+.031*s,z,.062,.009,a);
+      for(const sign of [-1,1]){
+        const b=a+sign*.88;
+        stroke(glow,ice,plane,x+.032*c+.014*Math.cos(b),y+.032*s+.014*Math.sin(b),z,.028,.008,b)
+      }
+    }
+  }
+  // Sealed wall, bottom skid, gasket, lid and recessed status plate.
+  panel(coat,shell,deck,0,0,.321,.942,.686,.527,.053,.014);
+  panel(coat,rubber,deck,0,0,.037,.97,.726,.074,.061,.012);
+  panel(coat,edge,deck,0,0,.084,.962,.717,.038,.06,.008);
+  panel(coat,rubber,deck,0,0,.577,.963,.718,.044,.058,.007);
+  panel(coat,frame,deck,0,0,.651,.975,.722,.108,.059,.014);
+  panel(coat,trim,deck,0,0,.708,.77,.573,.018,.062,.006);
+  panel(coat,shell,deck,0,0,.719,.743,.551,.012,.06);
+  panel(coat,frame,deck,0,0,.729,.40,.22,.014,.042,.005);
+  frost(deck,-.105,0,.737);
+  for(let i=0;i<6;i++)
+    stroke(glow,i<5?ice:edge,deck,-.009+i*.028,0,.737,.017,.081,-.22);
+  for(const sign of [-1,1]){
+    panel(coat,white,deck,0,sign*.205,.729,.387,.058,.017,.021);
+    // One uninterrupted strip wraps around the top, both faces and the base.
+    panel(coat,belt,end,0,.377,sign*.296,.739,.726,.078,.038,.004);
+    stroke(coat,0xffae59,deck,sign*.296,0,.742,.018,.625);
+    for(const s of [-1,1]){
+      panel(coat,frame,deck,sign*.436,s*.31,.323,.114,.13,.52,.034);
+      panel(coat,rubber,deck,sign*.43,s*.306,.06,.14,.148,.118,.043);
+      panel(coat,edge,deck,sign*.43,s*.306,.65,.14,.144,.132,.043,.011)
+    }
+  }
+  for(side of [1,-1]){
+    // Both broad faces remain readable from either end of the vehicle.
+    panel(coat,white,front,0,.326,.344,.486,.397,.028,.052,.009);
+    panel(coat,frame,front,0,.357,.361,.407,.206,.021,.039,.006);
+    panel(coat,rubber,front,0,.357,.373,.38,.178,.006,.034);
+    frost(front,-.101,.357,.377);
+    stroke(fittings,edge,front,-.014,.357,.377,.004,.119);
+    // Seven-segment −18° readout.
+    stroke(glow,ice,front,.015,.357,.377,.032,.011);
+    for(const s of [-1,1])
+      for(const x of [.05,.077,.124])stroke(glow,ice,front,x,.357+s*.025,.377,.011,.036);
+    for(let i=-1;i<=1;i++)stroke(glow,ice,front,.10,.357+i*.049,.377,.045,.009);
+    for(const s of [-1,1]){
+      stroke(glow,ice,front,.15,.4+s*.008,.377,.019,.005);
+      stroke(glow,ice,front,.15+s*.008,.4,.377,.005,.012);
+      panel(fittings,rubber,front,s*.296,.522,.368,.109,.147,.014,.016);
+      panel(fittings,steel,front,s*.296,.529,.375,.078,.097,.006,.009);
+      stroke(fittings,rubber,front,s*.296,.509,.38,.06,.014);
+      stroke(coat,0xffae59,front,s*.296,.273,.371,.018,.31);
+      stroke(coat,rubber,front,s*.434,.301,.377,.023,.274);
+      stroke(glow,ice,front,s*.434,.642,.38,.038,.012)
+    }
+    panel(fittings,rubber,front,0,.646,.363,.353,.054,.009,.014);
+    stroke(glow,ice,front,0,.646,.368,.311,.015);
+    for(const y of [.182,.208])
+      stroke(coat,edge,front,0,y,.359,.295,.01);
+    // Ribbed end caps with inset handhold, steel bail and safety tabs.
+    panel(coat,trim,end,0,.326,.471,.444,.408,.023,.048,.009);
+    panel(coat,frame,end,0,.411,.483,.385,.186,.018,.033,.005);
+    panel(coat,rubber,end,0,.413,.493,.306,.122,.009,.022);
+    for(const s of [-1,1]){
+      panel(fittings,steel,end,s*.139,.397,.492,.04,.092,.012,.009);
+      stroke(coat,belt,end,s*.139,.422,.5,.027,.014)
+    }
+    panel(fittings,steel,end,0,.367,.494,.257,.038,.012,.012);
+    for(let i=-3;i<=3;i++)
+      panel(coat,frame,end,i*.048,.214,.484,.023,.108,.009)
+  }
+  for(const bin of [coat,fittings,glow]){
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(bin.positions,3));
+    g.setAttribute('color',new T.Float32BufferAttribute(bin.colors,3));
+    g.setIndex(bin.index);
+    if(bin!==glow)g.computeVertexNormals();
+    const mesh=new T.Mesh(g,bin.material);
+    mesh.name=bin.name;mesh.receiveShadow=bin!==glow;mesh.castShadow=bin===coat;
+    root.add(mesh)
+  }
+  return {root,dispose(){
+    root.removeFromParent();
+    for(const mesh of root.children){mesh.geometry.dispose();mesh.material.dispose()}
+    root.clear()
+  }}
+}
+
 // T03. One authoritative cargo location: a marked spot, a crew ID or the car.
 function slCrewCold(n,squad,finish,delivered){
   const T=n.THREE,run=n.game.run,car=squad.car,hud=n.hud;
-  const cold=new K(-18,0,-38),rail=new K(-16,0,32),dock=new K(22,0,30);
+  // Use the west loading bay and the rail apron. Keep the parked rover
+  // beside each case, with a clear landing point between the two.
+  const cold=new K(-26.2,0,-42.6),rail=new K(-17,0,33),dock=new K(22,0,30);
   const boat=n.level.extraction.pos,ground=cold.clone(),root=new T.Group();
   root.name='T03 / Cold chain';n.scene.add(root);
-  const box=new T.Group(),seal=new T.Group(),geo=new T.BoxGeometry();
-  const colors=[0xe7e3d7,0x1a4753,0xffa849,0x58dedb].map((color,i)=>
-    new T.MeshStandardMaterial({color,roughness:.68,metalness:.17,emissive:i===3?0x16746e:0}));
-  function part(parent,color,x,y,z,a,b,c){
-    const obj=new T.Mesh(geo,colors[color]);
-    obj.position.set(x,y,z);obj.scale.set(a,b,c);
-    obj.castShadow=false;obj.receiveShadow=true;parent.add(obj)
-  }
+  const coldCase=slColdCaseMesh(T),box=coldCase.root,seal=new T.Group(),geo=new T.BoxGeometry();
+  const marking=new T.MeshStandardMaterial({color:0x58dedb,roughness:.68,metalness:.17,emissive:0x16746e});
   root.add(box,seal);
-  part(box,0,0,.34,0,.94,.63,.68);
-  part(box,1,0,.66,0,1,.11,.74);
-  part(box,3,0,.73,0,.56,.024,.22);
-  for(const x of [-.34,.34])part(box,2,x,.39,0,.058,.7,.76);
-  for(const z of [-.35,.35]){
-    part(box,1,0,.34,z,.41,.29,.02);part(box,3,0,.34,z,.075,.2,.031);part(box,3,0,.34,z,.22,.07,.031)
-  }
   for(const sign of [-1,1]){
-    part(seal,3,sign*3.98,.055,0,.085,.055,8);
-    part(seal,3,0,.055,sign*3.98,8,.055,.085)
+    const a=new T.Mesh(geo,marking),b=new T.Mesh(geo,marking);
+    a.position.set(sign*3.98,.055,0);a.scale.set(.085,.055,8);
+    b.position.set(0,.055,sign*3.98);b.scale.set(8,.055,.085);
+    a.receiveShadow=b.receiveShadow=true;seal.add(a,b)
   }
   seal.position.copy(dock);
   const zone=new T.Mesh(new T.RingGeometry(8.86,9,72),new T.MeshBasicMaterial({
@@ -32,6 +169,13 @@ function slCrewCold(n,squad,finish,delivered){
   let stage=delivered?(delivered===1?'choice':'call'):'collect',timer=0,inside=false;
   let lastTitle='',lastCount='',lastMarker='';
   squad.cargo=delivered?'delivered':'ground';
+  function setCargo(next){
+    // Interactions run after the vehicle tick. Remove the rack copy now,
+    // before showing the carried case or returning the dock to its idle state.
+    const unload=squad.cargo==='car';
+    squad.cargo=next;
+    if(unload)car.sync()
+  }
   const label=()=>delivered?'第二箱':'首箱';
   const say=s=>hud.message(s,2.8);
   const near=(a,b,d)=>Math.hypot(a.x-b.x,a.z-b.z)<=d&&Math.abs(a.y-b.y)<2.7;
@@ -61,14 +205,20 @@ function slCrewCold(n,squad,finish,delivered){
   function sync(){
     if(!squad.enabled)return;
     const loc=squad.cargo;
-    box.visible=loc==='ground'||Number.isInteger(loc);
-    if(loc==='ground'){box.scale.setScalar(1);box.position.copy(ground)}
-    else if(Number.isInteger(loc)){
-      const carrier=squad.members[loc];
-      box.visible=carrier!==squad.active;
-      box.scale.setScalar(.48);
-      box.position.copy(carrier.pos);box.position.y+=.81;
-      box.position.x+=Math.sin(carrier.yaw)*.31;box.position.z+=Math.cos(carrier.yaw)*.31
+    const carrier=Number.isInteger(loc)?squad.members[loc]:null;
+    // Let the same animated torso carry the case through crouch and running.
+    // In first person the hidden actor automatically hides its attached case.
+    const pack=carrier&&(carrier===squad.active?n.hero12?.actor?.parts.pack:squad.packFor?.(carrier));
+    const parent=pack||root;
+    if(box.parent!==parent)parent.add(box);
+    box.visible=loc==='ground'||!!pack;
+    if(loc==='ground'){
+      box.scale.setScalar(1);box.position.copy(ground)
+    }else if(pack){
+      const scale=.43*820/1.86,geometry=pack.geometry;
+      if(!geometry.boundingBox)geometry.computeBoundingBox();
+      box.scale.setScalar(scale);
+      box.position.set(0,526,geometry.boundingBox.min.z-.38*scale)
     }
     seal.visible=['deliver','choice','call'].includes(stage);zone.visible=stage==='hold';
     const text=title();
@@ -86,24 +236,24 @@ function slCrewCold(n,squad,finish,delivered){
   }
   function drop(member){
     if(squad.cargo!==member.id)return;
-    ground.copy(member.safe);squad.cargo='ground';stage='collect';
+    ground.copy(member.safe);setCargo('ground');stage='collect';
     say('货箱留在原地，前往标记取回');sync()
   }
   function take(){
-    squad.cargo=squad.active.id;stage='deliver';sync();
+    setCargo(squad.active.id);stage='deliver';sync();
     wave(['gull','hound','mech']);say('已取箱 · 上车自动装载，或步行交付')
   }
   function deliver(){
-    delivered++;squad.cargo='delivered';stage=delivered===1?'choice':'call';
+    delivered++;setCargo('delivered');stage=delivered===1?'choice':'call';
     squad.save();sync();n.events.emit('objective:done',{id:'cargo'+delivered,index:delivered,total:2});
     say(delivered===1?'首箱已交付，已保存检查点 A':'全数送达，已保存检查点 B')
   }
   function second(){
-    ground.copy(rail);stage='collect';squad.cargo='ground';
+    ground.copy(rail);stage='collect';setCargo('ground');
     say('前往铁路货场。返回码头可放弃支线。');sync()
   }
   function call(){
-    stage='hold';squad.cargo='delivered';timer=0;
+    stage='hold';setCargo('delivered');timer=0;
     wave(['gull','mech','hound','wasp']);hud.warn('接应船将在 45 秒后抵达',3);sync()
   }
   function update(dt){
@@ -128,7 +278,7 @@ function slCrewCold(n,squad,finish,delivered){
       return {key:'abandon',text:'放弃支线并接应',duration:1.25,run:call};
     if(stage==='escape'&&near(pos,boat,n.level.extraction.radius||2.5))
       return {key:'leave',text:'确认登船',run:finish};
-    if(stage==='collect'&&near(pos,ground,4))return {key:'take',text:'提取'+label(),run:take};
+    if(stage==='collect'&&near(pos,ground,2.4))return {key:'take',text:'提取'+label(),run:take};
     if(near(pos,dock,4)){
       const owner=squad.cargo;
       if(stage==='deliver'&&(owner===me.id||owner==='car'&&near(car.pos,dock,5)))
@@ -140,7 +290,7 @@ function slCrewCold(n,squad,finish,delivered){
     if(car.canBoard()){
       let alt=squad.members.length>1?{text:'乘坐 · AI 驾驶',run:drive(car.ride)}:null;
       if(squad.cargo==='car'&&!near(car.pos,dock,5))
-        alt={text:'取下货箱',run:()=>{squad.cargo=me.id;say('已取下货箱，步行运往码头')}};
+        alt={text:'取下货箱',run:()=>{setCargo(me.id);sync();say('已取下货箱，步行运往码头')}};
       return {key:'board',text:'驾驶',run:drive(car.board),alt}
     }
     if(delivered===1&&stage==='collect'&&near(pos,dock,5))
@@ -161,7 +311,7 @@ function slCrewCold(n,squad,finish,delivered){
     return ''
   }
   function clear(){
-    root.removeFromParent();geo.dispose();colors.forEach(c=>c.dispose());
+    coldCase.dispose();root.removeFromParent();geo.dispose();marking.dispose();
     zone.geometry.dispose();zone.material.dispose();hud.setMarkers([])
   }
   return {get stage(){return stage},get delivered(){return delivered},get timer(){return timer},

@@ -348,7 +348,8 @@ function slSquad(n){
       frameSeat=api.seated;w.setVisible(!frameSeat&&p.alive);
       seatHUD();
       n.hero12.handoff(api.active.view);
-      if(!frameSeat)p.takeControl(api.active)
+      if(!frameSeat)p.takeControl(api.active);
+      ai.sync()
     }
     if(api.seated)car.camera();
     mission?.sync()

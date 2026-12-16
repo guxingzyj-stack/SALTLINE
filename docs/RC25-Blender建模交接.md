@@ -1,6 +1,10 @@
 # SALTLINE · M1 建模交接
 
-首轮只需要四座越野车和一只冷链箱。建议先交车身、车轮和货位的简模，试跑机修车间、冷链货站和码头后再做细节。首箱和第二箱共用一个模型。
+本轮已完成越野车和冷链箱。车体使用 Blender 工程 `SL_Rover/SL_Rover.blend`，冷链箱由 `src/game/crew-cold.js` 的 `slColdCaseMesh` 生成，不需交付独立箱体。首箱和第二箱共用一种造型。
+
+下列定位文件为初始参考。最终车轮中心沿车长方向改为 ±1.445 米，座位与货位不变。以成品工程内的节点为准。车顶使用观察和通信模块。
+
+在本地有工程时可执行 `blender --background --factory-startup --disable-autoexec blender/M1/SL_Rover/SL_Rover.blend --python-exit-code 1 --python tools/export_rover.py` 重建 `assets/transport`。网页仅需这些运行资源。导出时按对象材质的 hex 属性收集调色板，灯光使用 glow 属性。左右车轮镜像复用，右前轮是导出源。
 
 ## 从定位文件开始
 
