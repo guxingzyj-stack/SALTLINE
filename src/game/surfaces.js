@@ -556,6 +556,7 @@ function _k(n){
 var hg=.42,$s=.5,t1=.5;
 function v_(n){
   let Ll=Kn.min.x,ru=Kn.min.z,f0=Math.round((Kn.quayX-Ll)/$s),co=Math.round((Kn.max.z-ru)/$s);
+  let island=null,linked=false;
   let e=[],spatial=slSpatialIndex(e,n.params?.spatial!=="0"),t=!0,i=new Uint8Array(f0*co),s=new K,o={
     boxes:e,spatial,bounds:{
       min:Kn.min.clone(),max:Kn.max.clone()
@@ -688,10 +689,33 @@ function v_(n){
         r();
         let T=l(M,_);
         return T>=0&&!i[T]
+      },connected(from,to){
+        r();
+        const src=u(from.x,from.z),dest=u(to.x,to.z);
+        if(src<0||dest<0)return false;
+        // Drops only need reachability. Reuse the idle A* parent array as a
+        // flood queue. Both algorithms prohibit crossing blocked corners, so
+        // four neighbours give exactly the same connected components.
+        if(!linked||(!island[src]&&!island[dest])){
+          if(island?.length!==i.length)island=new Uint8Array(i.length);
+          else island.fill(0);
+          let tail=1;
+          island[src]=1;p[0]=src;
+          for(let head=0;head<tail;head++){
+            // The outer edge of the pedestrian grid is always blocked.
+            const k=p[head];
+            if(!i[k-1]&&!island[k-1]){island[k-1]=1;p[tail++]=k-1}
+            if(!i[k+1]&&!island[k+1]){island[k+1]=1;p[tail++]=k+1}
+            if(!i[k-f0]&&!island[k-f0]){island[k-f0]=1;p[tail++]=k-f0}
+            if(!i[k+f0]&&!island[k+f0]){island[k+f0]=1;p[tail++]=k+f0}
+          }
+          linked=true;
+        }
+        return island[src]===island[dest];
       },findPath(M,_){
         r();
         let T=u(M.x,M.z),w=u(_.x,_.z);
-        if(T<0||w<0)return null;
+        if(T<0||w<0||(linked&&island[T]!==island[w]))return null;
         if(T===w||f(T,w))return[l(_.x,_.z)===w?new K(_.x,0,_.z):c(w)];
         let S=E(T,w);
         if(!S)return null;
@@ -732,6 +756,7 @@ function v_(n){
     t&&a()
   }
   function a(){
+    linked=false;
     // A parked rover changes local obstacles several times per trip.
     // Reuse the walk mask for this footprint; fill only obstacle rows and edges.
     if(i.length!==f0*co)i=new Uint8Array(f0*co);else i.fill(0);

@@ -110,7 +110,7 @@ function slAmmoPacks(n,run){
    if(!physics.nav.isWalkable(x,z))return false;
    const h=physics.groundHeight(x,z,.42);
    if(!Number.isFinite(h)||h<-.02)return false;
-   for(const b of physics.boxes){
+   for(const b of physics.spatial.near(x,z,.37)){
      if(b.bulletOnly||b.max.y<=h+.015||b.min.y>h+1.78)continue;
      if(x>b.min.x-.37&&x<b.max.x+.37&&z>b.min.z-.37&&z<b.max.z+.37)return false
    }
@@ -128,7 +128,7 @@ function slAmmoPacks(n,run){
        if(!canStand(X,Z))continue;
        point.set(X,physics.groundHeight(X,Z,.42),Z);
        if(items.some(it=>it.pos.distanceToSquared(point)<.62))continue;
-       if(!physics.nav.findPath(src,point))continue;
+       if(!physics.nav.connected(src,point))continue;
        return point.clone()
      }
    }

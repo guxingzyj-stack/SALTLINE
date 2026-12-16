@@ -184,8 +184,7 @@ var Wn=class{
     size:e,colliders:t,grime:i=1,surface:s
   }={}){
     let o=new At,r=this.seed*3.71;
-    for(let c of this.b.values()){
-      let u=Jr(c.geos);
+    for(const c of this.b.values())for(const u of slPropParts(c)){
       if(!c.raw&&i>0&&u.attributes.color){
         let h=u.attributes.position,p=u.attributes.normal,d=u.attributes.color.array;
         for(let m=0;

@@ -330,8 +330,10 @@ function ig(n,{
   let o=new At;
   if(stream)o.stream=slSceneStream();
   for(let r of i.values()){
-    let a=stream?o.stream.merge(r.geos,r.mat,r.cast&&e):new ht(Jr(r.geos),r.mat);
-    a.castShadow=r.cast&&e,a.receiveShadow=r.recv&&t,a.layers.mask=r.layers,o.add(a)
+    const meshes=stream?o.stream.pages(r.geos,r.mat,r.cast&&e):[new ht(Jr(r.geos),r.mat)];
+    for(const a of meshes){
+      a.castShadow=r.cast&&e;a.receiveShadow=r.recv&&t;a.layers.mask=r.layers;o.add(a);
+    }
   }
   for(let r of s){
     r.updateMatrixWorld(!0);

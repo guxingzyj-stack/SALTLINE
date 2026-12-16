@@ -225,6 +225,23 @@ function ct(n,e=0,t=0,i=0,s=null){
 function Co(n=0,e=0,t=0,i=null){
   return i?(pg.set(i[0],i[1],i[2]),ih.setFromEuler(pg)):ih.identity(),mg.set(n,e,t),new Je().compose(mg,ih,gg)
 }
+// Keep small decorations separate until static batching. A combined set
+// of bolts at opposite ends of a container can have a 12 m bounding box.
+// Only hide fittings when this material also has substantial geometry.
+function slPropParts(bucket){
+  const {mat,geos}=bucket;
+  if(bucket.raw||mat.transparent||geos.length<4)return [Jr(geos)];
+  const main=[],trim=[],size=new K();
+  for(const g of geos){
+    if(!g.boundingBox)g.computeBoundingBox();
+    const d=g.boundingBox.getSize(size).lengthSq();
+    (d<.75*.75?trim:main).push(g);
+  }
+  if(!main.length||!trim.length)return [Jr(geos)];
+  const details=Jr(trim);
+  details.userData.slTrim=true;
+  return [Jr(main),details];
+}
 var On=class{
   constructor(e){
     this.G=e,this.buckets=new Map,this.stack=[],this.m=null,this.defCol=new Map
@@ -270,9 +287,9 @@ var On=class{
   }
   parts(){
     let e=[];
-    for(let t of this.buckets.values())e.push({
-      mat:t.mat,geo:Jr(t.geos),cast:t.cast
-    });
+    for(const t of this.buckets.values())for(const geo of slPropParts(t)){
+      e.push({mat:t.mat,geo,cast:t.cast});
+    }
     return e
   }
   group(e){

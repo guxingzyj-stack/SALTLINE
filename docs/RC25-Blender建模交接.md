@@ -1,10 +1,10 @@
 # SALTLINE · M1 建模交接
 
-本轮已完成越野车和冷链箱。车体使用 Blender 工程 `SL_Rover/SL_Rover.blend`，冷链箱由 `src/game/crew-cold.js` 的 `slColdCaseMesh` 生成，不需交付独立箱体。首箱和第二箱共用一种造型。
+本轮已完成越野车和冷链箱。车体使用 Blender 工程 `SL_Rover-R2/SL_Rover.blend`，冷链箱由 `src/game/crew-cold.js` 的 `slColdCaseMesh` 生成，不需交付独立箱体。首箱和第二箱共用一种造型。
 
-下列定位文件为初始参考。最终车轮中心沿车长方向改为 ±1.445 米，座位与货位不变。以成品工程内的节点为准。车顶使用观察和通信模块。
+下列定位文件为初始参考。最终车轮中心沿车长方向改为 ±1.445 米，座位与货位不变。以成品工程内的节点为准。车顶造型随车内镜头转动。旧版工程仍在本机保留。
 
-在本地有工程时可执行 `blender --background --factory-startup --disable-autoexec blender/M1/SL_Rover/SL_Rover.blend --python-exit-code 1 --python tools/export_rover.py` 重建 `assets/transport`。网页仅需这些运行资源。导出时按对象材质的 hex 属性收集调色板，灯光使用 glow 属性。左右车轮镜像复用，右前轮是导出源。
+在本地有工程时可执行 `blender --background --factory-startup --disable-autoexec blender/M1/SL_Rover-R2/SL_Rover.blend --python-exit-code 1 --python tools/export_rover.py` 重建 `assets/transport`。网页仅需这些运行资源。导出时按对象材质的 hex 属性收集调色板，灯光使用 glow 属性。左右车轮镜像复用，右前轮是导出源。车顶的 `Crown` 和 `CrownLight` 共用局部变换，静态车身与灯条不随镜头转动。压缩网格中的主体轮廓排在前面，投影时只提交这部分三角面，绘制车身前恢复完整范围。
 
 ## 从定位文件开始
 
@@ -12,7 +12,7 @@
 
 | 物件 | 打开参考文件 | 成品另存为 |
 | --- | --- | --- |
-| 四座越野车 | `SL_Rover_REF.blend` | `SL_Rover/SL_Rover.blend` |
+| 四座越野车 | `SL_Rover_REF.blend` | `SL_Rover-R2/SL_Rover.blend` |
 | 冷链箱 | `SL_ColdCase_REF.blend` | `SL_ColdCase/SL_ColdCase.blend` |
 
 参考文件只含空物体和线框。隐藏集合 `REF | Guides` 即可关闭全部参考线。把网格放在对应的父节点下，保持空物体的名称、位置和方向。交付时可删除参考线集合。若已另建文件，也可只追加参考文件中的锚点集合。
@@ -23,12 +23,12 @@
 
 ## 四座越野车
 
-参考外廓宽 **2.12**、长 **4.06**、高 **2.00**。根节点 `SL_Rover` 位于前后轴中点正下方的地面。车体放到 `Body` 下，四轮分别挂在同级的轮心节点下。驾驶位在左前，左右按乘员面向车头区分。
+含车顶的游戏通行高度按 **2.20** 检查。根节点 `SL_Rover` 位于前后轴中点正下方的地面。车体放到 `Body` 下，四轮分别挂在同级的轮心节点下。驾驶位在左前，左右按乘员面向车头区分。
 
 | 节点 | Blender 坐标 | 用途 |
 | --- | --- | --- |
-| `Wheel_FL`、`Wheel_FR` | （±0.894，1.275，0.421） | 前轮，左负右正 |
-| `Wheel_RL`、`Wheel_RR` | （±0.894，−1.275，0.421） | 后轮，左负右正 |
+| `Wheel_FL`、`Wheel_FR` | （±0.894，1.445，0.421） | 前轮，左负右正 |
+| `Wheel_RL`、`Wheel_RR` | （±0.894，−1.445，0.421） | 后轮，左负右正 |
 | `Seat_FL`、`Seat_FR` | （±0.412，0.414，0.400） | 前排角色基准点 |
 | `Seat_RL`、`Seat_RR` | （±0.412，−0.535，0.400） | 后排角色基准点 |
 | `CargoSocket` | （0，−1.373，1.210） | 独立货位，和冷链箱底心对齐 |

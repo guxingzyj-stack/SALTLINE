@@ -175,7 +175,7 @@ let z=[],I={},L=(G,te)=>{
   function Z(G){
     // Moving geometry must never sample the previous car pose in the shadow map.
     const seated=!!n.squad?.seated,crew=n.squad?.epoch||0;
-    const fresh=seated!==lastSeat||crew!==lastCrew||(seated&&n.squad.car?.moving);
+    const fresh=seated!==lastSeat||crew!==lastCrew||n.squad?.car?.moving;
     lastSeat=seated;lastCrew=crew;
     i.toneMapping!==Cs&&(i.toneMapping=Cs),i.toneMappingExposure=1,i.setRenderTarget(g),i.clear(!0,!0,!1),(fresh||n.quality.name==="ultra"||e.shot||(k&1)===0||!f.shadow.map)&&(i.shadowMap.needsUpdate=!0),i.render(r,a),T&&(E.copyDepth(b),i.setRenderTarget(g));
     if(l.layers.mask&&!seated){

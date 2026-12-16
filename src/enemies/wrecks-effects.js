@@ -1,3 +1,8 @@
+// Only temporary debris from mobile opponents clears under a rover.
+// Walls, parked vehicles, mission cargo and heavy scenery stay solid.
+function slLooseDebris(tag){
+ return tag==='salvage/gull'||tag==='salvage/wasp'||tag==='salvage/hound'||tag==='salvage/mech';
+}
 function slReefWrecks(n,f){
  const V=ut.Vector3,anchor=new V(),other=new V(),tmp=new V(),vel=new V();
  const duration={gull:5,wasp:4,hound:9,mech:12,turret:11,warden:15,boss:22};
@@ -92,7 +97,7 @@ function slReefWrecks(n,f){
    // An apron can collapse over the player. Resolve only an actual overlap.
    // Search outward through open space, with no crossing walls or falling off the quay.
    const pl=n.player,p=pl?.pos,d=g.debris;
-   if(!pl?.alive||!p||!d?.boxes.length||p.distanceToSquared(g.pos)>56)return;
+   if(n.squad?.seated||!pl?.alive||!p||!d?.boxes.length||p.distanceToSquared(g.pos)>56)return;
    const pad=(zi.radius||.32)+.014,h=pl.height||1.75;
    function blocks(b,x,z){
      if(b.bulletOnly||b.max.y<=p.y+.41||b.min.y>=p.y+h)return false;
@@ -132,8 +137,16 @@ function slReefWrecks(n,f){
         if(d.boxes.length)n.physics.build?.()
       }
     }
-    if(d.age>d.life){
-      const q=Math.min(1,(d.age-d.life)/(g.type==='boss'?2.5:1.4));
+    const car=n.squad?.car;
+    if(!d.clearing&&car?.ready&&slLooseDebris(d.boxes[0]?.tag)&&Math.abs(g.pos.y-car.pos.y)<2.2){
+      const dx=g.pos.x-car.pos.x,dz=g.pos.z-car.pos.z;
+      const cs=Math.cos(car.yaw),sn=Math.sin(car.yaw);
+      const ahead=-dx*sn-dz*cs;
+      if(Math.abs(dx*cs-dz*sn)<1.44&&Math.abs(ahead)<2.35+Math.max(0,Math.sign(ahead)*car.speed*.18))
+        d.clearing=dt;
+    }else if(d.clearing)d.clearing+=dt;
+    if(d.age>d.life||d.clearing){
+      const q=Math.min(1,Math.max((d.clearing||0)/.18,(d.age-d.life)/(g.type==='boss'?2.5:1.4)));
       const target=depth[g.type]*q*q*(3-2*q),delta=target-d.sunk;
       d.sunk=target;g.pos.y-=delta;
       for(const b of d.boxes){b.min.y-=delta;b.max.y-=delta}

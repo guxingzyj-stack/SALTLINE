@@ -91,7 +91,7 @@ function slCrewSeat(T,actor,mobile){
       place('boot'+side,v(s*82,82,0),foot,rot(rear?0:-.18,s*.07));
     }
   }
-  function torso(m,car,time,viewing){
+  function torso(m,car,time,look){
     const driving=m.seat===0&&m.alive,steer=car.steering||0;
     const t=time+1.64*m.id,breath=1.3*Math.sin(t*1.9);
     const sway=Math.min(1,Math.abs(car.speed)*.12)*Math.sin(time*12.2);
@@ -102,11 +102,11 @@ function slCrewSeat(T,actor,mobile){
     const at=(x,y)=>v(x,y-500,0).applyQuaternion(spine).add(chest);
     place('chest',anchor,chest,spine);
     place('pack',anchor,chest,spine);
-    // Follow the selected occupant's look input within a natural neck arc.
+    // Follow player input or a passenger's AI focus within a natural neck arc.
     // Sine stays continuous when the orbit wraps between +pi and -pi.
     const glance=driving?-.31*steer:.19*Math.sin(t*.85)+(m.seat%2?-.18:.18);
-    const orbit=viewing?.62*Math.sin(m.yaw-car.yaw):0;
-    const nod=viewing?Math.max(-.23,Math.min(.30,-.45*(m.pitch+.16))):0;
+    const orbit=look?.62*Math.sin(look.yaw-car.yaw):0;
+    const nod=look?Math.max(-.23,Math.min(.30,-.45*(look.pitch+.16))):0;
     place('head',v(0,698,0),at(0,698),rot(m.alive?.035+.012*breath+nod:.62,glance+orbit,tilt));
     for(const s of [-1,1]){
       const side=s<0?'R':'L',shoulder=at(s*108,663);
@@ -124,7 +124,7 @@ function slCrewSeat(T,actor,mobile){
     }
   }
   let seat=-1,refresh=0,alive;
-  function show(m,car,time,scene){
+  function show(m,car,time,scene,gaze){
     const changed=seat!==m.seat;
     if(changed){
       seat=m.seat;legs(seat>1);
@@ -140,7 +140,7 @@ function slCrewSeat(T,actor,mobile){
     root.rotateY(Math.PI);
     if(changed||time>=refresh||m.alive!==alive){
       alive=m.alive;refresh=time+(seat===0?0:mobile?.07:.04);
-      torso(m,car,time,m.alive&&scene.squad?.active===m);
+      torso(m,car,time,m.alive&&(scene.squad?.active===m?m:gaze));
       scene.player=m;
       actor.environment(scene,time,1);
     }

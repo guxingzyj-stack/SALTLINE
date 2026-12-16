@@ -7,9 +7,11 @@ const slCrewSpacing=[
   [[2.76,1.56],[2.52,1.03],[2.12,.52],[1.72,-.37]],
   [[-1.49,-2.53],[1.49,-2.53],[0,-3.08],[0,-2.76]]
 ];
-function slCrewSpot(nav,origin,slot,yaw,out,accept){
+function slCrewSpot(nav,origin,slot,yaw,out,accept,first=0){
   const sn=Math.sin(yaw),cs=Math.cos(yaw);
-  for(const [side,ahead] of slCrewSpacing[slot]){
+  const options=slCrewSpacing[slot];
+  for(let i=0;i<options.length;i++){
+    const [side,ahead]=options[(first+i)%options.length];
     out.set(origin.x+cs*side-sn*ahead,origin.y,origin.z-sn*side-cs*ahead);
     if(nav.isWalkable(out.x,out.z)&&nav.clearLine(origin,out)&&(!accept||accept(out)))return out;
   }
@@ -22,6 +24,17 @@ function slCrewSpawn(n,origin,id,yaw,members){
     return Math.abs(point.y-origin.y)<.4&&!members.some(m=>m.pos.distanceToSquared(point)<1.4**2);
   });
 }
+
+// Companion assist is a role ability. Different rhythms, comparable
+// sustained contribution. Armour and difficulty still apply on the enemy.
+const slCrewSupport={
+  '01':{range:32,delay:.36,power:9},
+  '02':{range:40,delay:.42,power:10},
+  '03':{range:36,delay:.48,power:12},
+  '04':{range:31,delay:.64,power:16},
+  '05':{range:44,delay:.76,power:19},
+  '06':{range:35,delay:.32,power:8}
+};
 
 // Field-only roster. Reuse the same animated joints as the playable hero.
 // Nearby AI use a clustered mesh instead of drawing three extra hero meshes.
@@ -91,7 +104,8 @@ function slCrewAI(n,squad){
   const end=new K,low=new K,high=new K,spot=new K,from=new K,direction=new K;
   const mobile=n.quality.name==='low'||n.input.touch;
   const range=mobile?36:60;
-  let time=0,heading=0,leader=null,unsubscribe=null;
+  let time=0,heading=0,leader=null,unsubscribe=null,pathReady=false;
+  let marked=null,markUntil=0;
   const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
   const approach=(a,b,s,dt)=>a+(b-a)*(1-Math.exp(-s*dt));
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -284,7 +298,8 @@ function slCrewAI(n,squad){
   function enlist(m){
     const state={badge:badge(m),actor:makeActor(m),phase:m.id,run:0,walk:0,air:0,turn:0,sx:0,sz:1,
       route:null,goal:new K,planning:0,mode:'',way:0,pose:0,
-      enemy:null,enemyId:null,check:0,cooldown:.52+m.id*.18,kick:0,combat:.28,crouch:0};
+      enemy:null,enemyId:null,check:0,cooldown:.16+m.id*.04,kick:0,combat:.28,crouch:0,
+      assist:slCrewSupport[m.role],gaze:{yaw:0,pitch:0},blocked:new WeakMap(),offset:0,shiftAt:0};
     // Assemble the shared seat buffers during deployment. A boarding event
     // updates the pose only, even when the entire team gets in at once.
     if(squad.car)state.rider=slCrewSeat(T,state.actor,mobile);
@@ -313,16 +328,20 @@ function slCrewAI(n,squad){
     for(const geo of meshes.values())geo.dispose();
     for(const original of pins)slReleasePart(original);
     pins.length=0;
-    roster.clear();meshes.clear();
+    roster.clear();meshes.clear();ranked.length=0;
     for(const enemy of n.enemies.list)enemy.crewFocus=null;
-    time=0;lodBudget=0;leader=null;squad.attacker=null;placed.length=0;delete scene.player;
+    time=markUntil=0;marked=null;lodBudget=0;leader=null;squad.attacker=null;placed.length=0;delete scene.player;
   }
   function reset(){
     clear();
     if(!squad.enabled||(!squad.car&&squad.members.length<2))return;
-    unsubscribe=n.events.on('game:state',({state})=>{
+    const hide=n.events.on('game:state',({state})=>{
       if(state!=='playing')for(const s of roster.values())s.badge.el.hidden=true;
     });
+    const mark=n.events.on('player:hitEnemy',({enemy,killed})=>{
+      if(!killed&&enemy?.alive){marked=enemy.id;markUntil=time+1.6}
+    });
+    unsubscribe=()=>{hide();mark()};
     sync();
   }
 
@@ -344,14 +363,16 @@ function slCrewAI(n,squad){
       // When the leader is in a vehicle, leave the boarding areas clear.
       const count=squad.members.length,slot=(m.id-squad.active.id+count)%count;
       const riding=squad.active.seat>=0;
-      stop=.63;
+      // The usual arrival margin can leave the companion just behind the
+      // very corner that prompted the change of formation.
+      stop=s.offset&&!riding ? .12 : .63;
       if(riding){
         const side=slot===1?-3.3:slot===2?3.3:0,back=side?3.3:4.1;
         const sin=Math.sin(heading),cos=Math.cos(heading);
         goal.copy(n.player.pos);
         goal.x+=side*cos+back*sin;goal.z+=back*cos-side*sin;
         if(!nav.isWalkable(goal.x,goal.z)){goal.copy(n.player.pos);stop=3.6}
-      }else if(!slCrewSpot(nav,n.player.pos,slot,heading,goal)){
+      }else if(!slCrewSpot(nav,n.player.pos,slot,heading,goal,null,s.offset)){
         goal.copy(n.player.pos);stop=1.6;
       }
     }
@@ -363,7 +384,10 @@ function slCrewAI(n,squad){
       if(nav.clearLine(pos,goal)){
         s.route=null;s.planning=0;
       }else{
-        if(s.planning<=0||s.goal.distanceToSquared(goal)>16){
+        // A turn or handoff can invalidate three long routes together.
+        // Walkers use the previous waypoint until their next planning turn.
+        if(pathReady&&(s.planning<=0||s.goal.distanceToSquared(goal)>16)){
+          pathReady=false;
           s.planning=.5+.054*m.id;
           s.goal.copy(goal);s.route=nav.findPath(pos,goal);s.way=0;
         }
@@ -420,58 +444,144 @@ function slCrewAI(n,squad){
     }
     s.phase=(s.phase+Math.PI*length/slHeroStepDistance(s.run,0,s.sx,s.sz)*(1-s.air))%(Math.PI*2);
   }
+  const heights={gull:0,wasp:0,hound:.63,warden:.91,mech:1.27,turret:.88,boss:3.24};
+  const ranked=[],scores=[];
+  const trail={color:0x76e6db,width:.022,speed:120,intensity:9,trail:false};
   function enemyPoint(enemy){
-    const height=({gull:0,wasp:0,hound:.63,warden:.91,mech:1.27,turret:.88,boss:3.24})[enemy.type]??1;
-    spot.copy(enemy.pos);spot.y+=height;
+    spot.copy(enemy.pos);spot.y+=heights[enemy.type]??1;
     return spot;
   }
-  function canAssist(m,enemy){
-    return world.lineOfSight(m.eye,enemyPoint(enemy))&&!n.game?.orbs?.blocks(m.eye,spot);
+  function visible(origin){
+    return world.lineOfSight(origin,spot)&&!n.game?.orbs?.blocks(origin,spot);
+  }
+  function eligible(m){
+    return m!==squad.active&&m.alive&&!m.retired&&!m.busy&&!m.destination&&
+      !m.kit?.animation&&!m.kit?.pending&&m.seat!==0;
+  }
+  // Passenger support stays on the occupant's side of the cabin. The driver
+  // never participates, and a camera orbit cannot rotate these view sectors.
+  function available(m,s,e){
+    if(!e.alive||e.passive)return false;
+    const d=m.pos.distanceToSquared(e.pos);
+    if(d>s.assist.range**2)return false;
+    if(m.seat>0){
+      const yaw=squad.car.yaw,x=e.pos.x-m.pos.x,z=e.pos.z-m.pos.z;
+      const side=(m.seat%2?1:-1)*(x*Math.cos(yaw)-z*Math.sin(yaw));
+      if(side<.28*Math.sqrt(x*x+z*z))return false;
+    }
+    // Keep the original quiet approach to distant, unaware patrols.
+    return d<=22**2||e.mode!=='patrol'||e.los||e.id===marked;
+  }
+  function blocked(s,e){
+    let memo=s.blocked.get(e);
+    if(!memo){memo={};s.blocked.set(e,memo)}
+    memo.id=e.id;memo.until=time+(n.enemies.list.length>3 ? .65 : .27);
+  }
+  // If a teammate can see a threat but this follower cannot, try another
+  // valid point in the same formation. No pursuit, no extra path searches.
+  function reposition(m,s,e){
+    if(m.seat>=0||m.order!=='follow'||squad.active.seat>=0||s.shiftAt>time||
+       n.player.speed>.5||m.pos.distanceToSquared(n.player.pos)>16)return;
+    const count=squad.members.length,slot=(m.id-squad.active.id+count)%count;
+    const options=slCrewSpacing[slot],cs=Math.cos(heading),sn=Math.sin(heading);
+    s.shiftAt=time+.58;
+    enemyPoint(e);
+    for(let i=1;i<options.length;i++){
+      const index=(s.offset+i)%options.length,[side,ahead]=options[index],p=n.player.pos;
+      goal.set(p.x+cs*side-sn*ahead,p.y,p.z-sn*side-cs*ahead);
+      if(!nav.isWalkable(goal.x,goal.z)||!nav.clearLine(p,goal))continue;
+      goal.y+=zi.eye-.18;
+      if(!visible(goal))continue;
+      s.offset=index;s.shiftAt=time+1.25;
+      return;
+    }
+  }
+  function acquire(m,s){
+    // Rank the small live pool without sorting or allocating each frame.
+    // Prefer urgent threats and the player's recent hits. Keep a bias for
+    // the current target to prevent repeated turns between equal candidates.
+    ranked.length=0;
+    for(const e of n.enemies.list){
+      if(!available(m,s,e))continue;
+      const memo=s.blocked.get(e);
+      if(memo&&memo.id===e.id&&memo.until>time)continue;
+      let score=64+m.pos.distanceToSquared(e.pos);
+      if(e.reefCast?.risk||e.type==='wasp')score*=.31;
+      if(e.los||e.hasToken)score*=.6;
+      if(e.id===marked)score*=.28;
+      if(e.hp<=s.assist.power*(1-(e.armor||0)))score*=.72;
+      if(e===s.enemy)score*=.66;
+      let k=ranked.length;
+      while(k&&scores[k-1]>score){ranked[k]=ranked[k-1];scores[k]=scores[k-1];k--}
+      ranked[k]=e;scores[k]=score;
+    }
+    s.check=time+.16;
+    let cover=null;
+    for(let i=0;i<Math.min(3,ranked.length);i++){
+      const e=ranked[i];
+      enemyPoint(e);
+      if(visible(m.eye)){
+        if(s.enemy!==e)s.cooldown=Math.max(s.cooldown,.12);
+        s.enemy=e;s.enemyId=e.id;
+        return;
+      }
+      blocked(s,e);
+      if(!cover&&(e.id===marked||e.los))cover=e;
+    }
+    s.enemy=null;
+    if(ranked.length>3)s.check=time+.08;
+    if(cover)reposition(m,s,cover);
+    else if(time>s.shiftAt)s.offset=0;
   }
 
   // The assist pulse is a game ability with its own cooldown. It consumes
   // no player inventory and must not be credited as an individual score.
-  function support(m,s,dt){
-    s.kick*=Math.exp(-dt*13);s.cooldown=Math.max(0,s.cooldown-dt);s.check-=dt;
-    if(!m.alive||m.busy||m.kit?.animation){s.enemy=null;s.check=0;s.turn=approach(s.turn,0,12,dt);return}
-    if(m.destination){s.enemy=null;s.check=0}
-    if(s.enemy&&(!s.enemy.alive||s.enemy.id!==s.enemyId))s.enemy=null;
-    if(!m.destination&&s.check<=0){
-      s.check=.25+.035*m.id;
-      let best=22*22;
-      s.enemy=null;
-      for(const enemy of n.enemies.list){
-        if(!enemy.alive||enemy.passive)continue;
-        const d=m.pos.distanceToSquared(enemy.pos);
-        if(d>=best||!canAssist(m,enemy))continue;
-        s.enemy=enemy;s.enemyId=enemy.id;best=d;
-      }
+  function support(m,s,dt,scan){
+    s.kick*=Math.exp(-dt*13);s.cooldown=Math.max(0,s.cooldown-dt);
+    if((m.seat>0)!==!!s.riding){
+      s.enemy=null;s.check=s.offset=0;
+      if(m.seat>0){s.gaze.yaw=squad.car.yaw;s.gaze.pitch=0}
     }
-    let yaw=m.yaw,pitch=0;
+    if(!eligible(m)){
+      s.enemy=null;s.check=s.offset=0;s.turn=approach(s.turn,0,12,dt);
+      if(!m.destination||!m.alive||m.busy)return;
+    }
+    if(s.enemy&&(s.enemy.id!==s.enemyId||!available(m,s,s.enemy))){s.enemy=null;s.check=0}
+    if(scan)acquire(m,s);
+    const riding=m.seat>0,look=riding?s.gaze:m;
+    let yaw=riding?squad.car.yaw:m.yaw,pitch=0;
     if(s.enemy){
       direction.subVectors(enemyPoint(s.enemy),m.eye);
       yaw=Math.atan2(-direction.x,-direction.z);
-      pitch=Math.atan2(direction.y,Math.hypot(direction.x,direction.z));
-    }else if(Math.hypot(m.vel.x,m.vel.z)>.3)yaw=Math.atan2(-m.vel.x,-m.vel.z);
-    else if(m.order==='follow')yaw=heading;
-    const angle=turn(m.yaw,yaw);
-    s.turn=approach(s.turn,clamp(-angle*2,-1,1),12,dt);
-    const swivel=clamp(angle,-dt*5,dt*5);
-    m.yaw+=swivel;
-    // Stationary turns still move the feet. Use the hero's pivot cadence
-    // so that a quarter-turn is a short shuffle rather than a sliding sole.
-    s.phase=(s.phase+Math.PI*Math.min(Math.abs(swivel),4.2*dt)*(1-s.walk)*(1-s.air)/.9)%(Math.PI*2);
-    m.pitch=approach(m.pitch,clamp(pitch,-1,1),9,dt);
-    if(s.enemy&&s.cooldown<=0&&Math.abs(angle)<.24&&canAssist(m,s.enemy)){
-      from.copy(m.eye);from.y-=.18;
-      direction.subVectors(spot,from).normalize();
-      from.addScaledVector(direction,.48);
-      n.fx?.tracer?.(from,spot,{color:0x76e6db,width:.026,speed:90});
-      s.kick=1;s.cooldown=.82+m.id*.051;
-      squad.attacker=m;
-      try{s.enemy.damage(8,spot,direction,'body')}
-      finally{squad.attacker=null}
+      pitch=clamp(Math.atan2(direction.y,Math.hypot(direction.x,direction.z)),-1,1);
+    }else if(!riding){
+      if(Math.hypot(m.vel.x,m.vel.z)>.3)yaw=Math.atan2(-m.vel.x,-m.vel.z);
+      else if(m.order==='follow')yaw=heading;
     }
+    const angle=turn(look.yaw,yaw),rate=dt*(s.enemy?7:5);
+    const swivel=clamp(angle,-rate,rate);
+    look.yaw+=swivel;
+    look.pitch=approach(look.pitch,pitch,12,dt);
+    if(!riding){
+      s.turn=approach(s.turn,clamp(-angle*2,-1,1),12,dt);
+      // Stationary turns still move the feet.
+      s.phase=(s.phase+Math.PI*Math.min(Math.abs(swivel),4.2*dt)*(1-s.walk)*(1-s.air)/.9)%(Math.PI*2);
+    }
+    if(!s.enemy||s.cooldown>0||m.kit?.cooldown>0||Math.abs(angle-swivel)>.18||Math.abs(pitch-look.pitch)>.18)return;
+    // The target may have moved behind cover between decisions. Recheck
+    // both the view and the lower effect origin before accepting a hit.
+    from.copy(m.eye);from.y-=riding ? .06 : .18;
+    if((!scan&&!visible(m.eye))||!visible(from)){
+      if(s.enemy.los||s.enemy.id===marked)reposition(m,s,s.enemy);
+      blocked(s,s.enemy);s.enemy=null;s.check=0;return;
+    }
+    direction.subVectors(spot,from).normalize();
+    from.addScaledVector(direction,Math.min(.48,from.distanceTo(spot)*.5));
+    n.fx?.tracer?.(from,spot,trail);
+    s.kick=1;s.cooldown=s.assist.delay*(riding?1.35:1);
+    squad.attacker=m;
+    try{s.enemy.damage(s.assist.power,spot,direction,'body')}
+    finally{squad.attacker=null}
   }
   function show(m,s,dt){
     // The chase camera has no first-person avatar. The active driver or
@@ -480,10 +590,12 @@ function slCrewAI(n,squad){
       if(!s.riding){
         detailFor(s,0);
         s.riding=true;s.badge.el.hidden=true;
+        s.gaze.yaw=squad.car.yaw;s.gaze.pitch=0;
+        s.enemy=null;s.check=s.offset=0;
         s.actor.equip(null,null,null);s.gear=null;
         s.rider??=slCrewSeat(T,s.actor,mobile);
       }
-      s.rider.show(m,squad.car,time,scene);
+      s.rider.show(m,squad.car,time,scene,s.enemy?s.gaze:null);
       return;
     }
     if(s.riding){
@@ -525,7 +637,7 @@ function slCrewAI(n,squad){
     if(leader!==squad.active){
       leader=squad.active;heading=n.player.yaw;
       for(const s of roster.values()){
-        s.route=null;s.planning=0;s.enemy=null;s.check=0;
+        s.route=null;s.planning=0;s.enemy=null;s.check=s.offset=s.shiftAt=0;
       }
     }
     for(const m of squad.members)show(m,roster.get(m)||enlist(m),0);
@@ -534,13 +646,20 @@ function slCrewAI(n,squad){
     if(!squad.enabled||!squad.active||dt<=0||n.game.state!=='playing')return;
     if(squad.members.length<2&&!squad.seated&&!roster.size)return;
     if(leader!==squad.active)sync();
-    time+=dt;lodBudget=1;
+    time+=dt;lodBudget=1;pathReady=true;
     if(n.player.speed>.5||squad.active.seat>=0)heading+=turn(heading,n.player.yaw)*Math.min(1,dt*3.8);
+    if(time>=markUntil)marked=null;
+    // At most one search per tick. Overdue members take priority even at
+    // low frame rates. Each hit still gets its own fresh visibility check.
+    let scan=null;
+    for(const [m,s] of roster){
+      if(eligible(m)&&s.check<=time&&(!scan||s.check<scan.check))scan=s;
+    }
     for(const m of squad.members){
       const s=roster.get(m)||enlist(m);
-      if(m!==squad.active&&!m.retired&&m.seat<0){
-        move(m,s,dt);
-        support(m,s,dt);
+      if(m!==squad.active&&!m.retired){
+        if(m.seat<0)move(m,s,dt);
+        support(m,s,dt,s===scan);
       }
       show(m,s,dt);
     }

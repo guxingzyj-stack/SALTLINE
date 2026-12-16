@@ -77,6 +77,7 @@ async function exercise(browser,phone){
       window.rideState=()=>({
         seat:q.active.seat,id:q.active.id,occupied:q.members.filter(m=>m.seat>=0).length,
         ammo:w.ammo,mag:w.magSize,item:w.current,shots,hits:combat.stats.hits,visible:w.root.visible,
+        roof:q.car.chassis.getObjectByName('Roof').rotation.y,
         speed:q.car.speed,course:q.car.yaw,yaw:p.yaw,pitch:p.pitch,zoom:camera.fov,
         subject:q.car.aimOrigin().distanceTo(camera.position),charges:g.orbs.charges,
         aligned:camera.getWorldDirection(q.car.aimOrigin()).dot(p.forward),
@@ -159,6 +160,7 @@ async function exercise(browser,phone){
       await tick(9);await page.mouse.up({button:'right'});
     }
     const aimed=await state();
+    assert(Math.abs(aimed.roof-passenger.roof)>.001,'roof did not follow the seated camera');
     assert(Math.abs(aimed.yaw-passenger.yaw)>.02&&aimed.zoom<passenger.zoom&&aimed.subject<.01,'mounted look '+JSON.stringify(aimed));
     await fire();await snap('aim');
     const fired=await state();

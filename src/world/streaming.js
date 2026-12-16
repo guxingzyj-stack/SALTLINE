@@ -1,4 +1,4 @@
-// Static scenery keeps one mesh per material. An 8 m cell owns index spans,
+// Static scenery keeps small materials together. An 8 m cell owns index spans,
 // not scene nodes. Switching cells never recreates a material or vertex buffer.
 function slSceneStream(){
   const T=ut, cells=new Map(), batches=[], dirty=[];
@@ -14,7 +14,7 @@ function slSceneStream(){
     // Only small fittings have a detail cutoff. Buildings, walkable decks and
     // other large silhouettes are never clipped by a centre-distance test.
     const size=bounds.getSize(extent).length();
-    const band=size<.36?0:size<1?1:size<12?2:3;
+    const band=size<.36?0:size<1||g.userData.slTrim?1:size<12?2:3;
     const key=Math.floor(center.x/8)+','+Math.floor(center.z/8)+','+band;
     let cell=cells.get(key);
     if(!cell){
@@ -47,6 +47,36 @@ function slSceneStream(){
       g.setAttribute("color",new T.BufferAttribute(v,color.itemSize,true));
     }
   }
+  // Split only oversized opaque sets. Keeping neighbours in the same page
+  // localises re-packing on turns and keeps most element buffers 16-bit.
+  // Transparent draws retain their original ordering.
+  function pages(geos,material,cast){
+    if(material.transparent||geos.reduce((n,g)=>n+g.attributes.position.count,0)<=65535)
+      return [merge(geos,material,cast)];
+    const buckets=new Map();
+    for(const g of geos){
+      if(!g.boundingBox)g.computeBoundingBox();
+      g.boundingBox.getCenter(center);
+      const x=Math.floor(center.x/16),z=Math.floor(center.z/16);
+      // Sweep adjacent columns in opposite directions, without gaps at the ends.
+      const key=x*65536+(x&1?-z:z);
+      let bucket=buckets.get(key);
+      if(!bucket)buckets.set(key,bucket=[]);
+      bucket.push(g);
+    }
+    let count=0,page=[];
+    const result=[];
+    for(const key of [...buckets.keys()].sort((a,b)=>a-b))for(const g of buckets.get(key)){
+      const size=g.attributes.position.count;
+      if(count&&count+size>65535){
+        result.push(merge(page,material,cast));
+        count=0;page=[];
+      }
+      page.push(g);count+=size;
+    }
+    if(page.length)result.push(merge(page,material,cast));
+    return result;
+  }
   function merge(geos,material,cast){
     // Opaque decorations in one cell move in and out together. Keep their
     // indices contiguous so a turn copies one range, not hundreds of fittings.
@@ -78,6 +108,8 @@ function slSceneStream(){
     if(geos.some(g=>g.index))for(const g of geos)if(!g.index)identity(g);
     const g=Jr(geos), mesh=new T.Mesh(g,material);
     compact(g);
+    // Pay for the first frustum test on load, not on entering a new district.
+    g.computeBoundingSphere();
     if(spans.length>1){
       if(!g.index)identity(g);
       const original=g.index.array.slice();
@@ -204,5 +236,5 @@ function slSceneStream(){
     }
     if(firstFrame||dirty.length)flush();
   }
-  return {merge,update,fullView,stats};
+  return {pages,update,fullView,stats};
 }

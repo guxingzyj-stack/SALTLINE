@@ -44,12 +44,31 @@ const path=require('node:path'),{pathToFileURL}=require('node:url');
       const {x,z}=car.pos;
       const wall=physics.addBox([x-.4,0,z-.4],[x+.4,3,z+.4]);
       check(!car.ride()&&!q.seated,'stale cached route');physics.removeBox(wall);
+      // An expiring fragment at the bay used to cancel the entire leg.
+      // It must neither invalidate pickup nor obstruct the first few metres.
+      const chip=physics.addBox([x-.3,0,z-2.5],[x+.3,.52,z-1.9],{tag:'salvage/gull',noNav:true});
+      chip.wreck=100;
       begin();
       for(let i=0;i<200&&car.speed<7;i++)tick();
       check(car.moving&&car.speed>=7,'vehicle stopped');
+      physics.removeBox(chip);
       const root=car.chassis.parent;
       root.traverse(obj=>{if(obj.isMesh&&obj.material.transparent)throw Error('unexpected alpha '+obj.name)});
-      body.onBeforeShadow=()=>record.shadows.push(n.time.frame);
+      const before=body.onBeforeShadow;
+      const roof=car.chassis.getObjectByName('Roof'),crown=roof?.getObjectByName('Crown');
+      check(crown&&roof.getObjectByName('CrownLight'),'roof is missing');
+      record.roof=0;
+      body.onBeforeShadow=function(...args){
+        before.apply(this,args);
+        check(body.geometry.drawRange.count<body.geometry.attributes.position.count,'shadow budget');
+        record.shadows.push(n.time.frame);
+      };
+      crown.onBeforeRender=(_gl,_scene,eye)=>{
+        if(eye!==camera)return;
+        check(crown.geometry.drawRange.count===Infinity&&body.geometry.drawRange.count===Infinity,
+          'colour draw range lost after shadow pass');
+        record.roof++;
+      };
       body.onBeforeRender=(_gl,_scene,eye)=>{if(eye===camera)record.frames.push(n.time.frame)};
       // Sample the painted chassis, not the HUD, before WebGL returns the
       // default framebuffer to the compositor. Readback is for testing only.
@@ -115,6 +134,7 @@ const path=require('node:path'),{pathToFileURL}=require('node:url');
     assert.deepEqual(errors.concat(await page.evaluate(()=>__errors)),[]);
     assert.equal(new Set(t.frames).size,24);
     assert.equal(t.light.length,24);
+    assert.equal(t.roof,24);
     assert(t.white<.1&&t.light.every((v,i)=>v>3&&(!i||Math.abs(v-t.light[i-1])<25)),JSON.stringify(t));
     assert(t.frames.every(i=>t.shadows.includes(i)),'chassis shadow lost '+JSON.stringify(t));
     assert(t.peak<1&&t.extension<.2,JSON.stringify(t));

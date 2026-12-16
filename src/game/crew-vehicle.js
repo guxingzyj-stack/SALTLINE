@@ -1,10 +1,18 @@
 // RECON-4X4. Generated offline with tools/export_rover.py. A shared tyre mesh
-// and face colours keep the assembled vehicle to seven draws before loading.
+// and face colours keep the assembled vehicle to nine draws before loading.
 const slRoverData=/*@asset transport/rover.json*/null;
 function slCrewTruckMesh(T){
   const root=new T.Group(),chassis=new T.Group(),wheels=[],geos=new Set();
   root.name='SL_Rover';chassis.name='Body';root.add(chassis);
-  const {parts,palette,anchors}=slRoverData;
+  const {parts,palette,anchors,shadow}=slRoverData;
+  function silhouette(mesh,id){
+    // Shadow and colour share a buffer. Restore immediately so the next
+    // reflection, colour pass or mirrored wheel always sees all details.
+    const g=mesh.geometry;
+    mesh.onBeforeShadow=()=>g.setDrawRange(0,3*shadow[id]);
+    mesh.onAfterShadow=()=>g.setDrawRange(0,Infinity);
+    return mesh;
+  }
   const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.47,metalness:.39});
   const rubber=new T.MeshStandardMaterial({vertexColors:true,roughness:.74,metalness:.14});
   const lights=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
@@ -30,19 +38,23 @@ function slCrewTruckMesh(T){
     obj.name=id;obj.receiveShadow=obj.castShadow=material!==lights;
     return obj;
   }
-  chassis.add(load('Body',paint),load('Light',lights));
+  chassis.add(silhouette(load('Body',paint),'Body'),load('Light',lights));
+  const crown=new T.Group();
+  crown.name='Roof';crown.position.fromArray(anchors.Crown);
+  crown.add(silhouette(load('Crown',paint),'Crown'),load('CrownLight',lights));
+  chassis.add(crown);
   const column=new T.Group(),steering=load('Steering',paint);
   column.position.fromArray(anchors.Steering);column.rotation.x=anchors.tilt;
   column.add(steering);chassis.add(column);
   const wheel=load('Wheel_FR',rubber);
   for(const name of ['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR']){
-    const hub=new T.Group(),rim=wheel.clone();hub.name=name;
+    const hub=new T.Group(),rim=silhouette(wheel.clone(),'Wheel_FR');hub.name=name;
     rim.name='Airless';rim.scale.x=name.endsWith('L')?-1:1;
     hub.position.fromArray(anchors[name]);hub.add(rim);root.add(hub);wheels.push(hub);
   }
   const parcel=slColdCaseMesh(T),cargo=parcel.root;
   cargo.position.fromArray(anchors.CargoSocket);cargo.visible=false;chassis.add(cargo);
-  return {root,wheels,cargo,chassis,steering,dispose(){
+  return {root,wheels,cargo,chassis,crown,steering,dispose(){
     root.removeFromParent();parcel.dispose();
     geos.forEach(g=>g.dispose());paint.dispose();lights.dispose();rubber.dispose();
   }};
@@ -52,7 +64,7 @@ function slCrewTruckMesh(T){
 // one clearance map per world, including a snapshot of movable obstacles.
 const slTruckRoads=new WeakMap();
 function slTruckBlocker(b){
-  return b.tag!=='crew/rover'&&!b.bulletOnly&&b.max.y>.24&&b.min.y<=2.04
+  return b.tag!=='crew/rover'&&!slLooseDebris(b.tag)&&!b.bulletOnly&&b.max.y>.24&&b.min.y<=2.20
 }
 function slTruckGrid(world){
   const {w,h,cell,minX,minZ}=world.nav._grid(),r=2.68;
@@ -104,13 +116,33 @@ function slCrewTruckPath(world,from,target){
   const last=grid.last;
   if(last&&last.start===start&&last.x===target.x&&last.z===target.z)
     return last.route.map(p=>p.clone());
+  // The goal is a small parking ring. Find its best possible cell once,
+  // then stop the flood at the first equally good reachable cell. If that
+  // cell is isolated, the search still checks the whole reachable area.
+  const minDist=2.48**2;
+  const x0=Math.max(0,col(target.x-5)),x1=Math.min(w-1,col(target.x+5));
+  const z0=Math.max(0,row(target.z-5)),z1=Math.min(grid.h-1,row(target.z+5));
+  const lo=z0*w+x0,hi=z1*w+x1;
+  let optimal=25;
+  for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){
+    const key=z*w+x;
+    if(roads[key]!==-1)continue;
+    const dx=xOf(key)-target.x,dz=zOf(key)-target.z,d2=dx*dx+dz*dz;
+    if(d2>=minDist&&d2<optimal)optimal=d2;
+  }
+  if(optimal===25)return null;
   prev.set(roads);
   let count=1,end=-1,best=25;
   queue[0]=prev[start]=start;
   for(let j=0;j<count;j++){
-    const key=queue[j],dx=xOf(key)-target.x,dz=zOf(key)-target.z;
-    const d2=dx*dx+dz*dz;
-    if(d2>=2.48*2.48&&d2<best){best=d2;end=key}
+    const key=queue[j];
+    if(key>=lo&&key<=hi){
+      const dx=xOf(key)-target.x,dz=zOf(key)-target.z,d2=dx*dx+dz*dz;
+      if(d2>=minDist&&d2<best){
+        best=d2;end=key;
+        if(d2===optimal)break;
+      }
+    }
     // The blocked border guarantees that all four neighbours exist.
     if(prev[key+1]===-1){prev[key+1]=key;queue[count++]=key+1}
     if(prev[key-1]===-1){prev[key-1]=key;queue[count++]=key-1}
@@ -124,7 +156,7 @@ function slCrewTruckPath(world,from,target){
     const x=xOf(a),z=zOf(a),dx=xOf(b)-x,dz=zOf(b)-z,steps=Math.ceil(Math.hypot(dx,dz)*4);
     for(let i=1;i<steps;i++){
       const key=row(z+dz*i/steps)*w+col(x+dx*i/steps);
-      if(prev[key]<0)return false;
+      if(roads[key]!==-1)return false;
     }
     return true;
   }
@@ -459,6 +491,14 @@ function slCrewVehicle(n,squad){
     // Resolve the view before the same frame's game actions use the reticle.
     if(squad.seated)camera(step);
     else observer=null;
+    // Purely visual. Keep the local yaw continuous across the +/-pi seam
+    // and while exchanging seats. The camera retains its own pivot.
+    const roof=model.crown.rotation,desired=squad.seated?viewYaw-yaw:0;
+    const offset=delta(desired,roof.y);
+    if(Math.abs(offset)>1e-5){
+      roof.y=delta(roof.y+offset*(1-Math.exp(-18*step)),0);
+      moving=true;
+    }
   }
   function camera(dt=0){
     const me=squad.active;
