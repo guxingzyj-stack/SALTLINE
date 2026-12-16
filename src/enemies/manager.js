@@ -57,14 +57,23 @@ let e=su(+(n.params&&n.params.eseed||9001)),t=[],i=[],s=new At;
       return f.tokens>=A||F<Bi.tokenGap||N?(f.wantT[k.type]=f.t,!1):(f.tokens++,f.tokenT=f.t,f.lastType=k.type,k.hasToken=!0,!0)
     },releaseToken(k){
       k.hasToken&&(k.hasToken=!1,f.tokens=Math.max(0,f.tokens-1))
+    },targetFor(k){
+      // A focus belongs to a roster member, not the current input device.
+      const member=k.crewFocus;
+      if(!n.squad?.enabled||!member||member===n.squad.active)return n.player;
+      return member
     },think(k,C,A){
-      let F=n.player;
+      let F=f.targetFor(k);
       if(k.passive||!F){
         k.los=!1;
         return
       }
-      if(k.senseT-=C,k.senseT<=0){
+      if(k.senseT-=C,k.senseT<=0||k.crewFocus&&!F.alive){
         k.senseT=.11+e()*.08;
+        if(n.squad?.enabled&&k.type!=="boss"&&k.type!=="warden"){
+          F=n.squad.aiTarget(k.sensor,k.crewFocus);
+          k.crewFocus=F===n.player?n.squad.active:F;
+        }
         let H=!1;
         if(F.alive!==!1){
           let N=F.eye||F.pos,Z=N.x-k.sensor.x,Q=N.y-k.sensor.y,W=N.z-k.sensor.z,J=Math.hypot(Z,Q,W);
@@ -81,7 +90,7 @@ let e=su(+(n.params&&n.params.eseed||9001)),t=[],i=[],s=new At;
     },rally(k,C,A,F){
       for(let H of t)H===F||!H.alive||H.passive||H.mode==="engage"||H.pos.distanceToSquared(k)>C*C||(H.lastKnown.copy(A),H.mode="investigate",H.modeT=9+e()*4)
     },provoke(k){
-      let C=n.player;
+      let C=n.squad?.attacker||n.player;
       !C||k.passive||!k.alive||(k.mode!=="engage"&&(k.lastKnown.copy(C.pos),k.mode="investigate",k.modeT=10,k.seeT=1,k.senseT=0),f.rally(k.pos,20,C.pos,k))
     },fireBolt(k,C,A,D){
       let F=null;
@@ -443,7 +452,7 @@ function makeWasp(idx,preview){
     if(!d.alive){baseUpd.call(d,dt);return;}
     f.think(d,dt,.25);
     d.weaveP+=dt*5.5;
-    let pl=s.player,cfg=Bi.wasp;
+    let pl=f.targetFor(d),cfg=Bi.wasp;
     for(let r=0;r<4;r++){let rb=d.rig.bones["rotor"+r];rb&&(rb.rotation.y+=dt*(r%2?46:-46))}
     if(!d.passive&&pl&&pl.alive!==!1&&(d.mode==="engage"||d.mode==="investigate"||d.mode==="search")){
       let tx=pl.pos.x,ty=pl.pos.y+1.45,tz=pl.pos.z;
@@ -814,10 +823,11 @@ function makeMech(idx){
         }
         return;
       }
-      let cfg=Bi.mech,pl=s.player;
+      let cfg=Bi.mech;
       g.sensor.set(g.pos.x,g.pos.y+2.02*sc,g.pos.z);
       g.fwd.set(Math.sin(g.yaw),0,Math.cos(g.yaw));
       f.think(g,dt,.32);
+      const pl=f.targetFor(g);
       let targetPos=pl&&pl.alive!==!1&&g.mode==="engage"?pl.pos:g.lastKnown;
       let dx=targetPos.x-g.pos.x,dz=targetPos.z-g.pos.z;
       let dist=Math.hypot(dx,dz)||.001;
@@ -1162,7 +1172,7 @@ for(let k=0;k<Bi.poolMechs;k++){let C=makeMech(k);mc.push(C),s.add(C.rig.group)}
       g.sensor.set(g.pos.x,g.pos.y+.98,g.pos.z);
       g.fwd.set(Math.sin(g.yaw),0,Math.cos(g.yaw));
       f.think(g,dt,.32);
-      let cfg=Bi.turret,pl=s.player;
+      let cfg=Bi.turret,pl=f.targetFor(g);
       g.sweepP+=dt;
       radar.rotation.y+=dt*(g.mode==="engage"?4.8:2.1);
       g.recL*=Math.exp(-16*dt);g.recR*=Math.exp(-16*dt);
@@ -1495,9 +1505,17 @@ let bt=[makeBossTitan(0)];
       if(!H.on)continue;
       let N=Bi.gull.boltSpeed*k;
       H.life-=k;
-      let Z=n.physics.raycast(H.pos,H.dir,N),Q=Z?Z.dist:N,W=!1;
-      if(C&&C.alive!==!1&&(JS.copy(H.pos).addScaledVector(H.dir,Q),nT.set(C.pos.x,C.pos.y+.35,C.pos.z),iT.set(C.pos.x,C.pos.y+(C.crouching?1:1.5),C.pos.z),jD(H.pos,JS,nT,iT)<.36*.36&&(W=!0)),W){
-        C.damage(H.dmg||Bi.gull.boltDamage,H.from),H.on=!1;
+      let Z=n.physics.raycast(H.pos,H.dir,N),Q=Z?Z.dist:N;
+      let contact=null;
+      if(n.squad?.enabled)contact=n.squad.impactTarget(H.pos,H.dir,Q);
+      else if(C&&C.alive!==!1){
+        JS.copy(H.pos).addScaledVector(H.dir,Q);
+        nT.set(C.pos.x,C.pos.y+.35,C.pos.z);
+        iT.set(C.pos.x,C.pos.y+(C.crouching?1:1.5),C.pos.z);
+        if(jD(H.pos,JS,nT,iT)<.36*.36)contact=C;
+      }
+      if(contact){
+        contact.damage(H.dmg||Bi.gull.boltDamage,H.from),H.on=!1;
         continue
       }
       if(Z){
@@ -1565,7 +1583,7 @@ let bt=[makeBossTitan(0)];
           H=N
         }
       }
-      return H?(H.id=I++,t.push(H),H._activate(C,A),slReefApply(H,Bi,true),reefAct.reset(H),wakeLive.start(H),n.events.emit("enemy:spawn",{
+      return H?(H.id=I++,H.crewFocus=null,t.push(H),H._activate(C,A),slReefApply(H,Bi,true),reefAct.reset(H),wakeLive.start(H),n.events.emit("enemy:spawn",{
         enemy:H
       }),H):null
     },raycast(k,C,A=300,seen=null){
@@ -1589,6 +1607,7 @@ let bt=[makeBossTitan(0)];
     },clear(){
       wakeLive.clear();
       for(const unit of t){
+        unit.crewFocus=null;
         reefAct.endCast(unit);
         reefWreck.remove(unit)
       }

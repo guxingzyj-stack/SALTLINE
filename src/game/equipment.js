@@ -170,6 +170,30 @@ let b=y[0],g=!0,slWheelT=0;
       return U(y[(idx+1)%y.length].slot.id)
     },equip(B){
       v[B]&&(I(),u.active=!1,E.pending=null,a.hol=0,_(v[B]),p.snap())
+    },saveKit(){
+      // Store numbers and slot identifiers only. The whole squad shares one render rig.
+      return {current:E.current,slots:E.slots.map(({id,ammo,reserve})=>({id,ammo,reserve})),
+        cooldown:a.cooldown,autoReload:a.autoReload,
+        animation:a.reload?{t:c.t,T:c.T,empty:c.empty,seated:c.seated,f:{...c.f}}:null,
+        pending:u.active?{to:u.to.slot.id,phase:u.phase,t:u.t}:null}
+    },loadKit(kit){
+      E.equip(kit.current);
+      for(const slot of kit.slots){
+        const item=v[slot.id];
+        item.slot.ammo=Math.min(item.slot.magSize,slot.ammo);
+        item.slot.reserve=slot.reserve;
+        item.reset();item.syncArt()
+      }
+      a.prevFire=false;a.cooldown=kit.cooldown;a.autoReload=kit.autoReload;
+      a.lastShot=-9;E.ads=0;E.state="idle";
+      if(kit.animation){
+        Object.assign(c,kit.animation,{rig:b,fresh:false,f:{...kit.animation.f}});
+        a.reload=c;E.state="reloading";
+      }else if(kit.pending){
+        Object.assign(u,kit.pending,{active:true,fresh:false,from:b,to:v[kit.pending.to]});
+        E.pending=kit.pending.to;E.state="switching"
+      }
+      E.snap()
     },setVisible(B){
       g=!!B,b.root.visible=g,p.setVisible(g)
     },muzzleWorld:S,reloadNow:z,addAmmo(B){

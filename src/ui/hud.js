@@ -145,6 +145,19 @@ if(gm?.ammoDrops){
   }
   rdCtx.restore()
 }
+if(n.squad?.enabled){
+  const squad=n.squad;
+  const point=(pos,color,size)=>{
+    const dx=pos.x-pl.pos.x,dz=pos.z-pl.pos.z,ang=Math.atan2(dx,-dz)+pl.yaw;
+    const d=Math.hypot(dx,dz),rr=Math.min(rad-6,d/rng*rad);
+    rdCtx.fillStyle=color;rdCtx.beginPath();
+    rdCtx.arc(cx+Math.sin(ang)*rr,cy-Math.cos(ang)*rr,size,0,2*Math.PI);rdCtx.fill()
+  };
+  if(squad.target())point(squad.target(),"#ffbf5e",6);
+  if(squad.car?.ready&&!squad.seated)point(squad.car.pos,"#eefaff",4);
+  for(const m of squad.members)if(m!==squad.active&&!m.retired&&m.seat<0)
+    point(m.pos,m.alive?"#71e6db":"#fb855c",3.6)
+}
 if(gm&&gm.relays){
       for(let rl of gm.relays){
         if(rl.cut||!rl.o||!rl.o.pos)continue;
@@ -308,7 +321,7 @@ if(Te!==oe.promptText){oe.promptText=Te;T.textContent=Te;
  if(n.input.touch){
           let b=document.querySelector(".t-interact span");
           if(b){
-            b.textContent=he.startsWith("领取")?"长按领取":"长按切断";
+            b.textContent=n.squad?.enabled?"长按"+he.slice(0,2):he.startsWith("领取")?"长按领取":"长按切断";
             b.parentElement.setAttribute("aria-label",Te)
           }
         }
@@ -371,6 +384,7 @@ if(Te!==oe.promptText){oe.promptText=Te;T.textContent=Te;
     let Ve=Math.round(Re)%360;
     Ve!==oe.head&&(oe.head=Ve,l.textContent=String(Ve).padStart(3,"0"));
     let ze=Te<.5;
+    n.squad?.drawLabels?.(N);
     let elist=n.enemies&&n.enemies.list||[];
     if(ze!==oe.marksOn&&(oe.marksOn=ze,N.classList.toggle("off",!ze)),ge.length||elist.length){
       ye.updateMatrixWorld(),ye.matrixWorldInverse.copy(ye.matrixWorld).invert();
@@ -542,7 +556,7 @@ if(Te!==oe.promptText){oe.promptText=Te;T.textContent=Te;
       Gt!==$e.op&&($e.op=Gt,$e.el.style.opacity=String(Gt))
     }
     if(xe<le.length){
-      j+=he*46;
+      j+=n.squad?.mission?le.length:he*46;
       let $e=Math.min(le.length,Math.floor(j));
       $e!==xe&&(xe=$e,u.textContent=le.slice(0,$e))
     }

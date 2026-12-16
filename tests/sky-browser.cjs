@@ -72,10 +72,11 @@ async function check(browser,phone){
     if(m.type()==='error'||/WebGL: INVALID|GL_INVALID|FRAMEBUFFER_INCOMPLETE/.test(m.text()))
       errors.push(m.text().slice(0,240));
   });
-  const url=pathToFileURL(process.argv[2]||path.join(__dirname,'../dist/SALTLINE-Armory-RC24.html'));
+  const url=pathToFileURL(process.argv[2]||path.join(__dirname,'../dist/SALTLINE-Armory-RC25.html'));
   const tiers=phone?['low','high']:['high'];
   url.search='?step=1&dt=0.05&noaudio=1&mb=0&bloom=0&q='+tiers[0];
   try{
+    await page.addInitScript(()=>localStorage.setItem('saltline.settings.v1',JSON.stringify({mode:'mission',scenario:'expanded'})));
     await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:120000});
     await page.waitForFunction(()=>window.__ready&&__step===0,null,{timeout:120000});
     const result=await page.evaluate(sample,tiers);

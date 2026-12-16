@@ -18,8 +18,9 @@ async function check(browser, phone) {
     if(message.type()==='error' || /WebGL: INVALID|GL_INVALID|FRAMEBUFFER_INCOMPLETE/.test(message.text()))
       errors.push(message.text().slice(0,240));
   });
-  const url = pathToFileURL(process.argv[2] || path.join(__dirname, '../dist/SALTLINE-Armory-RC24.html'));
+  const url = pathToFileURL(process.argv[2] || path.join(__dirname, '../dist/SALTLINE-Armory-RC25.html'));
   url.search = '?q=low&step=1&dt=0.04&noaudio=1';
+  await page.addInitScript(()=>localStorage.setItem('saltline.settings.v1',JSON.stringify({mode:'mission',scenario:'expanded'})));
   await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:120000});
   await page.waitForFunction(()=>window.__ready && __step===0,null,{timeout:120000});
   await page.evaluate(()=>{ __G.game.start({skipIntro:true}); window.__step=3 });

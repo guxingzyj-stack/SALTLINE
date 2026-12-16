@@ -7,7 +7,7 @@ const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright');
 const file = process.argv.slice(2).find(arg=>!arg.startsWith('--')) ||
-  path.join(__dirname,'../dist/SALTLINE-Armory-RC24.html');
+  path.join(__dirname,'../dist/SALTLINE-Armory-RC25.html');
 
 // Injected only in the offline test page. Read before browser compositing.
 function installMeter(){
@@ -88,6 +88,7 @@ async function check(browser,phone){
   await page.addInitScript(installMeter);
   url.search=running?'?step=1&dt=0.0416666666666667&noaudio=1&q=medium':
     '?step=1&dt=0.04&autostart=1&noaudio=1&q='+(phone?'low':'high');
+  await page.addInitScript(()=>localStorage.setItem('saltline.settings.v1',JSON.stringify({mode:'mission',scenario:'expanded'})));
   await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:120000});
   await page.waitForFunction(()=>window.__ready && __step===0,null,{timeout:120000});
   if(running){

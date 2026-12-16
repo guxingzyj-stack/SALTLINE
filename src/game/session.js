@@ -24,7 +24,7 @@ function pT(n){
       })
     },retry(){
       a(n.audio,"resume"),r.requestLock(),g.retries++,G({
-        quick:!0,keepRetries:!0
+        quick:!0,keepRetries:!0,checkpoint:n.squad?.checkpoint
       })
     },redeploy(){
       a(n.audio,"resume"),r.requestLock(),G({
@@ -67,6 +67,7 @@ function pT(n){
   }
   function x(){
     let Y=++g.wave;
+    if(Y>1)n.squad?.regroup();
     h(C.difficulty);
     const tier=lb[C.difficulty];
     let _dn=slDn[l.settings&&l.settings.density]||slDn.normal,V=Math.min(48,Math.max(3,Math.round(cs.count(Y)*_dn.mul*tier.waveMul))),ne=Math.round(V*cs.houndShare(Y)),nW=Math.round(V*cs.waspShare(Y)),nB=Y%2===0?Math.min(2,Math.floor(Y/2)):0,ye=[];
@@ -127,14 +128,15 @@ function pT(n){
   });
   function b(){
     let Y=0;
+    const bestKey=n.squad?.enabled?cs.bestKey+".crew."+n.squad.members.length+"."+g.scenario+"."+C.difficulty:cs.bestKey;
     try{
-      Y=+localStorage.getItem(cs.bestKey)||0
+      Y=+localStorage.getItem(bestKey)||0
     }catch{}
     let he=Math.round(g.score),V=he>Y;
     if(V){
       Y=he;
       try{
-        localStorage.setItem(cs.bestKey,String(Y))
+        localStorage.setItem(bestKey,String(Y))
       }catch{}
     }
     return{
@@ -145,7 +147,7 @@ function pT(n){
     time:0,retries:0,relays:[],cut:0,allCut:!1,bossAlive:!1,bossObj:null,queue:[],waveHot:0,alertT:0,pursuitT:0,pursuitLeft:0,contactSaid:!1,lowSaid:!1,extractHint:0,intensity:.15,used:new Map,mode:"mission",scenario:"expanded",wave:0,waveOn:!1,breakT:0,score:0,kills:0,wavesCleared:0
   },E=0,M=xi.introSeconds,_=!1,T=!1,w=0,S=0,R=!1,z="",I=.8,L=new K,U=new K,k=()=>s&&s.objectives||[],C={
     state:"title",flow:xi,run:g,menus:l,holdout:cs,difficulty:"standard",setDifficulty:Y=>h(Y),onLevelChanged(){
-      s=n.level,H(),F.t=0;
+      n.squad?.clear();s=n.level,H(),F.t=0;
       salvage.clear();
       orbs.clear();
       // Keep the mesh and its HUD anchor together when reusing crates across maps.
@@ -157,12 +159,14 @@ function pT(n){
       slResetSupplies()
     },start(Y={}){
       G({
-        skipIntro:!!Y.skipIntro,quick:!!Y.quick,mode:Y.mode||(n.params.mode==="holdout"?"holdout":null)
+        skipIntro:!!Y.skipIntro,quick:!!Y.quick,mode:Y.mode||(["holdout","cold"].includes(n.params.mode)?n.params.mode:null)
       })
     },pause(){
       le()
     },resume(){
       xe(!1)
+    },supplyState(){
+      return slSupplies.filter(c=>!c.ready).map(c=>({id:c.id,cd:c.cd}))
     },update:re,debugCut(){
       let Y=g.relays.find(he=>!he.cut);
       Y&&ce(Y)
@@ -173,6 +177,8 @@ function pT(n){
   const orbs=C.orbs=slOrbSystem(n,()=>C.state==="playing");
   function A(Y){
     let he=C.state;
+    if(Y==="title")n.squad?.clear();
+    if(Y!=="playing")n.squad?.cancel();
     if(Y==="title"||Y==="dead"||Y==="complete"){
       salvage.clear();
       orbs.clear()
@@ -279,19 +285,28 @@ function pT(n){
       }   }catch{}   i.heal&&i.heal(45);   i.addShake&&i.addShake(.08);   n.events.emit("ui:click",{});   o.message&&o.message("已补充弹药和投掷物 · 生命 +45",3.2);   J(); } function slNearestSupply(maxD){   let best=null,bd=maxD;   for(let c0 of slSupplies){     if(!c0.ready)continue;     let dx=c0.pos.x-i.pos.x,dz=c0.pos.z-i.pos.z,d0=Math.hypot(dx,dz);     if(d0<bd&&Math.abs(c0.pos.y-i.pos.y)<2.4){
         bd=d0;
         best=c0;
-      }   }   return best; } function Q(){
-    slResetSupplies();
+      }   }   return best; } function Q(checkpoint){
+    n.squad?.clear();slResetSupplies();
+    for(const saved of checkpoint?.supplies||[]){
+      const cache=slSupplies.find(c=>c.id===saved.id);
+      if(!cache||!(saved.cd>0))continue;
+      cache.cd=saved.cd;cache.ready=false;
+      cache.bMat.color.setRGB(.45,.28,.12);cache.beacon.scale.setScalar(.55)
+    }
     if(a(n.enemies,"clear"),a(n.fx,"clear"),a(n.combat,"reset"),a(n.weapon,"reset"),a(n.explosives,"reset"),g.time=0,g.cut=0,g.allCut=!1,g.bossAlive=!1,g.bossObj=null,g.queue.length=0,g.waveHot=0,g.alertT=0,g.pursuitT=0,g.pursuitLeft=0,g.contactSaid=!1,g.lowSaid=!1,g.extractHint=0,g.used.clear(),g.wave=0,g.waveOn=!1,g.breakT=cs.firstDelay,g.score=0,g.kills=0,g.wavesCleared=0,h(C.difficulty),slApplyEnv(n,l.settings),g.focus=null,g.relays=k().map((Y,he)=>{
       let V=(/([a-z0-9])$/i.exec(String(Y.id||""))||[0,String.fromCharCode(65+he)])[1].toUpperCase();
       return W(Y,"live"),{
         o:Y,id:Y.id||"relay_"+he,short:V,t:0,cut:!1,cutting:!1
       }
-    }),i.reset(s.playerStart),o.reset&&o.reset(),salvage.reset(),orbs.reset(),e.saturation=t,e.flash=0,p()){
+    }),i.reset(s.playerStart),o.reset&&o.reset(),salvage.reset(),orbs.reset(),e.saturation=t,e.flash=0,p()||g.mode==="cold"){
       for(let Y of g.relays)W(Y.o,"cut");
       g.relays=[]
     }
     g.entryAt=0;
-    J(),o.setRelays&&o.setRelays(0,g.relays.length),o.setTally&&o.setTally(p()?"待命":null),p()||ue()
+    o.setRelays?.(0,g.relays.length);o.setTally?.(p()?"待命":null);
+    n.squad?.start(g,checkpoint,P);
+    J();
+    if(!p())ue()
   }
   function W(Y,he){
     try{
@@ -303,6 +318,7 @@ function pT(n){
   }
   let igNextSupplyCheck=0,igSupId="";
   function J(){
+    if(g.mode==="cold"){n.squad?.markers();return}
     g.focus=slPortFocus(g,i.pos);
     if(!o.setMarkers)return;
     // The radar and chart retain every site, the world view gets one pointer.
@@ -328,9 +344,9 @@ function pT(n){
     o.setMarkers(Y)
   }
   function G({
-    skipIntro:Y=!1,quick:he=!1,keepRetries:V=!1,mode:ne=null
+    skipIntro:Y=!1,quick:he=!1,keepRetries:V=!1,mode:ne=null,checkpoint=null
   }={}){
-    if(g.mode=ne||(V||he?g.mode:l.settings.mode)||"mission",g.scenario=(V||he?g.scenario:l.settings.scenario)||"expanded",n.level&&n.level.scenario!==g.scenario&&slSwitchScenario(n,g.scenario),V||(g.retries=0),l.show("none"),l.locationCard(!1),a(n.audio,"setPaused",!1),Q(),a(n.weapon,"setVisible",!0),R=!1,Y){
+    if(g.mode=ne||(V||he?g.mode:l.settings.mode)||"mission",g.scenario=g.mode==="cold"?"classic":(V||he?g.scenario:l.settings.scenario)||"expanded",n.level&&n.level.scenario!==g.scenario&&slSwitchScenario(n,g.scenario),V||(g.retries=0),l.show("none"),l.locationCard(!1),a(n.audio,"setPaused",!1),Q(checkpoint),a(n.weapon,"setVisible",!0),R=!1,Y){
       e.fade=0,te();
       return
     }
@@ -340,6 +356,7 @@ function pT(n){
     i.invulnerable=!1,i.enabled=!0,o.show(!0),r.setGameplay&&r.setGameplay(!0),o.setObjective(oe()),A("playing"),ee(!0)
   }
   function oe(){
+    if(g.mode==="cold")return n.squad.objective;
     if(p())return g.waveOn?"守住泊位":g.wave?"喘口气":"机械来袭";
     if(g.allCut&&g.bossAlive)return"击毁铁卫指挥官";
     if(g.allCut)return"登上接应船";
@@ -366,7 +383,7 @@ function pT(n){
   }),addEventListener("keydown",Y=>{
     if(Y.code!=="Enter"&&Y.code!=="NumpadEnter")return;
     if(Y.repeat||Y.defaultPrevented||Y.ctrlKey||Y.metaKey||Y.altKey||document.hidden)return;
-    if(C.state!=="title"||n.studio?.active||n.btRoom||l.panelOpen||editingLayout())return;
+    if(C.state!=="title"||n.studio?.active||n.btRoom||l.panelOpen||n.squad?.settingUp||editingLayout())return;
     const target=Y.target;
     if(target&&target!==window&&target!==document&&target!==document.body&&
        target!==document.documentElement&&target!==n.renderer?.domElement)return;
@@ -527,13 +544,14 @@ function pT(n){
     return Y
   }
   function ge(Y){
-    let he=i.alive?me():null;
+    const cold=g.mode==="cold",busy=n.squad?.busy||n.squad?.seated;
+    let he=i.alive&&!busy?me():null;
     for(let ne of g.relays)ne.cut||(ne===he&&r.down("interact")?(ne.cutting||(ne.cutting=!0,W(ne.o,"cutting")),ne.t+=Y/xi.cutSeconds,n.events.emit("objective:progress",{
       id:ne.id,t:Math.min(1,ne.t)
     }),ne.t>=1&&ce(ne)):ne.t>0&&(ne.t=Math.max(0,ne.t-Y*1.6),ne.cutting&&(ne.cutting=!1,W(ne.o,"live"),n.events.emit("objective:progress",{
       id:ne.id,t:0
     }))));
-    if(g.time>=igNextSupplyCheck){
+    if(!cold&&g.time>=igNextSupplyCheck){
       igNextSupplyCheck=g.time+.5;
       let need=rc6LowSupply(n)||i.health<55;
       let id=need?slNearestSupply(90)?.id||"":"";
@@ -558,6 +576,7 @@ let slSupNear=null;
         c0.bMat.color.setRGB(.15*pulse,2.9*pulse,1.42*pulse)
       }
     }
+    if(busy)return;
     if(!he&&i.alive){
       slSupNear=slNearestSupply(2.5);
       for(let c0 of slSupplies){
@@ -569,7 +588,7 @@ let slSupNear=null;
     }
     he&&!he.cut?o.setPrompt&&o.setPrompt("切断中继 "+he.short,Is(he.t)):slSupNear&&slSupNear.ready?o.setPrompt&&o.setPrompt("领取"+slSupNear.label,Is(slSupNear.t)):o.setPrompt&&o.setPrompt(null);
     let V=s.extraction;
-    if(V&&V.pos){
+    if(!cold&&V&&V.pos){
       let ne=Math.hypot(V.pos.x-i.pos.x,V.pos.z-i.pos.z),ye=ne<(V.radius||2.5)&&Math.abs(V.pos.y-i.pos.y)<3.5;
       ye&&g.allCut&&!g.bossAlive&&i.alive&&!p()?P():ye&&g.allCut&&g.bossAlive&&!p()&&g.extractHint<=0?(g.extractHint=6,o.message("铁卫指挥官仍在封锁航道 — 击毁它后方可登船",3.5)):ye&&!g.allCut&&!p()&&g.extractHint<=0&&(g.extractHint=8,o.message("中继尚未全部切断 — 接应船无法在火力下靠泊",3.5)),g.extractHint=Math.max(0,g.extractHint-Y)
     }
@@ -594,12 +613,13 @@ let slSupNear=null;
     })(),n.events.emit("objective:all",{}),o.radio&&o.radio(rv().all,4.8)):(de(g.cut-1),o.radio?.(Y.o.site+"已断开。下一处可前往"+slPortFocus(g,i.pos).o.site+"。",3.8)),J(),o.setObjective(oe())
   }
   n.events.on("player:dead",()=>{
+    if(n.squad?.enabled&&n.squad.fall())return;
     C.state!=="playing"&&C.state!=="paused"||(r.setGameplay&&r.setGameplay(!1),r.exitLock(),o.setPrompt&&o.setPrompt(null),o.show(!1),o.clearRadio&&o.clearRadio(),l.setDead({
       time:g.time,relays:g.cut,total:g.relays.length,holdout:p()?b():null
     }),A("dead"))
   });
   function P(){
-    i.invulnerable=!0,i.enabled=!1,r.setGameplay&&r.setGameplay(!1),r.exitLock(),o.setPrompt&&o.setPrompt(null),o.show(!1),n.events.emit("extraction:reached",{}),o.clearRadio&&o.clearRadio(),o.radio&&o.radio(rv().done,2.2);
+    i.invulnerable=!0,i.enabled=!1,r.setGameplay&&r.setGameplay(!1),r.exitLock(),o.setPrompt&&o.setPrompt(null),o.show(!1),n.events.emit("extraction:reached",{}),o.clearRadio&&o.clearRadio(),o.radio&&o.radio(g.mode==="cold"?"接应完成，全队撤离。":rv().done,2.2);
     let Y=n.combat&&n.combat.stats||{
       shots:0,hits:0,kills:0
     },he=Y.shots>0?Hn(Y.hits/Y.shots,0,1):null,V=(g.time<270?2:g.time<400?1:0)+(he>=.5?2:he>=.3?1:0)+(g.retries===0?1:0),ne=["狼狈","喧闹","稳健","干净","犀利","精准"][V];
@@ -683,6 +703,7 @@ let slSupNear=null;
     ee(!0)
   });
   function X(){
+    if(n.squad?.settingUp)return true;
     if(l.screen==="none")return false;
     const back=r.uiPressed?.("back"),start=r.uiPressed?.("start");
     if(editingLayout()){
@@ -711,18 +732,20 @@ let slSupNear=null;
     if(X())return false;
     switch(C.state){
       case"title":return Z(Y),!1;
-      case"intro":return e.fade=1-ou(.05,Math.min(M,1.3),E),!_&&E>.25&&(_=!0,l.locationCard(!0)),!T&&E>.9&&(T=!0,o.radio&&o.radio(p()?"守住泊位，迎击来袭机群。利用波次间隙补充物资。":rv().intro,4.2)),r.pressed("pause")?(le(),!1):(E>=M&&(l.locationCard(!1),e.fade=0,te()),!0);
+      case"intro":return e.fade=1-ou(.05,Math.min(M,1.3),E),!_&&E>.25&&(_=!0,l.locationCard(!0)),!T&&E>.9&&(T=!0,o.radio&&o.radio(g.mode==="cold"?"车已到位。去冷链货站取箱，也可以步行前往。":p()?"守住泊位，迎击来袭机群。利用波次间隙补充物资。":rv().intro,4.2)),r.pressed("pause")?(le(),!1):(E>=M&&(l.locationCard(!1),e.fade=0,te()),!0);
       case"playing":{
         if(g.time+=Y,e.fade=j0(e.fade||0,0,6,Y),w>0&&(w-=Y),r.pressed("pause"))return le(),!1;
+        if(n.squad?.enabled)n.squad.update(Y);
+        if(C.state!=="playing")return false;
         if(ge(Y),C.state!=="playing")return!0;
-        salvage.step();
+        if(i.alive&&!n.squad?.seated)salvage.step();
         orbs.step(Y);
         if(C.state!=="playing")return!0;
         $(Y),p()&&y(Y),g.alertT=Math.max(0,g.alertT-Y),g.waveHot=Math.max(0,g.waveHot-Y);
         let he=se();
         g.waveHot>0&&he===0&&!g.queue.length&&g.waveHot<24&&(g.waveHot=0);
         let V=g.allCut||g.queue.length||g.waveHot>0&&he>0?1:g.alertT>0||he>0&&fe(26)?.6:.15;
-        return V!==g.intensity&&(g.intensity=V,a(n.audio,"setIntensity",V)),r.mode==="lock"&&!r.locked&&!r.touch&&r.device!=="pad"&&!n.params.shot&&!n.params.autostart?(I-=Y,I<=0&&(I=6,o.message(r.describeMode(),2.6))):I=1.5,B(Y),!g.lowSaid&&i.alive&&i.health<30&&(g.lowSaid=!0,o.radio&&o.radio(rv().low,3)),!0
+        return V!==g.intensity&&(g.intensity=V,a(n.audio,"setIntensity",V)),r.mode==="lock"&&!r.locked&&!r.touch&&r.device!=="pad"&&!n.params.shot&&!n.params.autostart?(I-=Y,I<=0&&(I=6,o.message(r.describeMode(),2.6))):I=1.5,!n.squad?.seated&&!n.squad?.selecting&&B(Y),!g.lowSaid&&i.alive&&i.health<30&&(g.lowSaid=!0,o.radio&&o.radio(rv().low,3)),!0
       }case"paused":return w>0?w-=Y:r.pressed("pause")&&(l.closePanel()||xe(!1)),!1;
       case"dead":return e.saturation=j0(e.saturation??1,.12,2.2,Y),e.fade=j0(e.fade||0,.55,1.4,Y),E>1.5&&l.screen!=="dead"&&(l.show("dead"),a(n.audio,"setIntensity",.15)),!0;
       case"complete":return e.fade=j0(e.fade||0,.72,.9,Y),e.saturation=j0(e.saturation??1,t*.7,1,Y),E>3.3&&l.screen!=="complete"&&(l.show("complete"),a(n.audio,"setIntensity",.15)),!0

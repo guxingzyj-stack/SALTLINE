@@ -112,7 +112,8 @@ async function cL(){
     }
     await fa("检查枪械",.74),await r("weapon","weapon",()=>I5(t)),await fa("唤醒港口主控",.82),await r("enemies","enemies",()=>W5(t)),await r("hud","hud",()=>sT(t)),t.game=pT(t);
     t.studio=SlStudio(t);
-    t.hero12=slHeroPlay(t)
+    t.hero12=slHeroPlay(t);
+    t.squad=slSquad(t)
   }
   await fa("等待第一缕光",.92);
   try{
@@ -192,7 +193,14 @@ async function cL(){
       }catch(v){
         h.err.sc||(h.err.sc=1,console.error("[loop] showcase update threw: "+(v&&v.stack||v)))
       }
-    }else x&&(h("player",m),h("weapon",m),h("enemies",m),h("explosives",m));
+    }else if(x){
+      const squad=t.squad;
+      if(!squad?.seated)h("player",m);
+      if(!squad?.seated&&(!squad?.enabled||t.player.alive))h("weapon",m);
+      squad?.capture();
+      h("enemies",m);h("explosives",m);
+      squad?.afterFrame()
+    }
     if(t.weapon&&t.weapon.setWetness&&t.level&&t.level.interiorBoxes&&t.level.interiorBoxes[0]){
       let b=slInteriorAt(t.level,t.camera.position);
       c+=((b?.3:1)-c)*Math.min(1,m*(b?.25:.6));

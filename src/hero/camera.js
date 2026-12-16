@@ -136,7 +136,7 @@ function slHeroPlay(n) {
     saveFraming();
   }
   function playable(){
-    return n.game?.state==='playing' && player.alive && !n.btRoom && !n.studio?.active &&
+    return n.game?.state==='playing' && !n.squad?.seated && player.alive && !n.btRoom && !n.studio?.active &&
            !n.bench && !n.params?.cam && document.documentElement.dataset.touchEdit!=='1';
   }
   refresh();
@@ -267,7 +267,8 @@ function slHeroPlay(n) {
       actor.root.visible=false;
       n.scene.add(actor.root);
     }
-    if(actor.role!==slHeroSelected())actor.setRole(slHeroSelected());
+    const role=n.squad?.active?.role||slHeroSelected();
+    if(actor.role!==role)actor.setRole(role);
     const rig=item.rigs?.[item.current], mesh=rig?.blackTide;
     const skin=mesh?.material?.uniforms?.skin?.value;
     if(mesh && (mounted!==mesh.geometry||skin!==finish)) {
@@ -292,7 +293,7 @@ function slHeroPlay(n) {
     ready=true;
     if(button.hidden===playing)button.hidden=!playing;
     if(swapButton.hidden===(playing&&enabled))swapButton.hidden=!(playing&&enabled);
-    if(!playing&&!paused||n.params?.noweapon){
+    if(!playing&&!paused||n.squad?.seated||n.params?.noweapon){
       active=false;extent=width=1;tuck=walk=run=air=crouch=clock=0;
       lastYaw=slot=previousRig=null;empty=false;turn=breath=reload=reloadWeight=swapWeight=kick=impact=hitStrength=0;
       landAt=hitAt=-1;strideX=0;strideZ=1;return;
@@ -327,6 +328,11 @@ function slHeroPlay(n) {
   };
   return {
     set,toggle,prepare,select,setDistance,swap,swapButton,
+    handoff(next){
+      lastYaw=slot=previousRig=null;active=false;extent=width=1;
+      landAt=hitAt=-1;clock=walk=run=turn=kick=air=reload=reloadWeight=swapWeight=0;
+      if(next){side=next.side==='left'?-1:1;enabled=next.enabled;offset=poseSide=side;refresh()}
+    },
     get distance(){return framing},
     get side(){return side===1?'right':'left'},
     get cut(){

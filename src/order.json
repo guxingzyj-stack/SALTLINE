@@ -73,6 +73,11 @@
   "ui/menus.js",
   "game/pickups.js",
   "game/port-flow.js",
+  "ui/crew.js",
+  "game/crew-ai.js",
+  "game/crew-vehicle.js",
+  "game/crew-cold.js",
+  "game/squad.js",
   "game/session.js",
   "game/boot.js"
 ]

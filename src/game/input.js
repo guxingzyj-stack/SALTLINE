@@ -3,6 +3,7 @@ function gE(n){
     key:new Set,mouse:new Set,touch:new Set,pad:new Set
   },r=!1,a=!1,l=0,c=0,u=0,f=[],h=new Set,p=!1;
   const slBlocked={key:new Set,pad:new Set};
+  let waitSticks=false;
   function d(ne){
     if(m.device!==ne){
       m.device=ne;
@@ -25,6 +26,14 @@ function gE(n){
       return i.has(ne)&&(r||mE[ne]===1)
     },pressed(ne){
       return s.has(ne)&&(r||mE[ne]===1)
+    },handoff(){
+      // A held button belongs to the previous controller until released.
+      for(const source of ["key","pad"])
+        for(const action of o[source])slBlocked[source].add(action);
+      for(const source in o)o[source].clear();
+      i.clear();s.clear();h.clear();slNoTouch();u=0;_=false;
+      m.fire=m.ads=m.crouch=m.sprint=false;
+      m.move.x=m.move.y=O=q=0;waitSticks=true;$=false;
     },update:he,endFrame:V,requestLock:w,exitLock:S,setGameplay(ne){
       ne=!!ne;if(ne===r)return;
       r=ne;document.documentElement.dataset.slHudPick=r&&!m.locked?"1":"0";
@@ -80,14 +89,15 @@ function gE(n){
     s.clear(),slNoTouch(),i.clear(),u=0
   }
   addEventListener("keydown",ne=>{
-    let ye=fE[ne.code];
+    let ye=ne.code==="KeyF"&&n.squad?.hasAlternate?"alternate":fE[ne.code];
     if(!ye)return;
     let Te=ne.target;
     Te&&(Te.tagName==="INPUT"||Te.tagName==="SELECT"||Te.tagName==="TEXTAREA")||Te&&Te.tagName==="BUTTON"&&(ne.code==="Space"||ne.code==="Enter"||ne.code==="NumpadEnter")||(r&&(ne.code==="Space"||ne.code.startsWith("Arrow")||ne.code==="ControlLeft")&&ne.preventDefault(),!ne.repeat&&(d("kbm"),v("key",ye,!0)))
   }),addEventListener("keyup",ne=>{
+    if(ne.code==="KeyF")v("key","alternate",false);
     v("key",fE[ne.code],!1)
   }),addEventListener("blur",()=>{
-    slFingers=0;y()
+    slFingers=0;y();n.squad?.cancel()
   });
   let b=ne=>ne===0?"fire":ne===2?"ads":ne===1?"melee":null;
   e.addEventListener("mousedown",ne=>{
@@ -705,6 +715,13 @@ function slBindEdit(){
  if(!R||R.root.__slBound)return;
  R.root.__slBound=true;
  const bar=R.root.querySelector(".t-edit-bar"),note=bar.querySelector("span");
+ let armed=0,resetTimer;
+ const resetButton=bar.querySelector('[data-e=reset]');
+ function disarmReset(){
+   clearTimeout(resetTimer);armed=0;
+   resetButton.dataset.armed="false";resetButton.textContent="复位"
+ }
+ bar.disarmReset=disarmReset;
  let guard=ev=>{
   if(!slEdit||ev.target.closest&&ev.target.closest(".t-edit-bar"))return;
   ev.stopPropagation();ev.preventDefault()
@@ -712,6 +729,7 @@ function slBindEdit(){
  for(let t0 of ["touchstart","touchmove","touchend","touchcancel"])R.root.addEventListener(t0,guard,{capture:true,passive:false});
  R.root.addEventListener("pointerdown",ev=>{
   if(!slEdit||slDrag)return;
+  if(ev.target.closest?.(".t-btn"))disarmReset();
   let b=ev.target.closest&&ev.target.closest(".t-btn");
   if(!b||!R.root.contains(b)||!slPad.keys[b.dataset.a])return;
   ev.preventDefault();ev.stopPropagation();
@@ -743,7 +761,14 @@ function slBindEdit(){
  bar.addEventListener("click",ev=>{
   let b=ev.target.closest&&ev.target.closest("button");
   if(!b||slDrag)return;
-  if(b.dataset.e==="reset"){slApplyLayout(null);window.__sl.onLayoutSave?.(null);note.textContent="已复位"}
+  if(b.dataset.e==="reset"){
+   if(performance.now()>=armed){
+    armed=performance.now()+3000;
+    resetButton.dataset.armed="true";resetButton.textContent="确认复位";
+    resetTimer=setTimeout(disarmReset,3000);return
+   }
+   disarmReset();slApplyLayout(null);window.__sl.onLayoutSave?.(null);note.textContent="已复位"
+  }
   else if(b.dataset.e==="done"){slSetEdit(false);window.__sl.onEditDone?.()}
  })
 }
@@ -754,7 +779,7 @@ function slSetEdit(on){
   slDrag=null;
  }
  slEdit=!!on;if(slEdit){m.orbUI?.cancelAll?.();slClearFire();if(!R)R=J()}if(!R)return;
- slBindEdit();R.root.classList.toggle("edit",slEdit);
+ slBindEdit();R.root.querySelector(".t-edit-bar").disarmReset?.();R.root.classList.toggle("edit",slEdit);
  document.documentElement.dataset.touchEdit=slEdit?"1":"0";
  if(slEdit){slApplyLayout(slCur);R.root.querySelector(".t-edit-bar").querySelector("span").textContent="拖动调整"}
 }
@@ -846,7 +871,7 @@ let le={
     lbAction="";m.gamepad=!1,ue=null,$=!1,se="",fe.fill(0);
     slBlocked.pad.clear();
     for(let ne of[...o.pad])v("pad",ne,!1);
-    m.device==="pad"&&d("kbm")
+    n.squad?.cancel();m.device==="pad"&&d("kbm")
   }
   function re(ne){
     if(O=q=0,h.clear(),!j)return;
@@ -857,6 +882,10 @@ let le={
     }
     ue=ye,m.gamepad=!0;
     let Te=P(ye.axes[0]||0),Re=P(ye.axes[1]||0),Ue=P(ye.axes[2]||0),Ve=P(ye.axes[3]||0),ze=!!(Te||Re||Ue||Ve);
+    if(waitSticks){
+      if(!ze)waitSticks=false;
+      else Te=Re=Ue=Ve=0
+    }
     if(O=Te,q=-Re,r){
       let _e=Math.min(1,Math.hypot(Ue,Ve));
       de=_e>.92?Math.min(1,de+ne/Cz):Math.max(0,de-ne*6);
@@ -869,7 +898,11 @@ let le={
       let Ne=D(ye.buttons[_e])?1:0;
       Ne&&!fe[_e]&&(ze=!0,!r&&xe[_e]&&h.add(xe[_e])),fe[_e]=Ne
     }
-    v("pad","shoulder",ye.mapping==="standard"&&D(ye.buttons[8]));
+    const viewButton=ye.mapping==="standard"&&D(ye.buttons[8]);
+    if(n.squad?.enabled&&r&&n.squad.members.length>1){
+      n.squad.pad(Ue,Ve,viewButton,ne)
+    }else v("pad","shoulder",viewButton);
+    v("pad","alternate",n.squad?.enabled&&r&&D(ye.buttons[11]));
     let Ge=D(ye.buttons[2]);
     Ge&&!se&&(se=p?"interact":"reload"),v("pad","interact",Ge&&se==="interact"),v("pad","reload",Ge&&se==="reload"),Ge||(se="");
     // Bind LB once per press. Changing slots while it is held must not
@@ -878,6 +911,7 @@ let le={
     else if(!lbAction)lbAction=n.game?.orbs?.phase?"phase":"crouch";
     v("pad","phase",lbAction==="phase");
     for(let _e in le){
+      if(_e==="melee"&&n.squad?.hasAlternate){v("pad","melee",false);continue}
       let Ne=le[_e],ke=_e==="crouch"&&lbAction==="crouch";
       for(let je=0;
       je<Ne.length;

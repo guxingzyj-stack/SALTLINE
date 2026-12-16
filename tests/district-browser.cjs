@@ -23,7 +23,7 @@ const shots={
 async function inspect(browser){
   if(capture)fs.mkdirSync(out,{recursive:true});
   const file=process.argv.slice(2).find(a=>!a.startsWith('--'))||
-    path.join(__dirname,'../dist/SALTLINE-Armory-RC24.html');
+    path.join(__dirname,'../dist/SALTLINE-Armory-RC25.html');
   const url=pathToFileURL(file);
   url.search='?q=high&step=1&noaudio=1&dt=0.0416666666666667';
   const page=await browser.newPage({offline:true,deviceScaleFactor:1,

@@ -93,6 +93,8 @@ function check({ ctx, T, BM, su, Sr, v_, gE, pT, slHeroPlay, slThumbLayout }) {
   n.physics = v_(n);
   const input = n.input = gE(n);
   const game = n.game = pT(n), menus = game.menus;
+  // This fixture has the original single-player level and a stub renderer.
+  Object.assign(menus.settings,{mode:'mission',scenario:n.level.scenario});
   const camera = n.hero12 = slHeroPlay(n);
   const A = 0, B = 1, VIEW = 8, START = 9;
   function tick(buttons = [], dt = .05) {

@@ -32,7 +32,18 @@ function xE(n){
       A.pos.copy(G.pos),A.yaw=G.yaw||0,A.pitch=0,A.vel.set(0,0,0),A.health=A.maxHealth,A.alive=!0,A.onGround=!0,A.sprinting=!1,A.crouching=!1,A.invulnerable=!1,A.speed=0,s=zi.eye,o=Nt.standHeight,r=0,a=0,l=!0,c=0,u=0,f=0,h=0,p=d=0,m=0,x.x=x.v=0,v=y=b=g=0,E=0,M=0,T=99,w=0,S=0,R=0,A.hurtPulse=0,C.copy(A.pos);
       let te=t();
       te.damage=0,te.lowHealth=0,te.ads=0,Q(0)
-    },damage(J,G){
+    },takeControl(actor){
+      // Keep the stable player reference used by the legacy render and input modules.
+      // Reset only view-local transients, then recover the selected actor.
+      A.reset(actor);
+      A.pos.copy(actor.pos); A.vel.copy(actor.vel); C.copy(actor.safe||actor.pos);
+      A.yaw=actor.yaw;A.pitch=actor.pitch;
+      A.health=actor.health;A.maxHealth=actor.maxHealth;A.alive=actor.alive;
+      A.crouching=!!actor.crouching;A.onGround=l=actor.onGround!==false;
+      A.enabled=A.alive;A.ads=I=0;T=actor.regen??0;
+      A.speed=Math.hypot(A.vel.x,A.vel.z);
+      Q(0);W(0)
+    },get regen(){return T},damage(J,G){
       !A.alive||A.invulnerable||!(J>0)||(A.health=Math.max(0,A.health-J),T=0,w=Math.min(1,w+.35+J/40),A.addShake(.22+J/70),n.events.emit("player:hit",{
         amount:J,fromPos:G
       }),A.health<=0&&(A.alive=!1,R=0,A.sprinting=!1,n.events.emit("player:dead",{})))

@@ -229,14 +229,14 @@ function slOrbSystem(n,playing){
  const track=()=>({points:Array.from({length:maxSteps+1},()=>new V()),count:0,at:new V(),normal:new V(),ok:false,target:null,surface:""});
  const aim=track(),gp=()=>r.device==="pad";
  let sender="",queue=false,feedback="",hold=0,lastHint="",intro=true,spawnTime=0;
- const api={stock,selected:0,aiming:false,aborting:false,cooldown:0,fields,flights,aim,begin,release,cancel,select,step:tick,reset,clear,refill,blocks,slow};
+ const api={sync,stock,selected:0,aiming:false,aborting:false,cooldown:0,fields,flights,aim,begin,release,cancel,select,step:tick,reset,clear,refill,blocks,slow};
  // A standalone phase skill on the three module-bearing loadouts. The team
  // reserve is shared between slots, never taken from the five throwable stacks.
  const phaseSpec={...slOrbList[0],name:"相位榴弹",tint:"#6cf3ef",phase:true};
  const phaseMax=3;
  const equipped=()=>rc6ByKey.get(n.weapon?.art)?.group===5;
  Object.assign(api,{phase:false,charges:0,recover:0});
- function ready(){return playing()&&p.alive&&!document.hidden}
+ function ready(){return playing()&&p.alive&&!document.hidden&&!n.squad?.seated&&!n.squad?.selecting}
  function sync(){r.orbUI?.sync?.();ui.bar(api)}
  function notify(text,life=1.45){feedback=text;hold=life}
  function begin(owner){
@@ -453,8 +453,8 @@ function slOrbSystem(n,playing){
    if(api.phase!==active||was!==(api.recover>0)){api.phase=active;sync()}
    const cd=api.cooldown>0;api.cooldown=Math.max(0,api.cooldown-dt);if(cd&&api.cooldown===0)sync();
    if(hold>0)hold-=dt;
-   if(!ready()){if(sender||queue)cancel();return}
-   controls();
+   if(!ready()){if(sender||queue)cancel();if(!n.squad?.enabled)return}
+   else controls();
    const repair=fieldTick(dt);
    for(let j=flights.length-1;j>=0;j--)if(travel(flights[j],dt))flights.splice(j,1);
    if(queue)toss();

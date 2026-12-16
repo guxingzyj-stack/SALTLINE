@@ -12,5 +12,5 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo Build complete. Open dist\SALTLINE-Armory-RC21.html to play.
+echo Build complete. Open dist\SALTLINE-Armory-RC25.html to play.
 pause

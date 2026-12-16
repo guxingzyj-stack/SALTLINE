@@ -2,7 +2,7 @@
 'use strict';
 
 /*
- * SALTLINE RC24 离线冒烟测试，建议 Node.js 20 或以上，无需安装 npm 包。
+ * SALTLINE RC25 离线冒烟测试，建议 Node.js 20 或以上，无需安装 npm 包。
  * node tests/smoke.cjs [游戏 HTML 路径] [--all]
  * 只运行自己信任的游戏文件。此脚本执行游戏的内联 JavaScript，不写入游戏或用户存档。
  * --all 会遍历每件装备的所有搭配。测试不依赖浏览器，不覆盖 WebGL 出图和真机触控。
@@ -15,7 +15,7 @@ const { performance } = require('node:perf_hooks');
 const args = process.argv.slice(2);
 const full = args.includes('--all');
 const source = args.find(x => !x.startsWith('--')) ||
-    path.join(__dirname, '..', 'dist', 'SALTLINE-Armory-RC24.html');
+    path.join(__dirname, '..', 'dist', 'SALTLINE-Armory-RC25.html');
 
 function eventTarget() {
   const listeners = new Map();
@@ -66,6 +66,7 @@ function loadGame({checkMeshes=false}={}) {
   const probe = `globalThis.testAPI = {
     ${checkMeshes?'meshTables:[BTGame.r10Parts,sl12Blocks,slRoleBlocks],readMesh:BTGame.slReadMesh,':''}
     T:ut, rc6Catalog, rc6GeoFor, rc6Clean, slHeroModel, slHeroPlay, v_, fv, Pg, UM, su, BM, Sr, gE, pT, slThumbLayout, audioSample:K6,
+    ...(typeof slPortEntry === 'undefined' ? {} : { slPortEntry,slPortPatrol }),
     ...(typeof slHeroRoster === 'undefined' ? {} : { slHeroRoster, slHeroSelected, slHeroSelect }),
     ...(typeof slMobileDisplay === 'undefined' ? {} : { slMobileDisplay })
   };})();`;

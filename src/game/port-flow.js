@@ -40,7 +40,13 @@ function slPortEntry(n,run,type,zone){
       score+=(site.zone===zone?120:0)-Math.abs(dist-38)*.055;
       // Large districts can extend over 100 m. Keep the opening patrol
       // within one short walk of its relay instead of at the far boundary.
-      if(anchor)score-=Math.abs(Math.hypot(pos.x-anchor.x,pos.z-anchor.z)-13)*.24;
+      if(anchor){
+        const gap=Math.hypot(pos.x-anchor.x,pos.z-anchor.z);
+        // Loading a different title map changes the random sequence. Prefer
+        // a point in this relay's district before randomizing within it.
+        if(site.zone===zone&&gap<23)score+=20;
+        score-=Math.abs(gap-13)*.24
+      }
     }else{
       score-=Math.abs(dist-25)*.16;
       if(dist>42)score-=(dist-42)*.5;

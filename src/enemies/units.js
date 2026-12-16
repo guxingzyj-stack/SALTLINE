@@ -211,8 +211,9 @@ function XS(n,e,t,i){
     }),o()<.5&&(rr.set(o()-.5,o(),o()-.5).normalize(),s.fx.sparks(d.pos,rr,3))),d.loop&&(d.loop.setPos(d.pos),d.loop.setPitch(Math.max(.4,1.25-d.dieT*.4)),d.loop.setGain(.5)),E&&(d.type!=="wasp"&&(s.fx.explosion(d.pos,1.2),s.combat&&s.combat.explode&&s.combat.explode(d.pos,gn.explodeRadius,gn.explodeDamage,"enemy")),n.land(d))
   }
   function v(y){
-    let b=s.player,g=n.t;
+    let g=n.t;
     d.fwd.set(Math.sin(d.yaw),0,Math.cos(d.yaw)),d.sensor.set(0,-.17,.27).applyAxisAngle(W1,d.yaw).add(d.pos),n.think(d,y,.4);
+    const b=n.targetFor(d);
     let E=d.mode==="engage",M=d.hp<gn.hp*.5,_=gn.patrolSpeed,T,w,S;
     if(E&&b){
       _=gn.maxSpeed;
@@ -424,7 +425,7 @@ function jS(n,e,t,i){
     return g.maxSpeed=W>1.1?0:Math.min(C*(1-W*.5),.4+N*2.6),!1
   }
   function w(){
-    let k=s.player;
+    let k=n.targetFor(g);
     if(!k)return;
     let C=1/0,A=k.eye||k.pos,F=(Z,Q)=>{
       let W=Math.hypot(Z.x-k.pos.x,Z.z-k.pos.z);
@@ -456,8 +457,9 @@ function jS(n,e,t,i){
     C===1/0&&g.firePos.copy(g.pos),g.firePlayer.copy(k.pos),M(g.firePos,!0),g.es="move",g.esT=0,g.moveT=0,g.bursts=0
   }
   function S(k){
-    let C=s.player,A=n.t;
+    let A=n.t;
     g.fwd.set(Math.sin(g.yaw),0,Math.cos(g.yaw)),g.sensor.copy(g.headPos),n.think(g,k,.55),g.mode!==g.modeSeen&&(g.modeSeen=g.mode,g.hasGoal=!1,g.path=null,g.waitT=0,g.mode==="engage"?w():(g.es==="tele"||g.es==="burst")&&(n.releaseToken(g),g.es="move")),g.wantYaw=g.yaw,g.maxSpeed=0,g.cool-=k,g.lungeCd-=k;
+    const C=n.targetFor(g);
     let F=null,H=null,N=0,Z=!1,Q=C?Math.hypot(C.pos.x-g.pos.x,C.pos.z-g.pos.z):1e9;
     if(g.mode==="patrol"){
       if(g.hasGoal)T(k,c0.patrolSpeed)&&(g.waitT=1.5+o()*3);

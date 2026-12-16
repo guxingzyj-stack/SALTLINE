@@ -4,7 +4,7 @@
 // node tests/map-check.cjs [游戏 HTML 路径]
 // 复用发布页中的场景、物件、碰撞和寻路代码。材质使用游戏自带的离线占位实现。
 const assert = require('node:assert/strict');
-const { T, v_, fv, Pg, UM, su, BM, Sr } = require('./smoke.cjs').loadGame();
+const { T, v_, fv, Pg, UM, su, BM, Sr, slPortPatrol, slPortEntry } = require('./smoke.cjs').loadGame();
 
 function checkMap(scenario) {
   const n = {
@@ -39,6 +39,22 @@ function checkMap(scenario) {
   }
 
   assert.equal(n.level.scenario, scenario);
+  if(slPortEntry){
+    const game={...n,player:{pos:playerStart.pos}};
+    for(let seed=1;seed<=64;seed++){
+      game.rng=su(seed);game.enemies={list:[]};
+      const run={time:0,used:new Map()};
+      const patrol=slPortPatrol(n.level,{gull:1,hound:1,mech:1,wasp:1},1,3);
+      for(const {type,zone} of patrol){
+        const point=slPortEntry(game,run,type,zone),anchor=n.level.objectives.find(o=>o.zone===zone).pos;
+        assert(point&&Math.hypot(point.x-anchor.x,point.z-anchor.z)<23,
+          scenario+' '+zone+' 巡逻距离不符，种子 '+seed+'，位置 '+point?.toArray());
+        assert(Math.hypot(point.x-playerStart.pos.x,point.z-playerStart.pos.z)>=22);
+        game.enemies.list.push({pos:point,alive:true})
+      }
+    }
+    console.log('通过   '+scenario+' 三个新区开局的 64 组随机种子')
+  }
   const {min:lo,max:hi}=n.physics.bounds;
   assert.equal((hi.x-lo.x)*(hi.z-lo.z),3*80*60);
   const {blocked,w,h,cell,minX,minZ}=nav._grid();

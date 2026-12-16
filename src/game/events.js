@@ -2,7 +2,11 @@ function ey(n){
   let e={
     shots:0,hits:0,kills:0
   };
-  return n.events.on("enemy:killed",()=>{
+  return n.events.on("enemy:killed",event=>{
+    if(n.squad?.attacker){
+      event.crewId=n.squad.attacker.id;
+      return
+    }
     e.kills++
   }),{
     stats:e,reset(){
@@ -32,7 +36,10 @@ function ey(n){
       damage:o=6,range:r=200
     }={}){
       let a=n.physics.raycast(i,s,r),l=a?a.dist:r,c=n.player;
-      if(c&&c.alive){
+      if(n.squad?.enabled){
+        const hit=n.squad.impactTarget(i,s,l);
+        if(hit)return hit.damage(o,i),!0;
+      }else if(c&&c.alive){
         let u=a5.copy(c.pos);
         u.y+=1;
         let f=u.sub(i).dot(s);
@@ -55,6 +62,13 @@ function ey(n){
       if(a&&a.alive){
         let l=a5.copy(a.pos).setY(a.pos.y+1).distanceTo(i);
         l<s&&n.physics.lineOfSight(i,a5.copy(a.pos).setY(a.pos.y+1))&&a.damage(o*.5*(1-l/s),i)
+      }
+      if(n.squad?.enabled&&(r==="enemy"||r==="explosive")){
+        for(const member of n.squad.members){
+          if(member===n.squad.active||!member.alive)continue;
+          const spot=a5.copy(member.pos).setY(member.pos.y+1),dist=spot.distanceTo(i);
+          if(dist<s&&n.physics.lineOfSight(i,spot))member.damage(o*.5*(1-dist/s),i)
+        }
       }
       r==="explosive"&&(e.blasts=(e.blasts||0)+1)
     }

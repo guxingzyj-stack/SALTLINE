@@ -13,7 +13,7 @@ async function check(browser) {
   const errors = [];
   page.on('pageerror', e=>errors.push(String(e)));
   page.on('request', req=>{if(/^https?:/.test(req.url())) errors.push(req.url())});
-  const file = pathToFileURL(process.argv[2] || path.join(__dirname,'../dist/SALTLINE-Armory-RC24.html'));
+  const file = pathToFileURL(process.argv[2] || path.join(__dirname,'../dist/SALTLINE-Armory-RC25.html'));
   file.search = '?q=medium&step=1&dt=0.05&noaudio=1';
   await page.goto(file.href,{waitUntil:'domcontentloaded',timeout:120000});
   await page.waitForFunction(()=>window.__ready && __step===0,null,{timeout:120000});

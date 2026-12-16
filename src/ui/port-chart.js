@@ -32,6 +32,19 @@ function slDrawChart(el,n){
       <rect x="-12" y="-12" width="24" height="24" rx="2" fill="${lead?"#ffc36a":"#0b2637"}" stroke="${lead?"#ffe1ae":"#64d2ff"}" stroke-width="2"/>
       <text text-anchor="middle" y="7" font-size="20" font-weight="700" fill="${lead?"#142331":"#b2e9ff"}">${relay.short}</text></g>`;
   }
+  if(n.squad?.enabled){
+    function point(pos,text,color){
+      const x=X(pos.x),y=Z(pos.z);
+      blocked.push([x,y,11]);
+      markers+='<g transform="translate('+x+' '+y+')"><circle r="11" fill="#0b2637" stroke="'+color+'" stroke-width="2"/><text text-anchor="middle" y="5" font-size="13" font-weight="bold" fill="'+color+'">'+text+'</text></g>'
+    }
+    const squad=n.squad;
+    for(const m of squad.members){
+      if(m!==squad.active&&!m.retired&&m.seat<0)point(m.pos,m.alive?m.id+1:"+",m.alive?"#8ff4e7":"#ffa16d")
+    }
+    if(squad.car?.ready&&!squad.seated)point(squad.car.pos,"车","#d7eaf4");
+    if(squad.target())point(squad.target(),"◆","#ffc36a")
+  }
   const anchors={west:[-57,12],north:[-12,-54],south:[-9,52]};
   for(const {id,label} of level.districts){
     const [x,z]=anchors[id],cx=X(x),az=Z(z);

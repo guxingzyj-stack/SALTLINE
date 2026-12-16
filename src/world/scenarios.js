@@ -424,6 +424,7 @@ function Pg(n,sc){
   if(!id){
     try{let s0=JSON.parse(localStorage.getItem("saltline.settings.v1")||"null");if(s0&&s0.scenario)id=s0.scenario}catch{}
   }
+  if(!id&&slFirstMission(n.params))id="classic";
   return id==="classic"?PgClassic(n):PgExpanded(n);
 }
 function slSwitchScenario(n,sc){

@@ -24,6 +24,7 @@ def main():
     # the vendor copyright and license comments in its inline scripts.
     files = {
         'SALTLINE.html': html,
+        'RC25-试玩说明.txt': (ROOT / 'docs/RC25-试玩说明.txt').read_bytes(),
         '桌面版上手指南.txt': (ROOT / 'docs/桌面版上手指南.txt').read_bytes(),
         'ThirdParty.txt': (ROOT / 'docs/ThirdParty.txt').read_bytes(),
     }

@@ -143,7 +143,7 @@ async function checkDevice(browser,phone) {
   page.on('pageerror',e=>errors.push(String(e)));
   page.on('request',r=>{if(/^https?:/.test(r.url())) errors.push(r.url())});
   page.on('console',m=>{if(m.type()==='error') errors.push(m.text().slice(0,240))});
-  const url=pathToFileURL(process.argv[2] || path.join(__dirname,'../dist/SALTLINE-Armory-RC24.html'));
+  const url=pathToFileURL(process.argv[2] || path.join(__dirname,'../dist/SALTLINE-Armory-RC25.html'));
   url.search='?q=low&step=1&dt=.04&noaudio=1&seed=4207';
   try {
     await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:120000});

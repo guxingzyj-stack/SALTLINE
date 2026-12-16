@@ -6,6 +6,7 @@
 /.playwright-cli/
 /dist/*
 !/dist/SALTLINE-Armory-RC24.html
+!/dist/SALTLINE-Armory-RC25.html
 
 node_modules/
 __pycache__/

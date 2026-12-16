@@ -77,7 +77,7 @@ var lT="saltline.settings.v1",tL={
   classic:["4 号泊位 · 经典泊位 · 05:42","切断四处中继，返回码头。顺序不限"],expanded:["盐线要塞 · 4 号泊位扩展区 · 18:17","切断五处中继，返回码头。顺序不限"]
 },nLC={
   mission:"前往冷链货站、机修车间、铁路货场和临海码头，按任意顺序切断四处中继。",holdout:"在任意区域迎战机动编队。每波结束后可前往补给点休整。"
-},cT=[[1,"贴身"],[2,"四分之三"],[3,"紧凑"]],uT=[["mission","任务"],["holdout","固守"]],nL={
+},cT=[[1,"贴身"],[2,"四分之三"],[3,"紧凑"]],uT=[["cold","冷链抢运"],["mission","任务"],["holdout","固守"]],nL={
   mission:"前往潮汐电站、净水工区、雷达中心、北哨高台和指挥塔顶，按任意顺序切断五处中继。",holdout:"在任意区域迎战机动编队。每波结束后可前往补给点休整。"
 },ab=[["standard","标准"],["hard","困难"],["brutal","残酷"]],aaT=[["off","关"],["low","弱"],["mid","中"],["high","强"]],asT=[["low","低"],["mid","中"],["high","高"],["sync","同步"]],wfT=[["raw","硬核"],["tactical","战术"],["smooth","柔和"],["arcade","稳枪"]],slWf={
   raw:{
@@ -108,12 +108,23 @@ function slSanLayout(L){
     return null
   }
 }
-function iL(){
+function slFirstMission(params){
+  // Keep saved choices and explicit launch modes intact.
+  if(params?.autostart||params?.shot||params?.mode&&params.mode!=="cold")return false;
+  try{return !localStorage.getItem(lT)}catch{return true}
+}
+function iL(params){
   let n={
-    ...tL
+    ...tL,...(slFirstMission(params)?{mode:"cold",scenario:"classic"}:{})
   };
   try{
     let e=JSON.parse(localStorage.getItem(lT)||"null");
+    if(e&&typeof e==="object"){
+      if(Number.isInteger(e.crew)&&e.crew>=1&&e.crew<=4)n.crew=e.crew;
+      if(Number.isInteger(e.coldCrew)&&e.coldCrew>=1&&e.coldCrew<=4)n.coldCrew=e.coldCrew;
+      if(Array.isArray(e.crewRoles))n.crewRoles=e.crewRoles.slice(0,4).map(id=>typeof id==="string"?id:null);
+      if(Array.isArray(e.crewSlots))n.crewSlots=e.crewSlots.slice(0,4).map(v=>Number.isInteger(v)&&v>=0&&v<5?v:0);
+    }
     e&&typeof e=="object"&&((e.quality==="auto"||fT.some(t=>t[0]===e.quality))&&(n.quality=e.quality),Number.isFinite(e.sens)&&(n.sens=Math.min(3,Math.max(.2,e.sens))),n.invertY=!!e.invertY,Number.isFinite(e.volume)&&(n.volume=Math.min(1,Math.max(0,e.volume))),Number.isFinite(e.fov)&&(n.fov=Math.min(95,Math.max(60,e.fov))),scT.some(t=>t[0]===e.scenario)&&(n.scenario=e.scenario),todT.some(t=>t[0]===e.tod)&&(n.tod=e.tod),wxT.some(t=>t[0]===e.weather)&&(n.weather=e.weather),dnT.some(t=>t[0]===e.density)&&(n.density=e.density),ab.some(t=>t[0]===e.difficulty)&&(n.difficulty=e.difficulty),uT.some(t=>t[0]===e.mode)&&(n.mode=e.mode),cT.some(t=>t[0]===e.view)&&(n.view=e.view),aaT.some(t=>t[0]===e.aimAssist)&&(n.aimAssist=e.aimAssist),asT.some(t=>t[0]===e.adsSens)&&(n.adsSens=e.adsSens),wfT.some(t=>t[0]===e.weaponFeel)&&(n.weaponFeel=e.weaponFeel),tsT.some(t=>t[0]===e.touchSize)&&(n.touchSize=e.touchSize),n.lefty=!!e.lefty,Number.isFinite(e.touchSens)&&(n.touchSens=Math.min(2.5,Math.max(.4,e.touchSens))),Number.isFinite(e.gyroSens)&&(n.gyroSens=Math.min(3,Math.max(.3,e.gyroSens))),n.layout=slSanLayout(e.layout),n.grip=e.grip==="claw"?"claw":"duo",n.customGrip=e.customGrip==="claw"?"claw":"duo",n.manual=!!n.layout&&e.manual!==false,n.customLefty=typeof e.customLefty==="boolean"?e.customLefty:n.lefty,n.adsMode=e.adsMode==="hold"?"hold":"tap",n.stickMode=e.stickMode==="fixed"?"fixed":"float")
   }catch{}
   return n
