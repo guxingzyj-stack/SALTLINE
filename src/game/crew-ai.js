@@ -1,3 +1,28 @@
+// The two visible escorts start in the outer thirds of the frame. Space
+// behind either shoulder stays clear, including when the view is mirrored.
+// Narrow alleys have an inner option, then the controller's radial fallback.
+const slCrewSpacing=[
+  [],
+  [[-2.65,2.22],[-2.27,1.38],[-1.76,.6],[-1.7,-.52]],
+  [[2.76,1.56],[2.52,1.03],[2.12,.52],[1.72,-.37]],
+  [[-1.49,-2.53],[1.49,-2.53],[0,-3.08],[0,-2.76]]
+];
+function slCrewSpot(nav,origin,slot,yaw,out,accept){
+  const sn=Math.sin(yaw),cs=Math.cos(yaw);
+  for(const [side,ahead] of slCrewSpacing[slot]){
+    out.set(origin.x+cs*side-sn*ahead,origin.y,origin.z-sn*side-cs*ahead);
+    if(nav.isWalkable(out.x,out.z)&&nav.clearLine(origin,out)&&(!accept||accept(out)))return out;
+  }
+  return null;
+}
+function slCrewSpawn(n,origin,id,yaw,members){
+  if(!id)return origin.clone();
+  return slCrewSpot(n.physics.nav,origin,id,yaw,new K,point=>{
+    point.y=n.physics.groundHeight(point.x,point.z,origin.y+.28);
+    return Math.abs(point.y-origin.y)<.4&&!members.some(m=>m.pos.distanceToSquared(point)<1.4**2);
+  });
+}
+
 // Field-only roster. Reuse the same animated joints as the playable hero.
 // Nearby AI use a clustered mesh instead of drawing three extra hero meshes.
 // Keep normals, palette seams and material bands on the surviving corners.
@@ -8,11 +33,15 @@ function slCrewMesh(T,source,step){
   // The first point in a cell can be an outlier on the far edge of a
   // bevel. Preserve the centre of each suit patch and keep hard normals
   // and finish seams per corner instead of tearing the surface into spikes.
+  const tint=source.attributes.tint?.array;
   const centres=source.attributes.coat?new Float32Array(p.length):null;
   const samples=centres&&new Uint32Array(representative.length);
   for(let i=0,j=0;j<p.length;i++,j+=3){
     const x=Math.round(p[j]/step),y=Math.round(p[j+1]/step),z=Math.round(p[j+2]/step);
-    const id=x+4096*(y+4096*z);
+    // Keep the coloured inset, the shell around it and the fabric beneath
+    // on separate surfaces. Folding them into one cell causes z-fighting.
+    const pigment=centres?tint[j]+256*tint[j+1]:0;
+    const id=x+2048*(y+2048*(z+2048*pigment));
     let selected=cells.get(id);
     if(selected===undefined)cells.set(id,selected=i);
     representative[i]=selected;
@@ -55,8 +84,9 @@ function slCrewMesh(T,source,step){
 
 function slCrewAI(n,squad){
   const T=n.THREE,world=n.physics,nav=world.nav;
-  const roster=new Map(),meshes=new Map();
+  const roster=new Map(),meshes=new Map(),pins=[];
   squad.packFor=m=>roster.get(m)?.actor?.parts.pack;
+  squad.controlParts=m=>roster.get(m)?.actor?.control;
   const scene=Object.create(n); // slHeroLighting samples the actor's own position.
   const end=new K,low=new K,high=new K,spot=new K,from=new K,direction=new K;
   const mobile=n.quality.name==='low'||n.input.touch;
@@ -106,25 +136,65 @@ function slCrewAI(n,squad){
     return meshes.get(key);
   }
   function makeActor(mate){
-    const actor=slHeroModel(T,true);
-    actor.setRole(mate.role);
+    const actor=slHeroModel(T,true,null,null,mate.role);
+    actor.control=mobile?{}:null;
+    actor.levels=[];
     // Keep the same mesh on both sides of boarding. The open cockpit puts
     // the helmet, shoulders and hands close to the camera even on phones.
-    const detail=mobile?.82:n.quality.name==='medium'?.56:.36;
+    const detail=mobile?.78:n.quality.name==='medium'?.53:.33;
     for(const [key,part] of Object.entries(actor.parts)){
+      // Its shader indexes the finger islands by the original gl_VertexID.
+      if(key==='handL')continue;
       const original=part.geometry;
-      const unit=key==='head'||key.startsWith('hand')?6:/^(boot|shin|pack)/.test(key)?15:10;
+      const unit=key==='head'||key.startsWith('hand')?6:key==='pack'?11:/^(boot|shin)/.test(key)?15:10;
       part.geometry=lite(original.userData.roleToken||key,original,unit*detail);
-      if(part.geometry!==original)slReleasePart(original);
+      // Switching control previously decoded the new role in the same
+      // frame, then threw it away on the next switch. Keep a reference to
+      // each already-decoded original needed by the shoulder camera. Phones
+      // retain only the head and pack, reusing the existing near LOD elsewhere.
+      if(part.geometry!==original){
+        if(mobile&&key!=='head'&&key!=='pack'){
+          actor.control[key]=part.geometry;
+          if(!part.geometry.boundingBox)part.geometry.computeBoundingBox();
+          slReleasePart(original);
+        }else if(original.userData.roleToken)pins.push(original);
+      }
+      if(part.geometry.index.count>3000)
+        actor.levels.push({part,near:part.geometry,step:unit*(mobile?2.15:1.64)});
     }
     actor.root.scale.setScalar(1.86/820);
     actor.root.visible=false;
     n.scene.add(actor.root);
     return actor;
   }
+  // Build at most one extra part per tick, only for members who actually
+  // leave the near area. Near copies are also the source for the merged seats.
+  let lodBudget=0;
+  const begin=mobile?9:15,back=begin-2;
+  function detailFor(s,d){
+    const radius=s.distant?back:begin;
+    const distant=d>radius*radius;
+    if(!distant&&!s.distant)return;
+    s.distant=distant;
+    for(const slot of s.actor.levels){
+      if(distant&&!slot.far){
+        const key='far:'+slot.near.uuid;
+        if(!meshes.has(key)){
+          if(!lodBudget)continue;
+          lodBudget--;
+        }
+        slot.far=lite(key,slot.near,slot.step);
+      }
+      slot.part.geometry=distant?slot.far:slot.near;
+    }
+  }
+  function fieldMesh(geo){
+    if(!geo.boundingSphere)geo.computeBoundingSphere();
+    return lite(geo.uuid,geo,Math.max(.001,geo.boundingSphere.radius/(mobile?43:62)));
+  }
   function equip(mate,state){
     const actor=state.actor;
-    const rig=n.weapon.rigs?.[mate.kit?.current],mesh=mate.alive&&rig?.blackTide;
+    const rig=squad.rigFor?.(mate)??n.weapon.rigs?.[mate.kit?.current],mesh=mate.alive&&rig?.blackTide;
     if(!mesh){
       if(state.gear){actor.equip(null,null,null);state.gear=null}
       return;
@@ -132,28 +202,48 @@ function slCrewAI(n,squad){
     if(state.gear===mesh.geometry)return;
     state.gear=mesh.geometry;
     actor.equip(mesh.geometry,rig.rc6entry,mesh.material);
-    const geo=mesh.geometry;
-    if(!geo.boundingSphere)geo.computeBoundingSphere();
-    actor.item.geometry=lite(geo.uuid,geo,Math.max(.001,geo.boundingSphere.radius/(mobile?43:62)));
+    actor.item.geometry=fieldMesh(mesh.geometry);
   }
 
   // Composite after the game post-process. On phones the scene may render
   // at 70% scale, but crew IDs should remain crisp at the native UI scale.
-  function badge(){
+  function badge(m){
     const el=document.createElement('div');
     el.className='sl-crew-label';
     el.setAttribute('aria-hidden','true');
     el.style.cssText='position:absolute;top:0;left:0;pointer-events:none;white-space:nowrap;'+
-      'background:#071d2bd9;letter-spacing:.04em;padding:1px 6px;border-radius:2px;'+
-      'border-bottom:2px solid currentColor;font:700 12px/16px var(--f-mono),sans-serif';
+      'background:linear-gradient(100deg,#071d2bee,#071d2bbe);letter-spacing:.04em;'+
+      'padding:1px 6px;border-radius:2px;border-bottom:1px solid currentColor;'+
+      'box-shadow:0 2px 5px #0014203d;font:700 12px/16px var(--f-mono),sans-serif';
     const tick=document.createElement('i');
     tick.style.cssText='position:absolute;top:100%;left:50%;transform:translateX(-50%);'+
-      'border:5px solid transparent;border-top-color:currentColor';
-    const label=document.createElement('span');
-    el.append(label,tick);el.hidden=true;
-    return {el,label,value:'',x:0,y:0};
+      'border:4px solid transparent;border-top-color:currentColor';
+    const code=document.createElement('b'),label=document.createElement('span');
+    label.style.color='#f4faff';
+    el.append(code,label,tick);el.hidden=true;
+    const color=['','#65e8b6','#61d1ff','#ffda68','#ff8766','#c7b2ff','#ffaa53'][Number(m.role)];
+    code.textContent=String(m.id+1).padStart(2,'0');
+    return {el,label,color,value:null,x:0,y:0};
   }
-  const projected=new K,placed=[];
+  // The simulation runs before the camera moves. Use this frame's resolved
+  // shoulder after the collision sweep, even immediately after switching.
+  // A small release margin stops a stationary companion blinking on and off.
+  squad.frameCrew=function(camera){
+    if(!squad.enabled||!roster.size)return;
+    const eye=camera.position,dx=n.player.eye.x-eye.x,dz=n.player.eye.z-eye.z;
+    const reach=dx*dx+dz*dz;
+    for(const [m,s] of roster){
+      if(m.seat>=0||m===squad.active||m.retired||!s.inRange)continue;
+      const x=m.pos.x-eye.x,z=m.pos.z-eye.z,y=eye.y-m.pos.y;
+      const margin=s.obscured?.16:0;
+      const t=reach>.1?clamp((x*dx+z*dz)/reach,0,1):0;
+      const body=(x-dx*t)**2+(z-dz*t)**2;
+      s.obscured=y>-.4&&y<(m.alive?2.26:1.76)&&
+        (x*x+z*z<(1.04+margin)**2||body<(.59+margin)**2);
+      s.actor.root.visible=!s.obscured;
+    }
+  };
+  const projected=new K,labelPosition=new K,placed=[];
   squad.drawLabels=function(container){
     if(!squad.enabled||!roster.size)return;
     const camera=n.hero12?.hudCamera||n.camera;
@@ -163,18 +253,19 @@ function slCrewAI(n,squad){
       const badge=s.badge,{el}=badge;
       const visible=n.game.state==='playing'&&m!==squad.active&&s.actor?.root.visible&&m.seat<0&&!m.retired;
       if(!visible){el.hidden=true;continue}
-      projected.copy(m.pos);projected.y+=m.down>0?1.58:2.01;
-      const blocked=!world.lineOfSight(camera.position,projected);
-      projected.project(camera);
-      if((blocked&&!m.down)||projected.z>1||projected.z<0||Math.abs(projected.x)>.9||Math.abs(projected.y)>.85){
+      labelPosition.copy(m.pos);labelPosition.y+=m.down>0?1.58:2.01;
+      projected.copy(labelPosition).project(camera);
+      if(projected.z>1||projected.z<0||Math.abs(projected.x)>.9||Math.abs(projected.y)>.85){
         el.hidden=true;continue;
       }
+      const blocked=!world.lineOfSight(camera.position,labelPosition);
+      if(blocked&&!m.down){el.hidden=true;continue}
       if(!el.parentElement)container.appendChild(el);
-      const code=String(m.id+1).padStart(2,'0');
-      const text=m.down>0?code+' +'+Math.ceil(m.down)+'s':innerHeight>510?code+' '+m.name:code;
+      const text=m.down>0?' +'+Math.ceil(m.down)+'s':innerHeight>510?' '+m.name:'';
       if(badge.value!==text){
-        badge.label.textContent=badge.value=text;
-        el.style.color=m.down>0?'#ffbf69':'#a2f5e9';
+        badge.label.textContent=text;
+        el.style.color=m.down>0?'#ffbf69':badge.color;
+        badge.value=text;
       }
       const x=Math.round((projected.x+1)*innerWidth*.5);
       let y=Math.round((1-projected.y)*innerHeight*.5);
@@ -191,9 +282,22 @@ function slCrewAI(n,squad){
     }
   };
   function enlist(m){
-    const state={badge:badge(),actor:makeActor(m),phase:m.id,run:0,walk:0,air:0,turn:0,sx:0,sz:1,
+    const state={badge:badge(m),actor:makeActor(m),phase:m.id,run:0,walk:0,air:0,turn:0,sx:0,sz:1,
       route:null,goal:new K,planning:0,mode:'',way:0,pose:0,
-      enemy:null,enemyId:null,check:0,cooldown:.52+m.id*.18,kick:0};
+      enemy:null,enemyId:null,check:0,cooldown:.52+m.id*.18,kick:0,combat:.28,crouch:0};
+    // Assemble the shared seat buffers during deployment. A boarding event
+    // updates the pose only, even when the entire team gets in at once.
+    if(squad.car)state.rider=slCrewSeat(T,state.actor,mobile);
+    // The player can hand back either outfit. Prepare the other display
+    // mesh and animation bindings before attaching the current outfit.
+    for(const slot of m.kit?.slots||[]){
+      if(slot.id===m.kit.current)continue;
+      const rig=n.weapon.crewRig?.(slot.art),mesh=rig?.blackTide;
+      if(!mesh)continue;
+      state.actor.equip(mesh.geometry,rig.rc6entry,mesh.material);
+      fieldMesh(mesh.geometry);
+      state.actor.equip(null,null,null);
+    }
     equip(m,state);
     roster.set(m,state);
     return state;
@@ -201,14 +305,17 @@ function slCrewAI(n,squad){
   function clear(){
     unsubscribe?.();unsubscribe=null;
     for(const s of roster.values()){
+      detailFor(s,0);
       s.rider?.dispose();
       s.actor?.dispose();
       s.badge.el.remove();
     }
     for(const geo of meshes.values())geo.dispose();
+    for(const original of pins)slReleasePart(original);
+    pins.length=0;
     roster.clear();meshes.clear();
     for(const enemy of n.enemies.list)enemy.crewFocus=null;
-    time=0;leader=null;squad.attacker=null;placed.length=0;delete scene.player;
+    time=0;lodBudget=0;leader=null;squad.attacker=null;placed.length=0;delete scene.player;
   }
   function reset(){
     clear();
@@ -237,14 +344,15 @@ function slCrewAI(n,squad){
       // When the leader is in a vehicle, leave the boarding areas clear.
       const count=squad.members.length,slot=(m.id-squad.active.id+count)%count;
       const riding=squad.active.seat>=0;
-      const side=(slot===1?-1:slot===2?1:0)*(riding?3.3:2.35);
-      const back=side ? (riding?3.3:-1.7) : 4.1;
-      const sin=Math.sin(heading),cos=Math.cos(heading);
-      goal.copy(n.player.pos);
-      goal.x+=side*cos+back*sin;goal.z+=back*cos-side*sin;
       stop=.63;
-      if(!nav.isWalkable(goal.x,goal.z)||(!riding&&!nav.clearLine(n.player.pos,goal))){
-        goal.copy(n.player.pos);stop=riding?3.6:1.6;
+      if(riding){
+        const side=slot===1?-3.3:slot===2?3.3:0,back=side?3.3:4.1;
+        const sin=Math.sin(heading),cos=Math.cos(heading);
+        goal.copy(n.player.pos);
+        goal.x+=side*cos+back*sin;goal.z+=back*cos-side*sin;
+        if(!nav.isWalkable(goal.x,goal.z)){goal.copy(n.player.pos);stop=3.6}
+      }else if(!slCrewSpot(nav,n.player.pos,slot,heading,goal)){
+        goal.copy(n.player.pos);stop=1.6;
       }
     }
     const distance=gap(pos,goal);
@@ -325,9 +433,10 @@ function slCrewAI(n,squad){
   // no player inventory and must not be credited as an individual score.
   function support(m,s,dt){
     s.kick*=Math.exp(-dt*13);s.cooldown=Math.max(0,s.cooldown-dt);s.check-=dt;
-    if(!m.alive||m.busy||m.destination||m.kit?.animation){s.enemy=null;s.check=0;return}
+    if(!m.alive||m.busy||m.kit?.animation){s.enemy=null;s.check=0;s.turn=approach(s.turn,0,12,dt);return}
+    if(m.destination){s.enemy=null;s.check=0}
     if(s.enemy&&(!s.enemy.alive||s.enemy.id!==s.enemyId))s.enemy=null;
-    if(s.check<=0){
+    if(!m.destination&&s.check<=0){
       s.check=.25+.035*m.id;
       let best=22*22;
       s.enemy=null;
@@ -347,7 +456,11 @@ function slCrewAI(n,squad){
     else if(m.order==='follow')yaw=heading;
     const angle=turn(m.yaw,yaw);
     s.turn=approach(s.turn,clamp(-angle*2,-1,1),12,dt);
-    m.yaw+=clamp(angle,-dt*5,dt*5);
+    const swivel=clamp(angle,-dt*5,dt*5);
+    m.yaw+=swivel;
+    // Stationary turns still move the feet. Use the hero's pivot cadence
+    // so that a quarter-turn is a short shuffle rather than a sliding sole.
+    s.phase=(s.phase+Math.PI*Math.min(Math.abs(swivel),4.2*dt)*(1-s.walk)*(1-s.air)/.9)%(Math.PI*2);
     m.pitch=approach(m.pitch,clamp(pitch,-1,1),9,dt);
     if(s.enemy&&s.cooldown<=0&&Math.abs(angle)<.24&&canAssist(m,s.enemy)){
       from.copy(m.eye);from.y-=.18;
@@ -365,6 +478,7 @@ function slCrewAI(n,squad){
     // passenger needs exactly the same seated figure as a computer teammate.
     if(m.seat>=0&&!m.retired&&squad.car){
       if(!s.riding){
+        detailFor(s,0);
         s.riding=true;s.badge.el.hidden=true;
         s.actor.equip(null,null,null);s.gear=null;
         s.rider??=slCrewSeat(T,s.actor,mobile);
@@ -377,25 +491,29 @@ function slCrewAI(n,squad){
     }
     const hidden=m===squad.active||m.retired;
     const d=m.pos.distanceToSquared(n.player.pos);
-    if(hidden||d>range*range){
+    s.inRange=!hidden&&d<=range*range;
+    if(!s.inRange){
+      s.obscured=false;
       s.actor.root.visible=false;
       s.badge.el.hidden=true;
       return;
     }
     const actor=s.actor;
-    const camera=n.hero12?.active?n.hero12.cameraPos:n.player.eye;
-    const near=Math.hypot(camera.x-m.pos.x,camera.z-m.pos.z)<.66;
-    actor.root.visible=!near;
+    detailFor(s,d);
+    actor.root.visible=true;
     actor.root.position.copy(m.pos);
     actor.root.rotation.y=Math.PI+m.yaw;
-    if(near)return;
+    const aim=m.alive?(s.enemy?1:.28):0,bend=m.alive?(m.busy?.85:m.crouching&&m.order==='hold'?1:0):1;
+    s.combat=dt?approach(s.combat,aim,12,dt):aim;
+    s.crouch=dt?approach(s.crouch,bend,14,dt):bend;
     s.pose-=dt;
     if(dt&&s.pose>0&&s.alive===m.alive)return;
-    s.pose=d>400 ? .105 : d>100 ? .054 : 0;s.alive=m.alive;
+    const resting=!s.enemy&&!m.busy&&!m.kit?.animation&&s.walk<.02&&Math.abs(s.turn)<.02&&s.air<.02;
+    s.pose=d>400 ? .105 : d>100 ? .054 : resting&&mobile ? .04 : 0;s.alive=m.alive;
     equip(m,s);
     const animation=m.alive&&m.kit?.animation;
-    actor.pose({time:time+m.id*.48,combat:m.alive?(s.enemy?1:.28):0,
-      pitch:m.alive?m.pitch:-.76,crouch:m.alive?(m.busy ? .85 : 0):1,
+    actor.pose({time:time+m.id*.48,combat:s.combat,
+      pitch:m.alive?m.pitch:-.76,crouch:s.crouch,
       reload:animation?.T>0?animation.t/animation.T:0,reloadWeight:animation?1:0,empty:!!animation?.empty,
       phase:s.phase,walk:m.alive?s.walk:0,run:s.run,strideX:s.sx,strideZ:s.sz,
       turn:s.turn,air:s.air,hurt:m.alive?0:1,kick:s.kick});
@@ -416,7 +534,7 @@ function slCrewAI(n,squad){
     if(!squad.enabled||!squad.active||dt<=0||n.game.state!=='playing')return;
     if(squad.members.length<2&&!squad.seated&&!roster.size)return;
     if(leader!==squad.active)sync();
-    time+=dt;
+    time+=dt;lodBudget=1;
     if(n.player.speed>.5||squad.active.seat>=0)heading+=turn(heading,n.player.yaw)*Math.min(1,dt*3.8);
     for(const m of squad.members){
       const s=roster.get(m)||enlist(m);

@@ -69,8 +69,11 @@ async function exercise(browser,phone){
     const n=__G,{squad:q,game:g,player:p,input}=n;
     const start=q.car.pos.clone();
     if(q.members[1].role!==g.menus.settings.crewRoles[1]||new Set(q.members.map(m=>m.role)).size!==4)throw Error('roster');
-    let onboard=1;
-    for(let i=0;i<250;i++){
+    if(!n.level.coldPort||n.level.districts.length!==6)throw Error('cold port absent');
+    const grid=n.physics.nav._grid();
+    if(grid.w*grid.h*grid.cell*grid.cell!==37800)throw Error('unexpected port area');
+    let onboard=1,peak=0;
+    for(let i=0;i<1200;i++){
       n.time.t+=.04;n.time.frame++;
       input.update(.04);g.update(.04);
       if(g.state!=='playing')throw Error('live session '+g.state);
@@ -78,11 +81,14 @@ async function exercise(browser,phone){
       q.capture();n.enemies.update(.04);n.explosives.update(.04);q.afterFrame();input.endFrame();
       const seats=q.members.filter(m=>m.seat>=0).map(m=>m.seat);
       if(new Set(seats).size!==seats.length)throw Error('duplicate seat');
-      onboard=Math.max(onboard,seats.length)
+      onboard=Math.max(onboard,seats.length);
+      peak=Math.max(peak,n.enemies.aliveCount());
+      if(!q.car.waiting&&Math.abs(q.car.speed)<.12&&!q.car.destination)break
     }
     const distance=q.car.pos.distanceTo(start);
-    if(!(distance>3))throw Error('live car stalled '+q.car.message);
-    const result={distance:+distance.toFixed(1),onboard,enemies:n.enemies.aliveCount()};
+    if(distance<85||q.car.pos.distanceTo(q.target())>=5)throw Error('live car stalled '+q.car.message);
+    if(peak<5||peak>7)throw Error('unexpected standard encounter budget '+peak);
+    const result={distance:+distance.toFixed(1),onboard,peak,enemies:n.enemies.aliveCount()};
     g.start({mode:'cold',skipIntro:true});return result
   });
   const report=await page.evaluate(()=>{
@@ -200,7 +206,7 @@ async function exercise(browser,phone){
    const n=window.__G,q=n.squad,g=n.game;
    g.menus.settings.crew=2;
    g.start({mode:'holdout',skipIntro:true});
-   if(q.members.length!==2||q.car||q.mission)throw Error('stale mission');
+   if(q.members.length!==2||q.car||q.mission||n.level.coldPort||n.physics.nav._grid().w!==210)throw Error('stale mission');
    for(let i=0;i<125;i++)g.update(.04);
    q.members[1].damage(500);q.members[1].order='hold';
    for(let i=0;i<380;i++)g.update(.04);

@@ -477,15 +477,17 @@ function Rw(n,e){
   }
   // Distant stacks stay beyond the fencing. Limit corrugations to the
   // nearest rows and leave room at the back for the gantry silhouettes.
+  const outer=Kn.max.z>60;
   let b=[8.6,21.2,33.8,50.5,63.1,75.7].map(dx=>Kn.min.x-dx);
   let g=[6.3,-6.3,-18.9,-31.5,-44.1,-56.7,-69.3];
+  if(outer)g.push(-81.9,-94.5,-107.1,-119.7,-132.3);
   y(b,-4.9,-112,{
     ribs:!0,doorRows:12,west:!0
   }),y(b,14.9,112,{
     ribs:!0,doorRows:12,west:!0
-  }),y(g,Kn.min.z-6.4,-110,{
+  }),y(g,Kn.min.z-6.4,Kn.min.z-50,{
     faceZ:1,ribs:!0,doorRows:8
-  }),y(g,Kn.max.z+3.9,110,{
+  }),y(g,Kn.max.z+3.9,Kn.max.z+50,{
     faceZ:-1,ribs:!0,doorRows:8
   });
   {
@@ -537,12 +539,17 @@ function Rw(n,e){
   let R={
     add:(C,A,F)=>c(A,F)
   },z=Ng(6172444,.7);
-  S(-96,-52.06,E,-3,4.5),S(-96,41.1,z,5,9),S(-138,-10.14,z,2,3),S(-6,-92.6,E,-6,7),S(-12,90.1,E,4,5);
+  if(outer){
+    S(-166,-52,E,-3,4.5);S(-166,41,z,5,9);S(-186,-10,z,2,3);
+    S(-6,-139,E,-6,7);S(-12,139,E,4,5)
+  }else S(-96,-52.06,E,-3,4.5),S(-96,41.1,z,5,9),S(-138,-10.14,z,2,3),S(-6,-92.6,E,-6,7),S(-12,90.1,E,4,5);
   for(let[C,A,F]of[[-102.5,-22,32],[-102.5,31,32],[-122,4,34],[-12.6,-83,30],[-12.6,81,30],[-140,-84,34],[-96,96,34],[.2,-100,30],[-52,-70,28],[-55,72,28],[-119,-45,34],[-119,24,34],[-25,-84,30],[-28,90,30],[-120,60,34],[10.5,79,26]]){
+    if(outer){if(C<-75)C-=70;else A+=Math.sign(A)*48}
     c(Pt(.14,.3,F,"y",C,F/2,A,6),_),c(Pt(1.5,1.5,.18,"y",C,F-.5,A,8),M);
     for(let[H,N]of[[-1.4,0],[1.4,0],[0,-1.4],[0,1.4]])c(Pe(C+H-.25,F-.95,A+N-.25,C+H+.25,F-.6,A+N+.25),M),e.add(Rn(C+H,F-1.05,A+N,.2),o,0)
   }
   for(let[C,A,F]of[[-158,-30,62],[-76,-128,48],[-150,104,54]]){
+    if(outer){if(C<-120)C-=45;else A-=48}
     let N=[[-1.1,-.638],[1.1,-.638],[0,1.265]];
     for(let[Z,Q]of N)c(dt([C+Z,0,A+Q],[C+Z*.3,F,A+Q*.3],.07,4),[.42,.14,.1]);
     for(let Z=3,Q=0;
@@ -669,9 +676,26 @@ function kw(n,{
       cast:!1,recv:!1
     }))
   }
-  i("crane")&&(l=Dg(n,o),s.add(l.root)),i("ship")&&(c=ww(n,o),s.add(c.root)),i("sky")&&(u=Rw(n,o),s.add(u.root)),(i("sky")||i("crane"))&&(f=Cw(n,o.uTime,12),s.add(f));
+  i("crane")&&(l=Dg(n,o),s.add(l.root)),i("ship")&&(c=ww(n,o),s.add(c.root)),(i("sky")||i("crane"))&&(f=Cw(n,o.uTime,12),s.add(f));
   let h=o.build();
   h&&(h.name="backdrop-lamps",h.frustumCulled=!1,s.add(h)),n.scene.add(s);
+  // Rebuild only the distant yard when the footprint changes. Its lamps
+  // share the same clock and are released along with the previous skyline.
+  let extent=0;
+  function syncSkyline(){
+    if(!i("sky")||extent===Kn.max.z)return;
+    if(u){
+      u.root.removeFromParent();
+      u.root.traverse(node=>node.geometry?.dispose());
+      u.lightMaterial.dispose()
+    }
+    const lights=bw();
+    u=Rw(n,lights);u.lightMaterial=lights.mat;u.clock=lights.uTime;
+    const lamps=lights.build();
+    if(lamps){lamps.frustumCulled=false;u.root.add(lamps)}
+    s.add(u.root);extent=Kn.max.z
+  }
+  syncSkyline();
   let p=[],d=(b,g)=>{
     n.physics&&n.physics.addBox&&p.push(n.physics.addBox(b.min,b.max,{
       surface:g,tag:"backdrop",noNav:!!b.noNav
@@ -692,14 +716,14 @@ function kw(n,{
   });
   let v=0;
   function y(b){
-    if(v+=b,o.uTime.value=v,l){
+    if(v+=b,o.uTime.value=v,u&&(u.clock.value=v),l){
       let g=l.spreader;
       g.rotation.x=.012*Math.sin(v*.52)+.004*Math.sin(v*1.31+1),g.rotation.z=.009*Math.sin(v*.41+1.1)
     }
     c&&(c.radar.rotation.y=v*1.9),a&&(a.root.position.y=r.y+(t?0:.05*Math.sin(v*1.15)+.025*Math.sin(v*2.3+1.3)),a.hullGrp.rotation.x=.05*Math.sin(v*.9+.4)+.016*Math.sin(v*2.1),a.hullGrp.rotation.z=.02*Math.sin(v*1.3+2))
   }
   return y(0),{
-    update:y,root:s,boat:a?a.root:new A0,crane:l?l.root:null,ship:c?c.root:null,skyline:u?u.root:null,gulls:f,lamps:h,colliders:p,spreader:l?l.spreader:null,boatBase:r,extractionPoint:new K(30,0,20),shipName:"KITTIWAKE",craneId:"SALTLINE 04",stats:{
+    update:y,root:s,boat:a?a.root:new A0,crane:l?l.root:null,ship:c?c.root:null,get skyline(){return u?.root||null},syncSkyline,gulls:f,lamps:h,colliders:p,spreader:l?l.spreader:null,boatBase:r,extractionPoint:new K(30,0,20),shipName:"KITTIWAKE",craneId:"SALTLINE 04",stats:{
       tris:Math.round(m),drawCalls:x
     }
   }

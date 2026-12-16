@@ -8,8 +8,8 @@ dialog.sl-lineup{
   --lu-gold:#ffc067;--lu-cyan:#9bdad8;--lu-line:1px solid #96bcc738;
   --lu-width:min(92vw,calc(100vw - 2 * max(var(--sal),var(--sar)) - 18px));
   --lu-pad:clamp(18px,3vw,34px);--lu-space:clamp(8px,1.25vw,18px);
-  --lu-columns:1.02fr 1.28fr 1.46fr;
-  width:min(var(--lu-width),45em);max-width:none;max-height:calc(100vh - 2 * max(var(--sat),var(--sab)) - 24px);
+  --lu-columns:.99fr 1.21fr 1.06fr 1.25fr;
+  width:min(var(--lu-width),55em);max-width:none;max-height:calc(100vh - 2 * max(var(--sat),var(--sab)) - 24px);
   max-height:calc(100dvh - 2 * max(var(--sat),var(--sab)) - 24px);
   box-sizing:border-box;overflow:hidden;pointer-events:auto;padding:0 var(--lu-pad);
   color:#edf6fa;font:500 clamp(15px,min(1.32vw,2.25vh),22px)/1.36 var(--f-label);
@@ -49,19 +49,14 @@ dialog.sl-lineup{
 }
 .sl-lineup .lu-head{padding:1.12em 0 .68em;letter-spacing:.11em;font-size:.83em;color:var(--lu-cyan);text-align:center}
 .sl-lineup .lu-head span:first-child{text-align:left}
-.sl-lineup .sl-rows>div{min-height:4.45em;border-top:var(--lu-line)}
+.sl-lineup .sl-rows>div{min-height:4.95em;border-top:var(--lu-line)}
 .sl-lineup .lu-member{display:grid;grid-template-columns:auto auto 1fr;gap:2px .58em;align-items:center;white-space:nowrap}
 .sl-lineup .lu-member i{color:#83a2b3;font:600 .88em/1 var(--f-mono);grid-row:1/3}
-.sl-lineup .lu-face{display:flex;grid-row:1/3;background:linear-gradient(135deg,#3561739e,#122c39);border:1px solid #8aafc54d;clip-path:polygon(0 0,100% 0,100% 84%,84% 100%,0 100%)}
-.sl-lineup .lu-member svg{width:2.72em}
-.sl-lineup [data-suit="01"]{color:#5fdeb4}
-.sl-lineup [data-suit="02"]{color:#61cbff}.sl-lineup [data-suit="03"]{color:#ffdb74}
-.sl-lineup [data-suit="04"]{color:#ff8766}.sl-lineup [data-suit="05"]{color:#c7b2ff}
-.sl-lineup [data-suit="06"]{color:#ffad59}
+.sl-lineup .sl-portrait{width:3.55em;grid-row:1/3}
 .sl-lineup .lu-member b{font-size:1.05em;align-self:end;font-weight:640;letter-spacing:.05em}
 .sl-lineup .lu-member small{color:var(--lu-cyan);font-size:.75em;align-self:start;letter-spacing:.12em}
-.sl-lineup .sl-rows>div:first-child :is(i,small){color:var(--lu-gold)}
-.sl-lineup .lu-choice,.sl-lineup span.sl-job{
+.sl-lineup .sl-rows>div:first-child .lu-member :is(i,small){color:var(--lu-gold)}
+.sl-lineup .lu-choice,.sl-lineup span.sl-job,.sl-lineup .lu-loadout{
   display:flex;align-items:stretch;min-width:0;min-height:44px;height:2.9em;
   background:#28465942;border:1px solid #78aabd40;border-radius:2px
 }
@@ -72,9 +67,6 @@ dialog.sl-lineup{
 .sl-lineup .lu-prev svg{transform:rotate(180deg)}
 .sl-lineup .lu-choice svg{width:1.02em;color:var(--lu-cyan)}
 .sl-lineup .lu-choice span{flex:1;text-align:center;font-variant-numeric:tabular-nums}
-.sl-lineup .lu-choice img{height:1.5em;width:36%;object-fit:contain;pointer-events:none}
-.sl-lineup .lu-choice img[hidden]{display:none}
-.sl-lineup .lu-loadout span{font-weight:620}
 .sl-lineup footer{gap:.85em;border-top:var(--lu-line);padding-block:1.14em}
 .sl-lineup footer p{flex:1;margin:0;color:#abc4d0;font-size:.84em;text-wrap:pretty}
 .sl-lineup footer button{justify-content:center;gap:1em;min-height:44px;height:3em;padding:0 1.5em}
@@ -89,9 +81,9 @@ dialog.sl-lineup{
  .sl-lineup footer [value=ok]:hover{background:#ffcf84}
 }
 @media(max-height:610px),(max-width:740px){
- dialog.sl-lineup{font-size:clamp(12px,min(2vw,3.8vh),15px);--lu-pad:clamp(11px,2.4vw,19px);--lu-space:8px;--lu-columns:.92fr 1.18fr 1.34fr;width:min(var(--lu-width),690px)}
+ dialog.sl-lineup{font-size:clamp(12px,min(2vw,3.8vh),15px);--lu-pad:clamp(11px,2.4vw,19px);--lu-space:8px;--lu-columns:.9fr 1.22fr .92fr 1.15fr;width:min(var(--lu-width),850px)}
  .sl-lineup .lu-member{column-gap:.42em}
- .sl-lineup .lu-member svg{width:2.45em}
+ .sl-lineup .sl-portrait{width:3em}
  .sl-lineup footer button{padding-inline:1.1em}
 }
 @media(max-height:520px){
@@ -103,7 +95,7 @@ dialog.sl-lineup{
  .sl-lineup .sl-count button{min-height:40px;height:2.75em}
  .sl-lineup .lu-head{padding:.48em 0;font-size:.85em}
  .sl-lineup .sl-rows>div{min-height:clamp(46px,13vh,58px)}
- .sl-lineup .lu-choice,.sl-lineup span.sl-job{height:clamp(40px,11.1vh,47px);min-height:0}
+ .sl-lineup .lu-choice,.sl-lineup span.sl-job,.sl-lineup .lu-loadout{height:clamp(40px,11.1vh,47px);min-height:0}
  .sl-lineup footer{padding-block:.48em}
  .sl-lineup footer button{min-height:40px;height:2.75em}
 }
@@ -111,13 +103,66 @@ dialog.sl-lineup{
  .sl-lineup header,.sl-lineup footer{padding-block:3px}
  .sl-lineup .lu-head{padding:.32em 0}
 }
-@media(max-width:548px){
- .sl-lineup .lu-choice img{display:none}
- .sl-lineup .sl-count button{width:3.85em}
+.sl-lineup [hidden]{display:none!important}
+.sl-lineup .lu-armory{grid-column:3/5;color:#bbd3df;justify-self:center}
+.sl-lineup.lu-solo .lu-head span:nth-child(n+3){display:none}
+.sl-lineup .lu-issued,.sl-lineup .lu-loadout,.sl-lineup .lu-option{
+ display:flex;align-items:center;justify-content:center;gap:.75em;min-width:0;white-space:nowrap
 }
-@media(max-width:500px){
- dialog.sl-lineup{font-size:clamp(12px,3.55vw,15px);--lu-space:7px;--lu-columns:.85fr 1fr}
- .sl-lineup header{flex-direction:column;align-items:stretch;gap:.8em;padding-block:1em .6em}
+.sl-lineup .lu-issued{color:#c6d8e2}
+.sl-lineup .lu-issued img,.sl-lineup .lu-loadout img,.sl-lineup .lu-option img{
+ flex:none;width:39%;height:1.6em;object-fit:contain;pointer-events:none
+}
+.sl-lineup .lu-issued img{opacity:.78}
+.sl-lineup .lu-loadout{background:linear-gradient(110deg,#2547547d,#17374080);border-color:#80cec266;gap:.6em;padding-inline:.6em}
+.sl-lineup .lu-loadout .sl-arrow{color:var(--lu-cyan);margin-left:auto}
+.sl-lineup .lu-item-name{display:grid;gap:.22em;text-align:left;line-height:1.12}
+.sl-lineup .lu-item-name b{font:650 .97em/1.12 var(--f-mono)}
+.sl-lineup .lu-item-name small{font-size:.76em;color:#aac1d0;letter-spacing:.05em}
+.sl-lineup .lu-item-name small:has(em){font-size:0}
+.sl-lineup .lu-item-name em{font:620 clamp(10px,.85vw,14px)/1.1 var(--f-label);color:var(--lu-gold);letter-spacing:.08em}
+.sl-lineup button.lu-loadout:hover,.sl-lineup .lu-option:hover{border-color:var(--lu-cyan);background-color:#204652}
+.sl-lineup .lu-picker{display:flex;flex-direction:column;overflow:hidden;height:min(27em,62vh);height:min(27em,62dvh)}
+.sl-lineup .lu-picker nav{display:flex;border-bottom:var(--lu-line);gap:.3em;flex:none}
+.sl-lineup .lu-picker nav button{min-height:42px;height:3em;flex:1;color:#b2c9d6}
+.sl-lineup .lu-picker nav [aria-pressed=true]{color:var(--lu-gold);box-shadow:inset 0 -2px;background:linear-gradient(0deg,#ffb5421a,transparent)}
+.sl-lineup .lu-grid{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:.66em .36em .66em 0;gap:.46em;
+ overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#508490 #112230;align-content:start;min-height:0;scroll-snap-type:y proximity;scroll-padding-block:.66em;flex:1;container-type:size
+}
+.sl-lineup .lu-option{
+ position:relative;justify-content:flex-start;gap:1em;height:4.25em;height:calc((100cqh - 1.38em)/4);scroll-snap-align:start;min-height:48px;padding:.5em .8em;
+ border:1px solid #91bed22e;background:#203f514f
+}
+.sl-lineup .lu-option img{width:43%}
+.sl-lineup .lu-option[aria-pressed=true]{background:#62462785;color:var(--lu-gold);border-color:currentColor}
+.sl-lineup .lu-option[aria-pressed=true]::after{
+ content:"";position:absolute;right:.44em;top:.5em;width:.64em;height:.28em;
+ border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(-45deg)
+}
+@media(max-height:600px){
+ .sl-lineup .lu-option{height:calc((100cqh - .92em)/3)}
+}
+@media(max-height:355px){
+ .sl-lineup .lu-option{height:calc((100cqh - .46em)/2)}
+}
+@media(max-width:855px),(max-height:520px){
+ .sl-lineup .lu-choice .lu-prev{width:2.35em;padding-left:.4em}
+ .sl-lineup .lu-loadout{padding-inline:.55em;gap:.52em}
+ .sl-lineup .lu-choice button{padding-right:.2em}
+ .sl-lineup .lu-option{gap:.65em}
+}
+@media(min-width:541px) and (max-width:711px){
+ dialog.sl-lineup{font-size:clamp(12px,1.93vw,13px);--lu-pad:10px;--lu-space:6px;--lu-width:calc(100vw - 2 * max(var(--sal),var(--sar)) - 10px)}
+ .sl-lineup .lu-member i{display:none}
+ .sl-lineup .lu-member{grid-template-columns:auto 1fr}
+ .sl-lineup .lu-choice .lu-prev{width:2.05em;padding-left:.22em}
+ .sl-lineup .lu-loadout img,.sl-lineup .lu-issued img{width:34%}
+ .sl-lineup .lu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:540px){
+ dialog.sl-lineup{font-size:clamp(12px,3.55vw,15px);--lu-space:7px;--lu-columns:1fr 1.15fr;--lu-pad:12px;--lu-width:96vw}
+ .sl-lineup header{flex-direction:column;align-items:stretch;gap:.65em;padding-block:.85em .55em}
  .sl-lineup .lu-title{display:flex;gap:.55em}
  .sl-lineup .lu-title svg{width:1.8em}
  .sl-lineup .lu-title small{margin-left:auto;font-size:.86em}
@@ -125,25 +170,29 @@ dialog.sl-lineup{
  .sl-lineup .lu-head{display:none}
  .sl-lineup .sl-rows>div{padding:.65em 0}
  .sl-lineup .sl-rows>div:first-child{border-top:0}
- .sl-lineup .lu-member{grid-column:1/-1;display:flex;gap:.54em}
- .sl-lineup .lu-member svg{width:1.88em}
- .sl-lineup .lu-member :is(b,small){align-self:center}
- .sl-lineup .lu-choice .lu-prev{width:2.25em}
- .sl-lineup .lu-choice img{display:block}
+ .sl-lineup .lu-issued{background:#05152273;align-self:stretch}
+ .sl-lineup .lu-issued::before,.sl-lineup .lu-loadout::before{content:"标配";color:#8cabbc;font-size:.8em;writing-mode:vertical-rl;letter-spacing:.16em}
+ .sl-lineup .lu-loadout::before{content:"自选";color:var(--lu-cyan)}
+ .sl-lineup .lu-issued img,.sl-lineup .lu-loadout img{width:30%}
+ .sl-lineup .lu-armory{grid-column:1/-1}
  .sl-lineup footer{display:grid;grid-template-columns:1fr 1.6fr;gap:.6em;padding-block:.78em}
  .sl-lineup footer p{grid-column:1/-1;font-size:.92em;text-align:center}
+ .sl-lineup .lu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sl-lineup .lu-picker nav{gap:0}
+ .sl-lineup:has(.lu-picker:not([hidden])) footer button{grid-column:1/-1}
 }
-@media(max-width:362px){
- .sl-lineup .lu-choice img{display:none}
+@media(max-width:365px){
  .sl-lineup .lu-choice .lu-prev{width:1.9em}
- .sl-lineup .lu-choice button{padding-right:.1em;font-size:11px}
- .sl-lineup span.sl-job{font-size:11px}
+ .sl-lineup .lu-choice button,.sl-lineup span.sl-job{font-size:11px}
+ .sl-lineup .lu-loadout{gap:.3em}
 }
 .sl-context{position:absolute;z-index:42;top:69%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap;font:600 clamp(12px,1.3vw,16px)/1.25 var(--f-label);color:#ecf5f5}
 .sl-context[hidden],.sl-context button[hidden],.sl-context span:empty{display:none}
 .sl-context span{background:#0c1f29dd;padding:6px 10px;border-left:2px solid #8ee3d6}
 .sl-context button{pointer-events:auto;touch-action:manipulation;font:inherit;min-height:42px;cursor:pointer;border:1px solid #a2ddd3a8;background:#0d2c38ee;color:#9df4e2;padding:.25em 1em;box-shadow:0 3px 10px #07161d66}
-.sl-riding .hud :is(.h-cross,.h-cring,.h-scope,.h-ammo,.h-slots,.h-orbs,.h-orb-note,.h-salvage,.sl-orb-hud),.sl-riding .touch:not(.editing) :is(.t-fire,.t-fire-l,.t-ads,.t-reload,.t-crouch,.t-toss,.t-kits,.t-phase,.t-belt,.t-run-hint){visibility:hidden!important;pointer-events:none!important}
+.sl-riding .hud :is(.h-scope,.h-salvage,.orb-cell:not(.phase-cell),.orb-legend),
+.sl-riding .touch:not(.edit) :is(.t-crouch,.t-toss,.t-kits,.t-run-hint,.t-sprint-tag,.t-sprint-pill){display:none!important}
+.sl-riding .hud .h-cross .c-dot{width:4px;height:4px;margin:-2px;border-radius:50%;background:#9bffed;opacity:1;box-shadow:0 0 2px 1px #061921}
 @media (max-height:550px){
  .sl-context{top:73%;gap:6px;font-size:12px}
  .sl-context button{padding:0 8px}
@@ -162,10 +211,42 @@ dialog.sl-lineup{
 :root:not(.is-touch) #ui:has(.sl-context:not([hidden])) .h-msg{bottom:27%;font-size:13px}
 :root:not(.is-touch) #ui:not(:has(.h-prompt.on)) .sl-context{left:50%;transform:translateX(-50%)}
 :root:not(.is-touch) .sl-context span{max-width:22vw;white-space:normal}
-:root.sl-riding .touch:not(.editing) .t-jump:is(button){font-size:0}
-:root.sl-riding .touch:not(.editing) .t-jump > *{display:none}
-:root.sl-riding .touch:not(.editing) .t-jump::after{content:'制动';display:block;color:#ffcd85;font:650 13px var(--f-label)}
-:root.sl-passenger .touch:not(.editing) .t-jump{visibility:hidden;pointer-events:none}
+:root.sl-riding .touch:not(.edit) .t-jump:is(button){font-size:0}
+:root.sl-riding .touch:not(.edit) .t-jump > *{display:none}
+:root.sl-riding .touch:not(.edit) .t-jump::after{content:'制动';display:block;color:#ffcd85;font:650 13px var(--f-label)}
+:root.sl-passenger .touch:not(.edit) .t-jump{visibility:hidden;pointer-events:none}
+/* The touch layout already labels its exit / stop button. Only show the
+   duplicate prompt while a hold is in progress. Leave the car in view. */
+:root.sl-riding.is-touch .hud .h-prompt:not(.busy){visibility:hidden}
+:root.sl-riding.is-touch .sl-context{inset:0;display:block;transform:none}
+:root.sl-riding.is-touch .sl-context[hidden]{display:none}
+:root.sl-riding.is-touch .sl-context .sl-hint{
+ position:absolute;left:var(--tp-speed-x);top:var(--tp-speed-y);transform:translate(-50%,-50%);
+ min-width:calc(92 * var(--tp-u));max-width:none;white-space:nowrap;text-align:center;
+ color:#e3fffb;letter-spacing:.025em;font:650 clamp(10px,calc(12 * var(--tp-u)),16px)/1.35 var(--f-label);
+ background:linear-gradient(110deg,#0c1f29eb,#06172399);border:0;border-bottom:2px solid #8ee3d6;
+ font-variant-numeric:tabular-nums;border-radius:3px;padding:.35em .65em
+}
+:root.sl-riding.is-touch .sl-context .sl-alternate{
+ position:absolute;left:var(--tp-ride-x);top:var(--tp-ride-y);transform:translate(-50%,-50%);
+ width:var(--tp-ride-size);height:var(--tp-ride-size);min-height:0;border-radius:50%;padding:0 .42em;
+ text-wrap:balance;white-space:normal;background:#123b40bb;color:#b9ffed;font-size:clamp(10px,calc(11.5 * var(--tp-u)),16px)
+}
+:root.sl-riding.is-touch .sl-context .sl-alternate:active{background:#226558}
+:root.sl-riding.is-touch .hud:not(:has(.h-prompt.busy,.h-orb-note.shown)) .h-msg.on{opacity:1}
+:root.sl-riding .hud:has(.h-prompt.on) .h-orb-note.shown{opacity:1}
+/* On larger screens put the controls on the bottom edge below the vehicle. */
+@media(min-width:900px){
+ :root.sl-riding:not(.is-touch) #ui:has(.sl-context:not([hidden])) .h-prompt,
+ :root.sl-riding:not(.is-touch) #ui .sl-context{top:auto;bottom:calc(var(--sab) + 1.2vh);min-height:44px}
+ :root.sl-riding:not(.is-touch) #ui:has(.sl-context:not([hidden])) .h-prompt{left:calc(50% - 121px);gap:5px}
+ :root.sl-riding:not(.is-touch) #ui .sl-context{left:calc(50% - 44px);gap:7px;font-size:clamp(12px,1.08vw,15px)}
+ :root.sl-riding:not(.is-touch) .h-prompt svg{width:34px;height:34px}
+ :root.sl-riding:not(.is-touch) .h-prompt .h-key{width:34px;line-height:34px;top:5px;font-size:14px}
+ :root.sl-riding:not(.is-touch) .h-prompt .h-plabel{font-size:13px;letter-spacing:.025em;padding:7px}
+ :root.sl-riding:not(.is-touch) .sl-context span{font-variant-numeric:tabular-nums}
+ :root.sl-riding:not(.is-touch) .sl-context button{min-height:34px;padding:.25em .65em}
+}
 @media(max-height:600px){
  :root:not(.is-touch) #ui:has(.sl-context:not([hidden])) .h-msg{bottom:auto;top:38%}
  :root:not(.is-touch) #ui:has(.sl-context:not([hidden])) .comms{bottom:auto;top:25%}

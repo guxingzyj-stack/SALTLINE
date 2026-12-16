@@ -106,12 +106,10 @@ function gE(n){
   }),addEventListener("mouseup",ne=>{
     u&=~(1<<ne.button),v("mouse",b(ne.button),!1)
   });
-  let g=0;
   e.addEventListener("wheel",ne=>{
-    if(!r)return;
-    ne.preventDefault();
-    let ye=performance.now();
-    ye-g<280||Math.abs(ne.deltaY)<1||(g=ye,s.add("swap"))
+    // The window listener in equipment.js already handles direction and
+    // debouncing. A second swap here returns a two-slot kit to its old slot.
+    if(r)ne.preventDefault()
   },{
     passive:!1
   }),addEventListener("contextmenu",ne=>{
@@ -599,7 +597,7 @@ function J(){   let ne=document.createElement("div");   ne.className="touch";   
 function slMove(pt){
  const dist=slPad?slPad.joyDist:x1;
  const dx=pt.clientX-L,dy=pt.clientY-U,rad=Math.hypot(dx,dy);
- const lock=!W&&!slCrouch&&dy<-dist*1.55&&Math.abs(dx)<dist*.86;
+ const lock=!n.squad?.seated&&!W&&!slCrouch&&dy<-dist*1.55&&Math.abs(dx)<dist*.86;
  if(lock!==slSprintReady){
   if(lock)slHap(12);
   slSprintReady=lock;
@@ -692,6 +690,10 @@ function slApplyLayout(layout){
  prop("objx",grid.obj.x-(slLefty?grid.obj.w:0));prop("objy",grid.obj.y);prop("objw",grid.obj.w);
  prop("bw",grid.belt.w);prop("bh",Ht-grid.belt.y+grid.belt.h/2);
  prop("tape",Math.min(grid.safe.uw*.29,300*grid.u));
+ // Reuse the two idle controls while riding. Follow safe area insets,
+ // left-handed play and moved buttons without covering the view or the belt.
+ prop("speed-x",grid.run.x);prop("speed-y",grid.run.y);
+ prop("ride-x",grid.keys.kits.x);prop("ride-y",grid.keys.kits.y);prop("ride-size",grid.keys.kits.w);
 }
 function slCanDrop(id){
  const b=slPad.keys[id],p=slPad;
@@ -904,13 +906,20 @@ let le={
     }else v("pad","shoulder",viewButton);
     v("pad","alternate",n.squad?.enabled&&r&&D(ye.buttons[11]));
     let Ge=D(ye.buttons[2]);
-    Ge&&!se&&(se=p?"interact":"reload"),v("pad","interact",Ge&&se==="interact"),v("pad","reload",Ge&&se==="reload"),Ge||(se="");
+    // X is always the exit / parking interaction while seated. The unused
+    // crouch button keeps reload available without interrupting a ride.
+    const mounted=!!n.squad?.seated;
+    if(Ge&&!se)se=p||mounted?"interact":"reload";
+    v("pad","interact",Ge&&se==="interact");
+    v("pad","reload",Ge&&se==="reload"||mounted&&D(ye.buttons[1]));
+    if(!Ge)se="";
     // Bind LB once per press. Changing slots while it is held must not
     // start the other action on the next frame.
     if(!D(ye.buttons[4]))lbAction="";
     else if(!lbAction)lbAction=n.game?.orbs?.phase?"phase":"crouch";
     v("pad","phase",lbAction==="phase");
     for(let _e in le){
+      if(mounted&&_e==="crouch"){v("pad","crouch",false);continue}
       if(_e==="melee"&&n.squad?.hasAlternate){v("pad","melee",false);continue}
       let Ne=le[_e],ke=_e==="crouch"&&lbAction==="crouch";
       for(let je=0;
@@ -937,7 +946,15 @@ let le={
       }
     }catch{}
   }
+  let brakeLabel=false;
   function he(ne){
+    if(R){
+      const driving=!slEdit&&n.squad?.active?.seat===0;
+      if(driving!==brakeLabel){
+        brakeLabel=driving;
+        R.btn.jump.setAttribute("aria-label",driving?"制动":"跳跃");
+      }
+    }
     if(re(ne),l&&performance.now()-l>1200&&!m.locked&&T(),r&&_&&!m.locked&&!m.touch&&m.device==="kbm"&&(m.mode==="drag"||l===0)){
       let Ue=E<.12?-(.12-E)/.12:E>.88?(E-.88)/.12:0,Ve=M<.1?-(.1-M)/.1:M>.9?(M-.9)/.1:0;
       m.look.dx+=Ue*2.4*ne*m.sensitivity,m.look.dy+=Ve*1.2*ne*m.sensitivity*(m.invertY?-1:1)
@@ -950,7 +967,10 @@ let le={
       let Ve=(i.has("turnR")?1:0)-(i.has("turnL")?1:0),ze=(i.has("turnD")?1:0)-(i.has("turnU")?1:0);
       Ve&&(m.look.dx+=Ve*pE*ne),ze&&(m.look.dy+=ze*pE*.6*ne)
     }
-    m.move.x=ye,m.move.y=Te,m.fire=r&&i.has("fire"),m.ads=r&&(i.has("ads")||W),m.sprint=r&&Re,m.crouch=r&&(i.has("crouch")||slCrouch)
+    // A short tap can start and end between two mobile renders.
+    m.move.x=ye;m.move.y=Te;
+    m.fire=r&&(i.has("fire")||!!n.squad?.seated&&s.has("fire"));
+    m.ads=r&&(i.has("ads")||W);m.sprint=r&&Re;m.crouch=r&&(i.has("crouch")||slCrouch)
   }
   function V(){
     s.clear(),m.look.dx=0,m.look.dy=0,m.dragLook=false

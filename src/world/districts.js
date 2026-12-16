@@ -1,6 +1,6 @@
 // The outer ring shares the original material library, label atlas and static
 // batching. Coordinates use the same metre grid as the two inner districts.
-function slBuildDistricts(t, scenario){
+function slBuildDistricts(t, scenario, coldPort=false){
   const classic=scenario==="classic", T=t.THREE;
   const sites=[
     {id:"west", label:classic?"机修车间":"净水工区", x:-55,z:4},
@@ -1216,5 +1216,6 @@ function slBuildDistricts(t, scenario){
   marker(-47,8,true,classic?"W1  SERVICE":"W1  WATER");
   marker(-12,-37,false,classic?"N2  COLD":"N2  RADAR");
   marker(-15,36,false,classic?"S3  RAIL":"S3  TIDAL");
+  if(coldPort)slBuildColdPort(t,sites,{shelter,post,frame,freight,pallet,office,truck,vessel,compressor,marker,solid,text});
   return sites;
 }

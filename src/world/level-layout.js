@@ -1601,7 +1601,7 @@ function Tv(n,e,t,i=0){
   return fn(n,s,"concrete",.7,.12,.5,0,.06,0,.015),fn(n,s,"paint_grey",.55,.9,.3,0,.57,0,.015),fn(n,s,"steel_dark",.5,.03,.34,0,1.03,0),fn(n,s,"hazard_stripes",.3,.12,.01,0,.8,.156),Ev(n,e,t,i,.7,.5,1.05,"metal"),s
 }
 var pw={
-  X:Kn.quayX,LADDER_Z:20,RAILS:[18.5,28.5],Z0:Kn.min.z+1,Z1:Kn.max.z-1
+  X:Kn.quayX,LADDER_Z:20,RAILS:[18.5,28.5],get Z0(){return Kn.min.z+1},get Z1(){return Kn.max.z-1}
 };
 function mw(n){
   let{

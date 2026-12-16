@@ -1,11 +1,11 @@
 // Static scenery keeps one mesh per material. An 8 m cell owns index spans,
 // not scene nodes. Switching cells never recreates a material or vertex buffer.
 function slSceneStream(){
-  const T=ut, cells=new Map(), batches=[];
+  const T=ut, cells=new Map(), batches=[], dirty=[];
   const stats={cells:0,visibleCells:0,batches:0,visibleBatches:0,tris:0,visibleTris:0,shadowTris:0,uploadedBytes:0,indexCopyBytes:0};
   const limits={low:[16,37,40],medium:[23,47,55],high:[32,62,76],ultra:[48,80,104]};
-  const view=new T.Frustum(), matrix=new T.Matrix4(), eye=new T.Vector3(), mirrored=new T.Box3(), shadow=new T.Box3();
-  const center=new T.Vector3(), extent=new T.Vector3();
+  const view=new T.Frustum(), matrix=new T.Matrix4(), eye=new T.Vector3(), mirrored=new T.Box3();
+  const center=new T.Vector3(), extent=new T.Vector3(), lastSun=new T.Vector3(Infinity,0,0);
 
   function locate(g){
     if(!g.boundingBox)g.computeBoundingBox();
@@ -18,7 +18,7 @@ function slSceneStream(){
     const key=Math.floor(center.x/8)+','+Math.floor(center.z/8)+','+band;
     let cell=cells.get(key);
     if(!cell){
-      cell={box:new T.Box3(),band,mask:3};
+      cell={box:new T.Box3(),shade:new T.Box3(),band,mask:3,batches:[]};
       cells.set(key,cell);
     }
     cell.box.union(bounds);
@@ -48,14 +48,31 @@ function slSceneStream(){
     }
   }
   function merge(geos,material,cast){
-    const spans=[];
-    let total=0;
+    // Opaque decorations in one cell move in and out together. Keep their
+    // indices contiguous so a turn copies one range, not hundreds of fittings.
+    // Large, persistent pieces come first; small LOD changes affect the tail.
+    const spans=[],groups=new Map();
     for(const g of geos){
-      const cell=locate(g), count=(g.index||g.attributes.position).count;
+      const cell=locate(g);
+      let group=groups.get(cell);
+      if(!group)groups.set(cell,group={cell,parts:[],size:0});
+      group.parts.push(g);group.size+=(g.index||g.attributes.position).count
+    }
+    let total=0;
+    function span(cell,g){
+      const count=(g.index||g.attributes.position).count;
       const last=spans[spans.length-1];
       if(last?.cell===cell)last.count+=count;
       else spans.push({cell,offset:total,count,mask:-1});
       total+=count;
+    }
+    if(material.transparent){
+      for(const g of geos)span(locate(g),g)
+    }else{
+      const merged=[];
+      for(const {cell,parts} of Array.from(groups.values()).sort((a,b)=>b.cell.band-a.cell.band||b.size-a.size))
+        for(const g of parts){span(cell,g);merged.push(g)}
+      geos=merged
     }
     // Do not expand every indexed primitive when one source has no index.
     if(geos.some(g=>g.index))for(const g of geos)if(!g.index)identity(g);
@@ -71,7 +88,8 @@ function slSceneStream(){
         s.target=s.offset;
       }
     }
-    const batch={mesh,spans,cast,start:0,visible:total,shadows:cast?total:0};
+    const batch={mesh,spans,cast,start:0,visible:0,shadows:0,dirty:false};
+    for(const cell of groups.keys())cell.batches.push(batch);
     if(cast){
       // [visible only | visible + shadow | shadow only]. The two passes
       // overlap and read one index buffer, including during planar reflection.
@@ -93,10 +111,8 @@ function slSceneStream(){
     mirrored.max.y=-box.min.y;
     return view.intersectsBox(mirrored);
   }
-  function visibility(cell,range,reflect){
-    const {box,band,mask}=cell, distance=box.distanceToPoint(eye);
-    if(band<2&&distance>range[band]+(mask?3:0))return 0;
-    const visible=inView(box,reflect);
+  function projectShade(cell){
+    const {box,shade:shadow}=cell;
     // A hidden building can still shade the visible ground. Project the full
     // box to sea level along the current sun, including after a weather change.
     const sun=Z0.dir, depth=Math.max(0,box.max.y-Kn.seaY)/Math.max(.01,sun.y);
@@ -105,7 +121,12 @@ function slSceneStream(){
     shadow.min.x+=Math.min(0,dx);shadow.max.x+=Math.max(0,dx);
     shadow.min.z+=Math.min(0,dz);shadow.max.z+=Math.max(0,dz);
     shadow.min.y=Math.min(shadow.min.y,Kn.seaY);
-    const casts=(visible||inView(shadow,reflect))&&shadow.distanceToPoint(eye)<=range[2]+(mask&2?4:0);
+  }
+  function visibility(cell,range,reflect){
+    const {box,band,mask,shade}=cell;
+    if(band<2&&box.distanceToPoint(eye)>range[band]+(mask?3:0))return 0;
+    const visible=inView(box,reflect);
+    const casts=(visible||inView(shade,reflect))&&shade.distanceToPoint(eye)<=range[2]+(mask&2?4:0);
     return (visible?1:0)|(casts?2:0);
   }
   function refresh(batch){
@@ -118,10 +139,10 @@ function slSceneStream(){
       if(next&1)visible+=s.count;
       if(next&2)shadows+=s.count;
     }
-    if(visible)stats.visibleBatches++;
-    stats.visibleTris+=visible/3;
-    stats.shadowTris+=shadows/3;
     if(!changed)return;
+    stats.visibleBatches+=Number(!!visible)-Number(!!batch.visible);
+    stats.visibleTris+=(visible-batch.visible)/3;
+    stats.shadowTris+=(shadows-batch.shadows)/3;
     mesh.visible=!!(visible||shadows);
     mesh.castShadow=!!shadows;
     batch.start=first;
@@ -152,9 +173,10 @@ function slSceneStream(){
   }
   let firstFrame=true;
   function flush(){
-    firstFrame=false;
-    stats.visibleTris=stats.shadowTris=stats.visibleBatches=0;
-    for(const batch of batches)refresh(batch);
+    for(const batch of firstFrame?batches:dirty){
+      batch.dirty=false;refresh(batch)
+    }
+    firstFrame=false;dirty.length=0;
   }
   // A cube probe sees six directions, including geometry outside the previous
   // player view. Restore every span until the next normal camera update.
@@ -162,20 +184,25 @@ function slSceneStream(){
     stats.visibleCells=cells.size;
     stats.uploadedBytes=0;
     for(const cell of cells.values())cell.mask=3;
-    flush();
+    firstFrame=true;flush();
   }
   function update(camera,tier){
     const range=limits[tier]||limits.medium;
     view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     eye.setFromMatrixPosition(camera.matrixWorld);
-    let dirty=firstFrame;
+    const movedSun=!lastSun.equals(Z0.dir);
+    if(movedSun)lastSun.copy(Z0.dir);
     stats.visibleCells=stats.uploadedBytes=0;
     for(const cell of cells.values()){
+      if(movedSun)projectShade(cell);
       const next=visibility(cell,range,tier!=="low");
       if(next&1)stats.visibleCells++;
-      if(cell.mask!==next){cell.mask=next;dirty=true}
+      if(cell.mask!==next){
+        cell.mask=next;
+        if(!firstFrame)for(const batch of cell.batches)if(!batch.dirty){batch.dirty=true;dirty.push(batch)}
+      }
     }
-    if(dirty)flush();
+    if(firstFrame||dirty.length)flush();
   }
   return {merge,update,fullView,stats};
 }

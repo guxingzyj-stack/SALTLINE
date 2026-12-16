@@ -197,9 +197,12 @@ function slOuterSpawns(ground,air){
 function slPortZones(core,districts){
   const {min,max}=Kn;
   const edges={
-    west:[[min.x,-30],[-40,30]],
-    north:[[min.x,min.z],[max.x,-30]],
-    south:[[min.x,30],[max.x,max.z]]
+    west:[[-75,-30],[-40,30]],
+    north:[[-75,-60],[max.x,-30]],
+    south:[[-75,30],[max.x,60]],
+    exchange:[[min.x,-60],[-75,60]],
+    freezer:[[min.x,min.z],[max.x,-60]],
+    intermodal:[[min.x,60],[max.x,max.z]]
   };
   for(const z of core)if(z.name==="quay")z.max[0]=max.x;
   return core.concat(districts.map(({id,label})=>({
@@ -238,11 +241,11 @@ function slAttachTerminals(t,missions){
     t.dynRoot.add(object);
   }
 }
-function PgClassic(n){
+function PgClassic(n,coldPort=false){
   let e=new At;e.name="level",n.scene.add(e);
   let t=uw(n);
   fP(t),hP(t);
-  const districts=slBuildDistricts(t,"classic");
+  const districts=slBuildDistricts(t,"classic",coldPort);
   const i=dw(t),s=mw(t),m=slPortMission(t,"classic");
   na(t,[[-2,-27.5,1.2],[-2,-27.55,.08],[-1.4,-25.6],[-2.4,-23],[-1.9,-20.3]],.03,t.MI("rubber"),Zs.FLOOR+.028);
   Tv(t,20.4,-7.3,.2);
@@ -318,7 +321,7 @@ function PgClassic(n){
   M.forEach(T),y.forEach(R=>{R.type==="ground"&&T(R.pos)});
   let w=!1;
   return{
-    scenario:"classic",root:e,playerStart:d,objectives:m,extraction:{pos:s.extraction.clone(),radius:2.5},
+    scenario:"classic",coldPort,root:e,playerStart:coldPort?{pos:Rt(-46,0,-15),yaw:-.94}:d,objectives:m,extraction:{pos:s.extraction.clone(),radius:2.5},
     supplies:[
       slSupplySite(n,"sup_yard","堆场补给箱",-10.5,6.2),
       slSupplySite(n,"sup_high","高台补给箱",-2.4,14.2),
@@ -332,7 +335,7 @@ function PgClassic(n){
       {pos:Rt(-1.5,0,17.5),yaw:2.4},
       {pos:Rt(19.5,0,-12.5),yaw:-2.1}
     ],
-    districts,enemySpawns:y,outerSpawns:slOuterSpawns(x,v),zones:slPortZones(b,districts),interiorBoxes:g.concat(t.districtInteriors),cinematicPath:E,coverPoints:M,
+    districts,enemySpawns:y,outerSpawns:slOuterSpawns(x,v).concat(coldPort?slColdSpawns(x,v):[]),zones:slPortZones(b,districts),interiorBoxes:g.concat(t.districtInteriors),cinematicPath:E,coverPoints:M,
     skylights:i.skylights,shedLights:i.lights,vantage:{stairsFoot:Rt(-2.2,0,12.4),roof:Rt(9.37,2.59,12.4)},
     stream:h.stream,
     stats:{stream:h.stream?.stats,labelsAtlased:f.count,containers:t.placed.filter(R=>R.name.startsWith("container")).length,props:t.placed.length,tris:Math.round(p),meshes:h.children.length+pP(t.dynRoot)},
@@ -419,17 +422,18 @@ function slMastLights(g,root){
  mesh.onBeforeRender=()=>slWeatherState(g,mat.uniforms.slWeather.value);
  root.add(mesh);
 }
-function Pg(n,sc){
-  let id=sc;
-  if(!id){
-    try{let s0=JSON.parse(localStorage.getItem("saltline.settings.v1")||"null");if(s0&&s0.scenario)id=s0.scenario}catch{}
+function Pg(n,sc,coldPort=false){
+  if(!sc){
+    const settings=iL(n.params);
+    coldPort=(n.params?.mode||settings.mode)==="cold";
+    sc=coldPort?"classic":settings.scenario;
   }
-  if(!id&&slFirstMission(n.params))id="classic";
-  return id==="classic"?PgClassic(n):PgExpanded(n);
+  slColdBounds(n,coldPort);
+  return sc==="classic"?PgClassic(n,coldPort):PgExpanded(n);
 }
-function slSwitchScenario(n,sc){
+function slSwitchScenario(n,sc,coldPort=false){
   let target=sc==="classic"?"classic":"expanded";
-  if(n.level&&n.level.scenario===target)return!1;
+  if(n.level&&n.level.scenario===target&&!!n.level.coldPort===coldPort)return!1;
   try{
     // Both roots own GPU buffers. The label atlas is unique to one map,
     // unlike the surface materials which stay cached across switches.
@@ -452,7 +456,8 @@ function slSwitchScenario(n,sc){
       for(let k=bx.length-1;k>=0;k--)if(bx[k].tag!=="backdrop")bx.splice(k,1);
       n.physics.spatial?.invalidate();
     }
-    n.level=Pg(n,target);
+    n.level=Pg(n,target,coldPort);
+    n.backdrop?.syncSkyline?.();
     n.physics&&n.physics.build&&n.physics.build();
     let nv=n.physics&&n.physics.nav;
     if(nv&&nv.isWalkable){

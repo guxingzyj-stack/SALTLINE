@@ -30,6 +30,11 @@ function slPortEntry(n,run,type,zone){
     const pos=site.pos,dx=pos.x-here.x,dz=pos.z-here.z;
     const dist=Math.hypot(dx,dz);
     if(dist<(zone?22:14))continue;
+    if(level.coldPort){
+      if(dist>48||n.squad.members.some(m=>m.alive&&!m.retired&&m.pos.distanceToSquared(pos)<13**2))continue;
+      if(air&&n.physics.spatial.near(pos.x,pos.z,1).some(b=>b.min.x<pos.x+1&&b.max.x>pos.x-1&&
+        b.min.z<pos.z+1&&b.max.z>pos.z-1&&b.min.y<pos.y+1&&b.max.y>pos.y-1))continue
+    }
     if(!air&&!n.physics.nav.isWalkable(pos.x,pos.z))continue;
     if(active.some(a=>a.alive&&a.pos.distanceToSquared(pos)<9))continue;
     const idle=run.time-(run.used.get(site)??-100);
@@ -51,7 +56,15 @@ function slPortEntry(n,run,type,zone){
       score-=Math.abs(dist-25)*.16;
       if(dist>42)score-=(dist-42)*.5;
       if(current&&site.zone===current.name)score+=1.6;
-      if(player.forward&&(dx*player.forward.x+dz*player.forward.z)>.65*dist)score-=3;
+      if(level.coldPort){
+        const goal=n.squad.target();
+        const ax=goal.x-here.x,az=goal.z-here.z;
+        if(ax*ax+az*az>24**2)score+=2.6*(dx*ax+dz*az)/(dist*Math.hypot(ax,az));
+        if(n.camera){
+          const clip=pos.clone().project(n.camera);
+          if(clip.z>=-1&&clip.z<=1&&Math.abs(clip.x)<1.06&&Math.abs(clip.y)<1.06)score-=4
+        }
+      }else if(player.forward&&(dx*player.forward.x+dz*player.forward.z)>.65*dist)score-=3;
     }
     if(idle<8)score-=12-idle;
     if(score>best){choice=site;best=score}

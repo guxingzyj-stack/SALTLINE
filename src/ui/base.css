@@ -68,13 +68,18 @@ body { background: var(--ink); color: var(--bone); overflow: hidden; font-family
 .h-relays i.cut { background: var(--signal); border-color: var(--signal); }
 .h-relays b { font: 500 11px/1 var(--f-mono); letter-spacing: .04em; color: var(--bone); margin-left: 5px; }
 @keyframes objflash { 0% { border-left-color: var(--bone); } 100% { border-left-color: var(--signal); } }
-.h-obj.flash { animation: objflash .9s ease-out; }
+/* Alternate names to restart notifications without reading layout during a mission tick. */
+@keyframes objflash-repeat { 0% { border-left-color: var(--bone); } 100% { border-left-color: var(--signal); } }
+.h-obj.flash { animation: var(--sl-obj-anim, objflash) .9s ease-out; }
+.h-obj.flash.replay { --sl-obj-anim: objflash-repeat; }
 
 /* wave warning */
 .h-warn { position: absolute; left: 50%; top: 21%; transform: translateX(-50%); white-space: nowrap; opacity: 0; color: var(--signal);
   font: 700 clamp(20px, 3.6vw, 38px)/1 var(--f-display); letter-spacing: .24em; margin-right: -.24em; text-transform: uppercase; padding: 9px 0 8px; border-top: 1px solid currentColor; border-bottom: 1px solid currentColor; }
 @keyframes warn { 0% { opacity: 0; letter-spacing: .5em; } 8% { opacity: 1; letter-spacing: .24em; } 14% { opacity: .35; } 20%, 82% { opacity: 1; } 100% { opacity: 0; } }
-.h-warn.on { animation: warn 3.4s linear both; }
+@keyframes warn-repeat { 0% { opacity: 0; letter-spacing: .5em; } 8% { opacity: 1; letter-spacing: .24em; } 14% { opacity: .35; } 20%, 82% { opacity: 1; } 100% { opacity: 0; } }
+.h-warn.on { animation: var(--sl-warn-anim, warn) 3.4s linear both; }
+.h-warn.on.replay { --sl-warn-anim: warn-repeat; }
 
 /* boss health bar */
 .h-boss { position: absolute; left: 50%; top: 10.5%; transform: translateX(-50%); width: min(360px, 56vw); opacity: 0; pointer-events: none; transition: opacity .35s; }

@@ -1,3 +1,8 @@
+// Use the same rendered suit portrait as the fitting room and the HUD.
+function slCrewPortrait(role){
+  return '<span class="sl-portrait" data-suit="'+role+'" aria-hidden="true">'+
+    '<img draggable="false" alt="" src="data:image/webp;base64,'+slFaceIcons[role]+'"></span>'
+}
 // One HUD per game. The roster owns control and orders, the HUD only submits requests.
 function slCrewHUD(n,squad){
   const ui=document.getElementById("ui"),tracker=n.hud.root.querySelector(".h-obj");
@@ -50,21 +55,8 @@ function slCrewHUD(n,squad){
     place();
   }
 
-  // Shared helmet silhouette with the six suit visor shapes and their in-game accents.
-  function portrait(role){
-    const visor=[
-      "M6 9h12l-2 3H8Z","M5 9h6v3H7Zm8 0h6l-2 3h-4Z",
-      "M6 9h12l-4 3h-4Zm5-4h2v3h-2Z","M5 9h14l-1 2H6Zm4 3h6v2H9Z",
-      "M5 9h14l-7 3ZM3 7h2v7H3Z","M5 9h5l2 2 2-2h5l-2 3H7Z"
-    ];
-    return '<svg viewBox="0 0 24 24" aria-hidden="true">'+
-      '<path fill="#405c70" stroke="#adcad4" stroke-width="1.2" d="M4 8l2-4 4-2h4l4 2 2 4v6l-3 2-2 4H9l-2-4-3-2Z"/>'+
-      '<path fill="#061522" d="M4 8h16l-2 5-4 2h-4l-4-2Z"/>'+
-      '<path fill="currentColor" d="'+(visor[Number(role)-1]||visor[0])+'"/>'+
-      '<path fill="#bad0d7" d="M10 16h4v2h-4ZM2 17l5 1 2 4H1Zm20 0 1 5h-8l2-4Z"/></svg>';
-  }
   function card(m,host){
-    const b=si("button","crew-person",portrait(m.role)+
+    const b=si("button","crew-person",slCrewPortrait(m.role)+
       '<span class="crew-name"><b></b><strong></strong></span><em></em><small></small><i></i>');
     b.type="button";
     b.dataset.member=m.id;
@@ -125,7 +117,7 @@ function slCrewHUD(n,squad){
       let best=Infinity;
       const candidates=[y,...obstacles.map(b=>b.bottom+3)];
       for(const top of candidates){
-        if(top<objective.bottom||top+size.height>innerHeight*.48)continue;
+        if(top<objective.bottom+5||top+size.height>innerHeight*.48)continue;
         const across=obstacles.filter(b=>b.bottom>top-2&&b.top<top+size.height+2);
         for(const pos of [baseX,...across.flatMap(b=>[b.right+3,b.left-size.width-3])]){
           const left=Math.max(low,Math.min(high,pos));
@@ -137,7 +129,7 @@ function slCrewHUD(n,squad){
       x=Math.max(low,Math.min(x,high));
     }
     bar.style.left=Math.round(x)+"px";
-    bar.style.top=Math.round(y)+"px";
+    bar.style.top=Math.ceil(y)+"px";
     ui.style.setProperty("--crew-bottom",Math.ceil(y+size.height)+"px");
     layoutDirty=false;
   }
@@ -301,6 +293,8 @@ function slCrewHUD(n,squad){
     if(root.hidden){
       root.hidden=false;
       layoutDirty=true;
+      // ResizeObserver follows the title after it wraps or gains its first line.
+      if(!window.ResizeObserver)requestAnimationFrame(()=>{if(!root.hidden)place()});
       ui.classList.toggle("crew-expanded",!row.hidden);
     }
     if(cards.length!==squad.members.length||cards.some((c,i)=>c.member!==squad.members[i]))populate();
@@ -323,7 +317,7 @@ function slCrewHUD(n,squad){
     if(!press&&selection?.source==="pad"&&ev.device!=="pad")cancel();
   });
   if(window.ResizeObserver){
-    const observer=new ResizeObserver(()=>{layoutDirty=true});
+    const observer=new ResizeObserver(()=>{if(!root.hidden)place();else layoutDirty=true});
     observer.observe(tracker);observer.observe(bar);
   }
   return {update,cancel,clear,pad};

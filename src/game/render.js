@@ -44,6 +44,7 @@ async function ov(n){
     },te.layers.enable(Ro),r.add(te),x.push(te)
   }
   let v={
+    lights:x,
     flash(G,te=16763008,oe=30,ee=10,le=.06){
       let xe=x.find(j=>!j.userData.busy)||x.filter(j=>!j.userData.persistent).sort((j,O)=>j.userData.ttl-O.userData.ttl)[0];
       xe&&(xe.position.copy(G),xe.color.set(te),xe.distance=ee,xe.intensity=oe,Object.assign(xe.userData,{
@@ -162,23 +163,32 @@ let z=[],I={},L=(G,te)=>{
     a.updateMatrixWorld(!0),l.matrixAutoUpdate=!1,l.matrixWorldAutoUpdate=!1,l.matrixWorld.copy(a.matrixWorld),l.matrixWorldInverse.copy(l.matrixWorld).invert()
   }
   function F(){
-    i.toneMapping!==Of&&(i.toneMapping=Of),i.toneMappingExposure=.6*Q.exposure*(1-Math.min(1,Math.max(0,Q.post.fade))),i.setRenderTarget(null),i.clear(),i.shadowMap.needsUpdate=!0,i.render(r,a),i.clearDepth(),i.render(r,l)
+    i.toneMapping!==Of&&(i.toneMapping=Of),i.toneMappingExposure=.6*Q.exposure*(1-Math.min(1,Math.max(0,Q.post.fade))),i.setRenderTarget(null),i.clear(),i.shadowMap.needsUpdate=!0,i.render(r,a);
+    if(l.layers.mask&&!n.squad?.seated){i.clearDepth();i.render(r,l)}
   }
   let H=new Il(new Qe(.78,.86,1),.9);
   H.name="viewmodel-key",H.castShadow=!1,H.layers.set(Ro),H.position.set(-.55,.75,.6),H.target.position.set(.1,-.1,-.4),a.add(H,H.target);
   let N=()=>{
     return !!(Q.interiorEnv&&slInteriorAt(n.level,a.position))
   };
+  let lastSeat=false,lastCrew=0;
   function Z(G){
-    i.toneMapping!==Cs&&(i.toneMapping=Cs),i.toneMappingExposure=1,i.setRenderTarget(g),i.clear(!0,!0,!1),(n.quality.name==="ultra"||e.shot||(k&1)===0||!f.shadow.map)&&(i.shadowMap.needsUpdate=!0),i.render(r,a),T&&(E.copyDepth(b),i.setRenderTarget(g)),s.depthRange(0,.05);
-    let te=r.environmentIntensity,oe=r.environment;
-    const le=N();
-    H.intensity=(Q.viewKey==null?.9:Q.viewKey)*(le?.55:1);
-    le&&(r.environment=Q.interiorEnv),r.environmentIntensity=te*(le?i_/n_:1)*(Q.viewFill||1.1);
-    try{
-      i.render(r,l)
-    }finally{
-      s.depthRange(0,1),r.environmentIntensity=te,r.environment=oe
+    // Moving geometry must never sample the previous car pose in the shadow map.
+    const seated=!!n.squad?.seated,crew=n.squad?.epoch||0;
+    const fresh=seated!==lastSeat||crew!==lastCrew||(seated&&n.squad.car?.moving);
+    lastSeat=seated;lastCrew=crew;
+    i.toneMapping!==Cs&&(i.toneMapping=Cs),i.toneMappingExposure=1,i.setRenderTarget(g),i.clear(!0,!0,!1),(fresh||n.quality.name==="ultra"||e.shot||(k&1)===0||!f.shadow.map)&&(i.shadowMap.needsUpdate=!0),i.render(r,a),T&&(E.copyDepth(b),i.setRenderTarget(g));
+    if(l.layers.mask&&!seated){
+      s.depthRange(0,.05);
+      let te=r.environmentIntensity,oe=r.environment;
+      const le=N();
+      H.intensity=(Q.viewKey==null?.9:Q.viewKey)*(le?.55:1);
+      le&&(r.environment=Q.interiorEnv),r.environmentIntensity=te*(le?i_/n_:1)*(Q.viewFill||1.1);
+      try{
+        i.render(r,l)
+      }finally{
+        s.depthRange(0,1),r.environmentIntensity=te,r.environment=oe
+      }
     }
     if(E.run({
       hdr:g,camera:a,sun:f,dt:G,post:Q.post,exposure:Q.exposure,time:n.time?n.time.t:k/60,fast:_,thunder:w.value

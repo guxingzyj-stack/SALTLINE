@@ -28,7 +28,24 @@ div.sl-crew button *{pointer-events:none}
 .crew-person[data-role="04"]{--visor:#ff8766}
 .crew-person[data-role="05"]{--visor:#c7b2ff}
 .crew-person[data-role="06"]{--visor:#ffaa53}
-.crew-person svg{color:var(--visor);width:100%;grid-column:1;grid-row:1/3;align-self:start}
+/* Rendered portraits share the fitting room files. Keep the visor in frame
+   at both the small HUD size and the much larger deployment size. */
+.sl-portrait{
+  display:block;position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1;min-width:0;
+  --suit:#60dcbb;background:radial-gradient(ellipse at 64% 24%,#a2c1cc66,#152f3f88),#123449;
+  border:1px solid #a7cbd643;border-left:2px solid var(--suit);
+  clip-path:polygon(0 0,100% 0,100% 84%,84% 100%,0 100%)
+}
+.sl-portrait[data-suit="02"]{--suit:#61cbff}
+.sl-portrait[data-suit="03"]{--suit:#ffd36b}
+.sl-portrait[data-suit="04"]{--suit:#ff8863}
+.sl-portrait[data-suit="05"]{--suit:#c7afff}
+.sl-portrait[data-suit="06"]{--suit:#ffab53}
+.sl-portrait img{
+  position:absolute;width:155%;max-width:none;height:auto;top:-11%;left:-29%;pointer-events:none;
+  filter:brightness(1.28) contrast(1.06)
+}
+.crew-person .sl-portrait{width:100%;grid-column:1;grid-row:1/3;align-self:start}
 .crew-person em{
   position:absolute;bottom:7px;left:8px;width:22px;line-height:12px;background:#071720e6;
   font:700 10px/12px var(--f-label);color:var(--ink-crew)
@@ -46,7 +63,7 @@ div.sl-crew button *{pointer-events:none}
   border-color:var(--crew-gold)
 }
 .crew-person.out{--ink-crew:#ffb09c;cursor:default}
-.crew-person.out svg{opacity:.6}
+.crew-person.out .sl-portrait{opacity:.6}
 .crew-person.out small{color:#ffad92}
 .crew-person.pending{background:#234956ef;border-color:var(--crew-sea)}
 .crew-person.pending:after{
@@ -89,10 +106,10 @@ div.sl-crew button *{pointer-events:none}
 :root.is-touch .crew-strip button{width:var(--tile);min-height:clamp(47px,calc(50 * var(--tp-u)),66px)}
 :root.is-touch .crew-strip .crew-person{
   display:grid;align-content:center;justify-content:center;justify-items:center;
-  grid-template-columns:16px 16px;grid-template-rows:12px 11px 11px;
+  grid-template-columns:19px 16px;grid-template-rows:17px 11px 11px;
   font-size:clamp(10px,calc(11 * var(--tp-u)),13px);padding:2px 1px 7px;row-gap:1px;column-gap:2px
 }
-:root.is-touch .crew-strip .crew-person svg{grid-area:1/1;width:16px}
+:root.is-touch .crew-strip .crew-person .sl-portrait{grid-area:1/1;width:19px;margin-top:-2px;border-width:0 0 0 1px}
 :root.is-touch .crew-strip .crew-person em{grid-area:1/2;position:static;background:none;width:auto;font-size:10px}
 :root.is-touch .crew-strip .crew-name{grid-area:2/1/3/3;gap:2px;justify-content:center;max-width:calc(var(--tile) - 4px)}
 :root.is-touch .crew-strip .crew-name b{font-size:10px}

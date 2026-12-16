@@ -125,11 +125,11 @@ function rc6Configure(w,idx,config){
  Object.assign(w.slot,{id:rc6Slots[idx],name:title,short:e.code,art:e.key,optic:w.rc7optic,type:e.type,magSize:values.magSize,ammo:values.magSize,reserve:e.reserve});
  return w
 }
-function rc6Bind(next,boot=false){
- const rigs=next.ids.map(id=>rc6Build(id,next));
+// Cache one graphic per distinct preset. Ammunition, transitions and timers
+// belong to each crew member. The HUD only knows about the two active slots.
+const crewArt=new Map();
+function keepRigs(rigs){
  BTGame.rc7Hold(rigs.map(a=>a.blackTide.geometry));
- if(!boot){I();j();u.active=false;E.pending=null}
- for(const item of y){item.root.visible=false;n.camera.remove(item.root)}
  for(const [k,item] of rc6Pool){
    if(rigs.includes(item))continue;
    item.blackTide.material.dispose();
@@ -137,16 +137,46 @@ function rc6Bind(next,boot=false){
    layer?.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
    rc6Pool.delete(k)
  }
- for(let i=0;i<5;i++){
-   const w=rc6Configure(rigs[i],i,next);
-   w.root.visible=false;
-   n.camera.add(w.root);
-   y[i]=v[rc6Slots[i]]=w;
- }
+}
+function attachRigs(rigs,boot=false){
+ if(!boot){I();j();u.active=false;E.pending=null}
+ for(const item of y){item.root.visible=false;n.camera.remove(item.root)}
+ for(const id of rc6Slots)delete v[id];
+ y.length=0;
+ rigs.forEach((rig,i)=>{
+   rig.slot.id=rc6Slots[i];
+   rig.root.visible=false;
+   n.camera.add(rig.root);
+   y[i]=v[rc6Slots[i]]=rig;
+ });
  if(!boot){
-    E.slots.splice(0,5,...y.map(w=>w.slot));E.info=rc6Info();
-    M(E.view);T();E.snap();E.setVisible(g);
+   E.slots.splice(0,E.slots.length,...y.map(rig=>rig.slot));
+   M(E.view)
  }
+}
+function rc6Bind(next,boot=false){
+ const rigs=next.ids.map(id=>rc6Build(id,next));
+ crewArt.clear();
+ rigs.forEach((rig,i)=>rc6Configure(rig,i,next));
+ attachRigs(rigs,boot);
+ keepRigs(rigs);
+ if(!boot){E.info=rc6Info();T();E.snap();E.setVisible(g)}
+}
+function beginSquad(members){
+ const config=n.armory.state;
+ // Drop the old pins before building the new set. At most eight models
+ // belong to the squad, within the ten entry geometry cache.
+ BTGame.rc7Hold([]);
+ for(const member of members)for(const {art} of member.kit.slots){
+   if(!crewArt.has(art))crewArt.set(art,rc6Configure(rc6Build(art,config),0,config))
+ }
+ keepRigs([...crewArt.values()])
+}
+function endSquad(){
+ if(!crewArt.size)return;
+ BTGame.rc7Hold([]);
+ rc6Bind(n.armory.state);
+ n.events.emit("rc6:loadout",{slots:E.slots})
 }
 function rc6Info(){
  return {tris:y[0].info.tris,meshes:y[0].info.meshes,pistol:y[1].info,shotgun:y[2].info,railgun:y[3].info,lmg:y[4].info}
@@ -155,7 +185,7 @@ n.armory=rc6Create(n,rc6Bind);rc6Bind(n.armory.state,true);
 for(const B of y)console.log("[weapon]",B.name,B.info.tris,"tris");
 let b=y[0],g=!0,slWheelT=0;
   addEventListener("wheel",ev=>{
-    if(!g||!n.game||n.game.state!=="playing")return;
+    if((!g&&!n.squad?.seated)||n.squad?.selecting||n.game?.state!=="playing"||!n.player.alive)return;
     let now=performance.now();
     if(now-slWheelT<160)return;
     slWheelT=now;
@@ -170,13 +200,14 @@ let b=y[0],g=!0,slWheelT=0;
       return U(y[(idx+1)%y.length].slot.id)
     },equip(B){
       v[B]&&(I(),u.active=!1,E.pending=null,a.hol=0,_(v[B]),p.snap())
-    },saveKit(){
+    },beginSquad,endSquad,crewRig(art){return crewArt.get(art)},saveKit(){
       // Store numbers and slot identifiers only. The whole squad shares one render rig.
-      return {current:E.current,slots:E.slots.map(({id,ammo,reserve})=>({id,ammo,reserve})),
+      return {current:E.current,slots:E.slots.map(({id,art,ammo,reserve})=>({id,art,ammo,reserve})),
         cooldown:a.cooldown,autoReload:a.autoReload,
         animation:a.reload?{t:c.t,T:c.T,empty:c.empty,seated:c.seated,f:{...c.f}}:null,
         pending:u.active?{to:u.to.slot.id,phase:u.phase,t:u.t}:null}
     },loadKit(kit){
+      if(crewArt.size)attachRigs(kit.slots.map(slot=>crewArt.get(slot.art)));
       E.equip(kit.current);
       for(const slot of kit.slots){
         const item=v[slot.id];
@@ -260,6 +291,7 @@ let b=y[0],g=!0,slWheelT=0;
     Xn(a.spV),Xn(a.stance),Xn(a.stance2),Xn(a.gOff),Xn(a.stride,NS.walk),_(y[0])
   }
   function w(B,X){
+    if(n.squad?.seated)return n.squad.car.aimMuzzle(X);
     let re=b.root;
     re.updateMatrix(),X.fromArray(B).applyMatrix4(re.matrix);
     let Y=n.camera,he=Math.tan(Y.fov*Math.PI/360)/Math.tan(n.viewCamera.fov*Math.PI/360);
@@ -361,7 +393,9 @@ function I(animate=false){
     let wf=n._weaponFeel||{
       recoil:.9,spread:.9
     },he=E.spread*(wf.spread||1),pels=Y.pellets||1,Te=n.fx;
-    Z.copy(B.eye||X.position),S(A);
+    if(n.squad?.seated)n.squad.car.aimOrigin(Z);
+    else Z.copy(B.eye||X.position);
+    S(A);
     if(re.id==="railgun"){   let V=r()*Math.PI*2,ne=Math.tan(he)*Math.sqrt(r());   C.set(Math.cos(V)*ne,Math.sin(V)*ne,-1).normalize().applyQuaternion(X.quaternion);   let wallHit=null;
       try{
         wallHit=n.physics.raycast(Z,C,Y.range)
@@ -512,8 +546,8 @@ function I(animate=false){
  } let slScoped=false; if(g){
       b.root.visible=!slScoped;
       p.setVisible(!slScoped);
-    } re.pressed&&(re.pressed("swap")?E.swap():re.pressed("weapon1")?U("rifle"):re.pressed("weapon2")?U("pistol"):re.pressed("weapon3")?U("shotgun"):re.pressed("weapon4")?U("railgun"):re.pressed("weapon5")&&U("lmg")),u.active&&k(B);
-    let Y=b,he=Y.def,V=Y.slot,ne=u.active,ye=!!re.fire&&g&&!l.noFire,Te=ye&&!a.prevFire;
+    } !n.squad?.selecting&&re.pressed&&(re.pressed("swap")?E.swap():re.pressed("weapon1")?U("rifle"):re.pressed("weapon2")?U("pistol"):re.pressed("weapon3")?U("shotgun"):re.pressed("weapon4")?U("railgun"):re.pressed("weapon5")&&U("lmg")),u.active&&k(B);
+    let Y=b,he=Y.def,V=Y.slot,ne=u.active,ye=!!re.fire&&(g||n.squad?.seated)&&!n.squad?.selecting&&!l.noFire,Te=ye&&!a.prevFire;
     a.prevFire=ye,ye||(a.dryDone=!1);
     let Re=(!!X.sprinting||l.sprint)&&!ye&&!re.ads&&!a.reload;
     if(a.sprintT=j0(a.sprintT,Re?1:0,9,B),a.spWant=Re,a.urgent=!Re&&(ye||!!re.ads||!!a.reload),re.pressed&&re.pressed("reload")&&z(),a.autoReload>=0&&(a.autoReload-=B,a.autoReload<0&&z()),l.reloadT!=null&&!a.reload&&R(l.empty),a.reload){
@@ -552,8 +586,10 @@ function I(animate=false){
       let $e=a.inspect+=B;
       je=Ot($e/.5)*(1-Ot(($e-1.4)/.5)),Ze=Ot(($e-1.5)/.5)*(1-Ot(($e-2.8)/.5)),qe=Ot($e/.5)*(1-Ot(($e-2.9)/.5)),$e>3.5&&(a.inspect=-1,a.idleT=0)
     }
-    E.state=ne?"switching":a.reload?"reloading":a.inspect>=0?"inspect":a.sprintT>.5?"sprinting":a.t-a.lastShot<.14?"firing":"idle",a.finger=j0(a.finger,ye&&Ue||l.flash?1:0,30,B),Y.parts(B,a.finger,!!a.reload);
-    Y.syncArt();
+    E.state=ne?"switching":a.reload?"reloading":a.inspect>=0?"inspect":a.sprintT>.5?"sprinting":a.t-a.lastShot<.14?"firing":"idle",a.finger=j0(a.finger,ye&&Ue||l.flash?1:0,30,B);
+    // Timers and inventory still tick in a seat. The hidden arm rig needs no IK or pose work.
+    if(n.squad?.seated){a.flashT=0;Y.flash.visible=false;return}
+    Y.parts(B,a.finger,!!a.reload);Y.syncArt();
     let Oe=Y.flash,mt=Oe.material.uniforms;
     if(l.flash&&(a.flashT=a.flashDur=.05,mt.uSeed.value=3.7,Oe.scale.setScalar(he.flashScale)),a.flashT-=B,l.flash&&(a.flashT=a.flashDur*.6),mt.uInt.value=a.flashT>0?9.5*Math.sqrt(a.flashT/a.flashDur):a.lastShot===a.t?4.5:0,mt.uHeat.value=he.smoke?Is((a.heat-.45)/.8)*2.2:0,Oe.visible=mt.uInt.value>0||mt.uHeat.value>.02,l.freeze){
       p.update(B,Y,Y.root);

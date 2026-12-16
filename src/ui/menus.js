@@ -1,7 +1,7 @@
 var sL=`
   <dl class="keys">
     <div><dt>切换队员</dt><dd>按住 <kbd>Tab</kbd>，移向头像后松开。右键切换留守或跟随</dd></div>
-    <div><dt>冷链抢运</dt><dd>长按 <kbd>E</kbd> 互动或救援，<kbd>F</kbd> 乘坐或选择支线。驾车时空格制动</dd></div>
+    <div><dt>冷链抢运</dt><dd>长按 <kbd>E</kbd> 互动或救援，<kbd>F</kbd> 乘坐或选择支线。车上可开火，空格制动</dd></div>
     <div><dt>移动</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
     <div><dt>视角</dt><dd>鼠标</dd></div>
     <div><dt>切换视角</dt><dd><kbd>B</kbd> 第一人称 / 第三人称</dd></div>
@@ -9,8 +9,8 @@ var sL=`
     <div><dt>开火</dt><dd>鼠标左键</dd></div>
     <div><dt>瞄准</dt><dd>鼠标右键</dd></div>
     <div><dt>装填</dt><dd><kbd>R</kbd></dd></div>
-    <div><dt>切换武器</dt><dd><kbd>Q</kbd>、滚轮或 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>0</kbd>（轻机枪）</dd></div>
-    <div><dt>相位榴弹</dt><dd><kbd>H</kbd> 施放下挂技能，三枚共用，补给箱可补满</dd></div>
+    <div><dt>切换武器</dt><dd><kbd>Q</kbd> 或滚轮切换。小队按 <kbd>1</kbd> 用标配，<kbd>2</kbd> 用自选装备。单人任务和固守另有 3 / 4 / 0</dd></div>
+    <div><dt>相位榴弹</dt><dd><kbd>H</kbd> 发射相位榴弹，每人三枚，补给箱可补满</dd></div>
     <div><dt>投掷物</dt><dd>按 <kbd>5</kbd> 至 <kbd>9</kbd> 选择，<kbd>T</kbd> 轮换。按住 <kbd>G</kbd> 预览，松开投出，<kbd>X</kbd> 取消</dd></div>
     <div><dt>补充</dt><dd>绿箱补满投掷物，切断中继或守完一波后每种补 1 个</dd></div>
     <div><dt>拾取弹药</dt><dd>靠近金色弹药盒自动拾取。优先补当前枪，备弹全满时保留盒子</dd></div>
@@ -24,11 +24,11 @@ var sL=`
   <dl class="keys">
     <div><dt>移动 \xB7 视角</dt><dd>左摇杆 \xB7 右摇杆</dd></div>
     <div><dt>切换队员</dt><dd>按住 <kbd>View</kbd>，右摇杆选人，松开接手</dd></div>
-    <div><dt>冷链抢运</dt><dd>长按 <kbd>X</kbd> 互动或救援，按下右摇杆乘坐或选择支线</dd></div>
+    <div><dt>冷链抢运</dt><dd>长按 <kbd>X</kbd> 互动或救援，按下右摇杆乘坐或选择支线。车上可开火，按 <kbd>A</kbd> 制动</dd></div>
     <div><dt>左右换肩</dt><dd>第三人称时按 <kbd>View</kbd> / <kbd>Select</kbd>，视角可在「常用」切换</dd></div>
     <div><dt>开火 \xB7 瞄准</dt><dd><kbd>RT</kbd> \xB7 <kbd>LT</kbd></dd></div>
-    <div><dt>装填</dt><dd><kbd>X</kbd></dd></div>
-    <div><dt>相位榴弹</dt><dd><kbd>LB</kbd> 施放下挂技能，补给箱可补满</dd></div>
+    <div><dt>装填</dt><dd>步行按 <kbd>X</kbd>，车上按 <kbd>B</kbd></dd></div>
+    <div><dt>相位榴弹</dt><dd><kbd>LB</kbd> 发射相位榴弹，补给箱可补满</dd></div>
     <div><dt>投掷物</dt><dd>方向键上下选择，按住 <kbd>RB</kbd> 预览，松开投出。预览时按上或下取消</dd></div>
     <div><dt>补充</dt><dd>绿箱补满投掷物，切断中继或守完一波后每种补 1 个</dd></div>
     <div><dt>拾取弹药</dt><dd>靠近金色弹药盒自动拾取。优先补当前枪，备弹全满时保留盒子</dd></div>
@@ -42,7 +42,7 @@ var sL=`
   </dl>`,rL=`
   <dl class="keys">
     <div><dt>切换队员</dt><dd>点头像接手，长按头像切换留守或跟随</dd></div>
-    <div><dt>冷链抢运</dt><dd>长按金色键互动或救援，点青色键乘坐或选择支线</dd></div>
+    <div><dt>冷链抢运</dt><dd>长按金色键互动或救援，点青色键乘坐或选择支线。车上可开火</dd></div>
     <div><dt>移动</dt><dd>左下拖动摇杆，默认跟随手指</dd></div>
     <div><dt>疾跑</dt><dd>向上推到底，提示变金后松手锁定。再碰摇杆或点「停止疾跑」解除</dd></div>
     <div><dt>转向</dt><dd>在右侧空白区滑动</dd></div>
@@ -83,7 +83,7 @@ function slTitleStack(){
  </header>`;
  const word=`<svg viewBox="0 0 756 132" fill="currentColor" aria-hidden="true"><use href="#sl-wordmark"/></svg><span>盐线</span>`;
  function brief(scenario,mode){
-   if(mode==='cold')return '运送冷链物资，守住码头后登船。';
+   if(mode==='cold')return '从外港运回货箱，守住码头后登船。';
    if(mode==='holdout')return '守住泊位，抵御连续进攻，波次间可补给。';
    return scenario==='classic'?'切断四处中继，返回码头，登船撤离。':
      '切断五处中继，击败指挥官，登船撤离。';
@@ -315,7 +315,7 @@ s.className="menu",s.dataset.screen="none",s.innerHTML=`
     const run=n.game?.run;
     if(!run)return;
     const defense=run.mode==='holdout',count=run.relays?.length||0;
-    c('brief-map').textContent=run.scenario==='classic'?'经典泊位':'扩展要塞';
+    c('brief-map').textContent=run.mode==='cold'?'外港冷链线':run.scenario==='classic'?'经典泊位':'扩展要塞';
     c('brief-time').textContent=Z(run.time);
     slDrawChart(c('brief-port'),n);
     c('brief-mode').textContent=(defense?'固守':'任务')+' · '+lb[i.difficulty].label;
@@ -490,17 +490,19 @@ for(let G of r(".seg button[data-tsize]"))G.setAttribute("aria-pressed",String(G
     for(let G of r(".seg button[data-wx]"))G.setAttribute("aria-pressed",String(G.dataset.wx===(i.weather||"storm")));
     for(let G of r(".seg button[data-dn]"))G.setAttribute("aria-pressed",String(G.dataset.dn===(i.density||"normal")));
     s.dataset.mode=i.mode;
+    const homeMap=o('.m-title button[data-sc="classic"]');
+    if(homeMap)homeMap.textContent=i.mode==="cold"?"外港冷链线":"经典泊位";
     const size=i.mode==="cold"?(i.coldCrew??4):(i.crew??1);
     const setup=o('[data-act="lineup"]');
     if(setup)setup.textContent=(size===1?"单人":size+" 人队")+"  ›";
     let _sc=i.scenario==="classic"?"classic":"expanded",_pr=s.querySelector(".m-premise"),_lb=l.querySelector("b"),_ls=l.querySelector("span");
-    const locationName=_sc==='classic'?'4 号泊位':'盐线要塞';
+    const locationName=i.mode==='cold'?'外港冷链线':_sc==='classic'?'4 号泊位':'盐线要塞';
     c('failed-location').textContent=locationName+' · 行动失败';
     c('complete-location').textContent=locationName+' · 战后简报';
     let _tp=slTod[i.tod]||slTod.dusk,_wp=slWx[i.weather]||slWx.storm,_dp=slDn[i.density]||slDn.normal,_dim=s.querySelector(".m-dim");
     if(_dim)_dim.textContent=_tp.clock;
     c("env-clock").textContent=_tp.clock;
-    c("env-scene").textContent=_sc==='classic'?'经典泊位':'扩展要塞';
+    c("env-scene").textContent=i.mode==="cold"?"外港冷链线":_sc==='classic'?'经典泊位':'扩展要塞';
     c("env-weather").textContent=_tp.label+" · "+_wp.label;
     c("round-note").textContent=lb[i.difficulty].brief;
     let _es=c("envsum");
@@ -510,7 +512,7 @@ for(let G of r(".seg button[data-tsize]"))G.setAttribute("aria-pressed",String(G
     }敌群`);
     let _pre=i.difficulty==="brutal"&&i.weaponFeel==="raw"&&i.aimAssist==="off"&&i.density==="high"?"hardcore":i.quality==="low"&&i.weather==="clear"&&i.tod==="noon"&&i.density==="normal"?"perf":i.quality===tL.quality&&i.difficulty===tL.difficulty&&i.tod===tL.tod&&i.weather===tL.weather&&i.density===tL.density&&i.weaponFeel===tL.weaponFeel&&i.aimAssist===tL.aimAssist?"default":"";
     for(let G of r(".seg button[data-preset]"))G.setAttribute("aria-pressed",String(G.dataset.preset===_pre));
-    _pr&&(_pr.textContent=home.brief(_sc,i.mode)),_lb&&(_lb.textContent=(_sc==="classic"?"4 号泊位 · 经典泊位":"盐线要塞 · 7 号防波堤")+` · ${_tp.clock
+    _pr&&(_pr.textContent=home.brief(_sc,i.mode)),_lb&&(_lb.textContent=(i.mode==="cold"?"4 号泊位 · 外港冷链线":_sc==="classic"?"4 号泊位 · 经典泊位":"盐线要塞 · 7 号防波堤")+` · ${_tp.clock
     } · ${_wp.label
     }`),_ls&&(_ls.textContent=(i.mode==="cold"?"冷链抢运 · 运送首箱后可选第二箱":i.mode==="holdout"?"固守泊位，抵御机械编队":scLoc[_sc][1])+`（敌群：${_dp.label
     }）`),c("modenote").textContent=(_sc==="classic"?nLC:nL)[i.mode]||"",c("reefnote").textContent=lb[i.difficulty].brief+"  ·  "+lb[i.difficulty].player.regenDelay+" 秒后回血",u.value=i.sens,f.value=Math.round(i.volume*100),h.value=i.fov,o('[data-o="sens"]').textContent=i.sens.toFixed(2)+"\xD7",o('[data-o="vol"]').textContent=Math.round(i.volume*100)+"%",o('[data-o="fov"]').textContent=Math.round(i.fov)+"\xB0";
@@ -715,11 +717,11 @@ if(J.dataset.tsize){
     if(J.dataset.act==="lineup"){n.squad?.lineup(x);return}
     if(J.dataset.sc){
       if(i.mode==="cold"&&J.dataset.sc!=="classic")i.mode="mission";
-      i.scenario=J.dataset.sc,e.scenario&&e.scenario(i.scenario),x(),cc(i);
+      i.scenario=J.dataset.sc,e.scenario&&e.scenario(i.scenario,i.mode==="cold"),x(),cc(i);
       return
     }
     if(J.dataset.m){
-      if(J.dataset.m==="cold"&&i.scenario!=="classic"){i.scenario="classic";e.scenario(i.scenario)}
+      if(J.dataset.m==="cold"&&i.scenario!=="classic"){i.scenario="classic";e.scenario(i.scenario,true)}
       i.mode=J.dataset.m,x(),cc(i);
       return
     }

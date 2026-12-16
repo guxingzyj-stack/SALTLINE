@@ -5,11 +5,12 @@
 // identical geometry, fixed random samples and moving/removable obstacles.
 const assert=require('node:assert/strict');
 const {T,v_,fv,Pg,UM,su,BM,Sr}=require('./smoke.cjs').loadGame();
-for(const scenario of ['classic','expanded']){
+for(const scenario of ['classic','expanded','cold']){
   const n={THREE:T,params:{},quality:UM('low'),rng:su(4207),events:BM(),
     scene:new T.Scene(),mats:Sr.mats()};
   const phys=n.physics=v_(n);
-  n.props=fv(n);n.level=Pg(n,scenario);phys.build();
+  n.props=fv(n);n.level=Pg(n,scenario==='cold'?'classic':scenario,scenario==='cold');phys.build();
+  const {minX,minZ,w:columns,h:rows,cell}=phys.nav._grid();
   const reference=v_({...n,params:{spatial:'0'}});
   reference.boxes.push(...phys.boxes);
   reference.build();
@@ -17,7 +18,7 @@ for(const scenario of ['classic','expanded']){
   const V=T.Vector3;
   let candidates=0;
   for(let j=0;j<2000;j++){
-    const start=new V(range(-75,30),range(.3,6),range(-60,60));
+    const start=new V(range(minX,minX+columns*cell),range(.3,6),range(minZ,minZ+rows*cell));
     const dir=new V(range(-1,1),range(-.4,.5),range(-1,1)).normalize();
     const length=range(.1,52);
     candidates+=phys.spatial.segment(start.x,start.z,dir.x,dir.z,length).length;

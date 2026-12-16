@@ -553,11 +553,20 @@ function _k(n){
     cam:p,target:d,update(){}
   }
 }
-var hg=.42,$s=.5,Ll=Kn.min.x,wk=Kn.quayX,ru=Kn.min.z,Ek=Kn.max.z,f0=Math.round((wk-Ll)/$s),co=Math.round((Ek-ru)/$s),t1=.5;
+var hg=.42,$s=.5,t1=.5;
 function v_(n){
+  let Ll=Kn.min.x,ru=Kn.min.z,f0=Math.round((Kn.quayX-Ll)/$s),co=Math.round((Kn.max.z-ru)/$s);
   let e=[],spatial=slSpatialIndex(e,n.params?.spatial!=="0"),t=!0,i=new Uint8Array(f0*co),s=new K,o={
     boxes:e,spatial,bounds:{
       min:Kn.min.clone(),max:Kn.max.clone()
+    },resizePort(){
+      if(Ll===Kn.min.x&&ru===Kn.min.z&&o.bounds.max.z===Kn.max.z)return;
+      o.bounds.min.copy(Kn.min);o.bounds.max.copy(Kn.max);
+      spatial=o.spatial=slSpatialIndex(e,n.params?.spatial!=="0");
+      Ll=Kn.min.x;ru=Kn.min.z;
+      f0=Math.round((Kn.quayX-Ll)/$s);co=Math.round((Kn.max.z-ru)/$s);
+      h=new Float32Array(f0*co);p=new Int32Array(f0*co);
+      d=new Uint32Array(f0*co);m=new Uint32Array(f0*co);x=0;t=true;
     },addBox(M,_,T={}){
       let w=x_(M),S=x_(_),R={
         min:new K(Math.min(w.x,S.x),Math.min(w.y,S.y),Math.min(w.z,S.z)),max:new K(Math.max(w.x,S.x),Math.max(w.y,S.y),Math.max(w.z,S.z)),surface:T.surface||"concrete",tag:T.tag||"",noNav:!!T.noNav,bulletOnly:!!T.bulletOnly,playerOnly:!!T.playerOnly
@@ -723,21 +732,21 @@ function v_(n){
     t&&a()
   }
   function a(){
-    i=new Uint8Array(f0*co),t=!1;
+    // A parked rover changes local obstacles several times per trip.
+    // Reuse the walk mask for this footprint; fill only obstacle rows and edges.
+    if(i.length!==f0*co)i=new Uint8Array(f0*co);else i.fill(0);
+    t=false;
     for(let M of e){
       if(M.noNav||M.bulletOnly||M.max.y<hg+.05||M.min.y>1.5)continue;
       let _=Math.max(0,Math.floor((M.min.x-t1-Ll)/$s)),T=Math.min(f0-1,Math.floor((M.max.x+t1-Ll)/$s)),w=Math.max(0,Math.floor((M.min.z-t1-ru)/$s)),S=Math.min(co-1,Math.floor((M.max.z+t1-ru)/$s));
-      for(let R=w;
-      R<=S;
-      R++)for(let z=_;
-      z<=T;
-      z++)i[R*f0+z]=1
+      if(_<=T)for(let R=w;R<=S;R++)i.fill(1,R*f0+_,R*f0+T+1)
     }
-    for(let M=0;
-    M<co;
-    M++)for(let _=0;
-    _<f0;
-    _++)(Ll+(_+.5)*$s>Kn.quayX-t1||_===0||M===0||_===f0-1||M===co-1)&&(i[M*f0+_]=1)
+    i.fill(1,0,f0);i.fill(1,(co-1)*f0);
+    const quay=Math.min(f0-1,Math.floor((Kn.quayX-t1-Ll)/$s+.5));
+    for(let row=1;row<co-1;row++){
+      i[row*f0]=1;
+      i.fill(1,row*f0+quay,(row+1)*f0)
+    }
   }
   function l(M,_){
     let T=Math.floor((M-Ll)/$s),w=Math.floor((_-ru)/$s);

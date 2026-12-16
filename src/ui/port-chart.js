@@ -15,8 +15,11 @@ function slDrawChart(el,n){
     const x=X(b.min.x),z=Z(b.min.z),w=Math.max(1,X(b.max.x)-x),h=Math.max(1,Z(b.max.z)-z);
     foot+=`M${x} ${z}h${w}v${h}h-${w}Z`;
   }
-  for(const z of [-33,31])lanes+=`M8 ${Z(z)}H${coast-5}`;
-  lanes+=`M${X(-43)} 6V354`;
+  for(const z of [-33,31])lanes+=`M${X(-73)} ${Z(z)}H${coast-5}`;
+  lanes+=`M${X(-43)} ${Z(-58)}V${Z(58)}`;
+  if(level.coldPort)for(const [x,z,length,vertical] of slColdRoads){
+    lanes+=`M${X(x)} ${Z(z)}${vertical?"V"+Z(z+length):"H"+X(x+length)}`;
+  }
   for(const s of level.supplies){
     const x=X(s.pos.x),y=Z(s.pos.z);
     markers+=`<g transform="translate(${x} ${y})"><circle r="8" fill="#062931"/><path d="M-5 0H5M0 -5V5" stroke="#8ff5dc" stroke-width="3"/></g>`;
@@ -45,9 +48,10 @@ function slDrawChart(el,n){
     if(squad.car?.ready&&!squad.seated)point(squad.car.pos,"车","#d7eaf4");
     if(squad.target())point(squad.target(),"◆","#ffc36a")
   }
-  const anchors={west:[-57,12],north:[-12,-54],south:[-9,52]};
-  for(const {id,label} of level.districts){
-    const [x,z]=anchors[id],cx=X(x),az=Z(z);
+  const anchors={west:[-57,12],north:[-12,-54],south:[-9,52],freezer:[-100,-96],intermodal:[-102,95],exchange:[-114,-16]};
+  for(const site of level.districts){
+    const {id,label}=site;
+    const [x,z]=anchors[id]||[site.x,site.z],cx=X(x),az=Z(z);
     // Slide names along the district first. Keep the marker and its label
     // readable even when the player is standing right beside a terminal.
     const offsets=id==="west"?[[0,0],[0,34],[0,-34],[0,-68],[0,-102],[0,52]]:

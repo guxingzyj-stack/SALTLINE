@@ -5,7 +5,7 @@ function slSquad(n){
   const calls=['海风','远帆','潮生','夜航'];
   const settings=game.menus.settings;
   const api={members:[],active:null,enabled:false,epoch:0,selecting:false,busy:false,
-    start,clear,choose,command,capture,fall,update,afterFrame,cancel,regroup,pad,
+    start,clear,choose,command,capture,fall,update,afterFrame,cancel,regroup,pad,rigFor,
     lineup:refresh=>slCrewSetup(n,api,calls,refresh),
     settingUp:false,
     get seated(){return api.enabled&&api.active?.seat>=0},
@@ -28,10 +28,16 @@ function slSquad(n){
   const usable=m=>m&&m.alive&&!m.retired;
   const playing=()=>api.enabled&&game.state==='playing';
   const show=text=>hud.message(text,2.4);
-  function kit(index){
-    const data=w.saveKit();
-    data.current=w.slots[index]?.id||w.slots[0].id;
-    return data
+  function kit(pair,config){
+    const slots=pair.map((art,index)=>{
+      const spec=rc6ByKey.get(art);
+      return {id:rc6Slots[index],art,ammo:(config.tune[art]||spec.base).magSize,reserve:spec.reserve}
+    });
+    return {slots,current:slots[0].id,cooldown:0,autoReload:-1,animation:null,pending:null}
+  }
+  function rigFor(m){
+    const slot=m.kit.slots.find(s=>s.id===m.kit.current);
+    return w.crewRig(slot.art)
   }
   function orbData(){
     const {stock,selected,cooldown,charges,recover}=orb;
@@ -62,14 +68,18 @@ function slSquad(n){
     api.enabled=true;api.epoch++;initialView=view();
     const roles=slCrewRoles(settings);
     const origin=cold?new K(-46,0,-15):p.pos.clone();
-    const slots=settings.crewSlots||[0,1,2,3];
+    const config=n.armory.state;
     for(let id=0;id<count;id++){
+      const pair=slCrewPair(roles[id],id,settings,config);
+      const supplies=orbData();
+      supplies.stock[supplies.selected]=2+Number(rc7Bonus(pair));
       const prev=saved?copyRecord(saved.members[id]):null;
-      const pos=prev?new K().fromArray(prev.pos):newPosition(origin,id);
+      const pos=prev?new K().fromArray(prev.pos):id===0?origin.clone():
+        slCrewSpawn(n,origin,id,cold?-.94:p.yaw,api.members)||newPosition(origin,id);
       const m={id,team:'salt',name:calls[id],role:roles[id],health:100,maxHealth:100,alive:true,
         seat:-1,down:0,retired:false,revived:false,order:'follow',busy:false,assisted:0,
         yaw:cold?-.94:p.yaw,pitch:0,onGround:true,crouching:false,regen:10,
-        kit:kit(slots[id]??id),orbs:orbData(),view:view(),
+        kit:kit(pair,config),orbs:supplies,view:view(),
         ...prev,pos,eye:pos.clone(),vel:new K(),safe:pos.clone(),
         damage(amount,from){
           if(!playing()||!m.alive||!(amount>0))return;
@@ -80,6 +90,7 @@ function slSquad(n){
       };
       m.eye.y+=zi.eye;api.members.push(m)
     }
+    w.beginSquad(api.members);
     api.active=api.members[saved?.active||0];
     checkpoint=saved||null;
     if(!crew)crew=slCrewHUD(n,api);
@@ -128,7 +139,7 @@ function slSquad(n){
     orb.cancel();w.loadKit(m.kit);
     Object.assign(orb,{selected:m.orbs.selected,charges:m.orbs.charges,
       recover:m.orbs.recover,cooldown:m.orbs.cooldown});
-    orb.stock.splice(0,orb.stock.length,...m.orbs.stock);orb.sync();
+    orb.stock.splice(0,orb.stock.length,...m.orbs.stock);orb.syncMember();
     p.takeControl(m);n.hero12.handoff(m.view);
     frameSeat=m.seat>=0;w.setVisible(!frameSeat&&m.alive);
     hud.setPrompt(null);hud.clearRadio?.();
@@ -177,6 +188,7 @@ function slSquad(n){
     api.car=api.mission=mission=checkpoint=null;api.cargo=null;
     api.epoch++;api.busy=false;frameSeat=false;wait=0;
     seatHUD();
+    w.endSquad();
     n.hero12.handoff(initialView);hud.setPrompt(null)
   }
   function savePoint(){
@@ -247,7 +259,7 @@ function slSquad(n){
         if(transition.phase==='draw'&&transition.t>=oa.draw)kit.pending=null
       }
       if(!kit.pending&&!kit.animation&&kit.autoReload>=0&&(kit.autoReload-=dt)<0){
-        const slot=kit.slots.find(s=>s.id===kit.current),rig=w.rigs[kit.current];
+        const slot=kit.slots.find(s=>s.id===kit.current),rig=rigFor(m);
         if(slot.ammo<rig.slot.magSize&&slot.reserve>0){
           const empty=slot.ammo===0;
           kit.animation={t:0,T:rig.reloadTime(empty),empty,seated:false,f:{}}
@@ -257,7 +269,7 @@ function slSquad(n){
         const a=kit.animation;
         if((a.t+=dt)>=a.T){
           const s=kit.slots.find(s=>s.id===kit.current);
-          if(!a.seated){const add=Math.min(w.rigs[s.id].slot.magSize-s.ammo,s.reserve);s.ammo+=add;s.reserve-=add}
+          if(!a.seated){const add=Math.min(rigFor(m).slot.magSize-s.ammo,s.reserve);s.ammo+=add;s.reserve-=add}
           kit.animation=null
         }
       }
@@ -316,8 +328,12 @@ function slSquad(n){
       }else if(!api.selecting&&alternate&&input.pressed("alternate"))doAlternate()
     }else {kind='';hold=0}
     ui.hidden=!playing()||(!hint&&!alternate);
-    aux.textContent=hint||'';altButton.hidden=!alternate;
-    if(alternate)altButton.textContent=(input.touch?'':input.device==='pad'?'R3  ':'F  ')+alternate.text;
+    if(aux.textContent!==(hint||''))aux.textContent=hint||'';
+    if(altButton.hidden!==!alternate)altButton.hidden=!alternate;
+    if(alternate){
+      const label=(input.touch?'':input.device==='pad'?'R3  ':'F  ')+alternate.text;
+      if(altButton.textContent!==label)altButton.textContent=label
+    }
   }
   function update(dt){
     capture();
@@ -374,120 +390,13 @@ function slCrewRoles(settings){
   return roles
 }
 
-// In the first release each actor selects a starting slot from the player's
-// five saved presets. Switching never mutates the armory or its global role.
-function slCrewSetup(n,squad,names,refresh){
-  if(squad.settingUp||n.game.state!=='title')return;
-  const settings=n.game.menus.settings,cold=settings.mode==='cold';
-  const key=cold?'coldCrew':'crew',loadouts=n.weapon.slots;
-  let count=settings[key]??(cold?4:1);
-  const slots=Array.from({length:4},(_,i)=>settings.crewSlots?.[i]??i);
-  const roles=slCrewRoles(settings),panel=si('dialog','sl-lineup');
-  const icon=slTitleStack().icon;
-  const mode=cold?'冷链抢运':settings.mode==='holdout'?'无尽固守':'任务行动';
-  panel.setAttribute('aria-labelledby','lu-title');
-  panel.setAttribute('aria-describedby','lu-help');
-  panel.innerHTML='<header><div class="lu-title">'+icon('crew')+
-    '<h2 id="lu-title" tabindex="-1" autofocus>小队编成</h2><small aria-live="polite"></small></div>'+
-    '<div class="sl-count" role="group" aria-label="出发人数"></div></header>'+
-    '<section><div class="lu-head"><span>行动队员</span><span>角色</span><span>首选装备</span></div>'+
-    '<div class="sl-rows"></div></section>'+
-    '<footer><p id="lu-help">队长沿用首页角色，点箭头切换角色和装备。</p>'+
-    '<button type="button" value="cancel">取消</button>'+
-    '<button type="button" value="ok">确认编队'+icon('deploy')+'</button></footer>';
-  const counts=panel.querySelector('.sl-count'),rows=panel.querySelector('.sl-rows');
-  const note=panel.querySelector('.lu-title small');
-  // Distinct visors and accents use the same suit IDs as the in-game strip.
-  const visor=[
-    'M12 17h20l-4 6H16Z','M11 17h9v6h-6Zm13 0h9l-3 6h-6Z',
-    'M11 17h22l-7 6h-8Zm9-9h4v7h-4Z','M10 17h24l-2 4H12Zm6 6h12v2H16Z',
-    'M9 17h26l-13 6ZM5 12h3v12H5Z','M10 17h9l3 3 3-3h9l-4 6H14Z'
-  ];
-  function portrait(role){
-    return '<svg aria-hidden="true" viewBox="0 0 44 44" data-suit="'+role+'">'+
-      '<path fill="#496476" d="m3 39 2-6 9-5h16l9 5 2 6-9 3H12Z"/>'+
-      '<path fill="#24394b" stroke="#9fb8c4" d="m7 15 6-9 9-3 9 3 6 9-1 11-5 3-4 7H17l-4-7-5-3Z"/>'+
-      '<path fill="#819baa" d="M9 15l5-8 7-3-4 9Zm26 0-5-8-7-3 4 9ZM9 24l5 3 2 5-7-6Zm26 0-5 3-2 5 7-6Z"/>'+
-      '<path fill="#04111d" d="M8 15h28l-3 9-9 4h-4l-9-4Z"/>'+
-      '<path fill="currentColor" d="'+visor[+role-1]+'"/>'+
-      '<path fill="none" stroke="#bacbd4" stroke-width="1.5" d="M18 30h8m-7 3h6M5 34l9 4m25-4-9 4"/></svg>';
-  }
-  function choice(row,kind,who,change){
-    const box=si('span','lu-choice');
-    const previous=si('button','lu-prev',icon('arrow'));
-    const next=si('button',kind,'<span></span>'+icon('arrow'));
-    const art=kind==='lu-loadout'?si('img'):null;
-    if(art){art.alt='';art.draggable=false;next.prepend(art)}
-    previous.type=next.type='button';
-    const what=art?'首选装备':'角色';
-    previous.setAttribute('aria-label',who+' 上一个'+what);
-    function step(dir){
-      const option=change(dir),value=art?option.short:option;
-      if(art){
-        const url=rc6Icon(option.art,option.optic);
-        art.hidden=!url;
-        if(url)art.src=url;
-      }
-      next.querySelector('span').textContent=value;
-      next.setAttribute('aria-label',who+' '+what+' '+value+'，切换到下一个');
-    }
-    previous.onclick=()=>step(-1);
-    next.onclick=()=>step(1);
-    box.onkeydown=ev=>{
-      if(ev.key!=='ArrowLeft'&&ev.key!=='ArrowRight')return;
-      ev.preventDefault();ev.stopPropagation();
-      if(!ev.repeat)step(ev.key==='ArrowLeft'?-1:1);
-    };
-    box.append(previous,next);row.append(box);step(0);
-  }
-  function draw(){
-    for(const btn of counts.children)btn.setAttribute('aria-pressed',String(+btn.value===count));
-    note.textContent=mode+'　/　'+(count===1?'独自出发':(count-1)+' 名 AI 队友');
-    rows.replaceChildren();
-    for(let i=0;i<count;i++){
-      const row=si('div'),who=names[i];
-      const badge=si('span','lu-member','<i>0'+(i+1)+'</i><span class="lu-face"></span><b></b><small>'+(i?'AI':'队长')+'</small>');
-      badge.querySelector('b').textContent=who;
-      const face=badge.querySelector('.lu-face');
-      face.innerHTML=portrait(roles[i]);
-      row.append(badge);
-      if(i){
-        choice(row,'sl-job',who,dir=>{
-          if(dir){
-            const options=slHeroRoster.map(r=>r.id).filter(id=>id===roles[i]||!roles.slice(0,count).includes(id));
-            const next=options[(options.indexOf(roles[i])+dir+options.length)%options.length];
-            const duplicate=roles.indexOf(next);
-            if(duplicate>=count)roles[duplicate]=roles[i];
-            roles[i]=next;
-            face.innerHTML=portrait(next);
-          }
-          return slRoleIndex.get(roles[i]).name;
-        });
-      }else{
-        const leader=si('span','sl-job','<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 9V6a4 4 0 0 1 8 0v3M4 9h12v9H4zm6 3v3"/></svg>');
-        leader.append(slRoleIndex.get(roles[i]).name);
-        row.append(leader);
-      }
-      choice(row,'lu-loadout',who,dir=>{
-        slots[i]=(slots[i]+dir+loadouts.length)%loadouts.length;
-        return loadouts[slots[i]];
-      });
-      rows.append(row);
-    }
-  }
-  for(let i=1;i<=4;i++){
-    const btn=si('button');
-    btn.type='button';btn.textContent=i===1?'单人':i+' 人';btn.value=i;
-    btn.onclick=()=>{count=i;draw()};
-    counts.append(btn);
-  }
-  panel.querySelector('[value=ok]').onclick=()=>{
-    settings[key]=count;settings.crewSlots=slots;settings.crewRoles=roles;cc(settings);refresh();panel.close();
-  };
-  panel.querySelector('[value=cancel]').onclick=()=>panel.close();
-  panel.onclose=()=>{squad.settingUp=false;panel.remove()};
-  draw();
-  squad.settingUp=true;
-  (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(panel);
-  panel.showModal();
+// The role determines slot 1. Slot 2 is a per-member choice from the full
+// library. Older saves refer to an armory slot, never overwrite that preset.
+const slCrewStandard={'01':'fx3','02':'fx1','03':'bt9','04':'fx5','05':'fx4','06':'bt86'};
+function slCrewPair(role,id,settings,config){
+  const base=slCrewStandard[role];
+  const prefs=[settings.crewPicks?.[id],config.ids[settings.crewSlots?.[id]],
+    id===0?config.ids.find(k=>rc6ByKey.get(k)?.group===5):null,
+    ['g5','bt4','bt12','bt40'][id],...config.ids];
+  return [base,prefs.find(art=>art!==base&&rc6ByKey.has(art))]
 }

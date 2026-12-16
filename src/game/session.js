@@ -9,8 +9,8 @@ function pT(n){
   },l=hT(n,{
     difficulty(Y){
       h(Y)
-    },scenario(Y){
-      slSwitchScenario(n,Y)
+    },scenario(Y,coldPort=false){
+      slSwitchScenario(n,Y,coldPort)
     },deploy(){
       if(n.display?.deferPlay?.(()=>{r.requestLock();G({})})){
         a(n.audio,"resume");return
@@ -150,12 +150,7 @@ function pT(n){
       n.squad?.clear();s=n.level,H(),F.t=0;
       salvage.clear();
       orbs.clear();
-      // Keep the mesh and its HUD anchor together when reusing crates across maps.
-      for(const crate of slSupplies){
-        const site=s.supplies.find(point=>point.id===crate.id);
-        crate.pos.copy(site.pos);
-        crate.label=site.label
-      }
+      slFitSupplies();
       slResetSupplies()
     },start(Y={}){
       G({
@@ -215,6 +210,7 @@ function pT(n){
     N(F.pos,ne,L),N(F.look,ne,U),L.x+=Math.sin(Te*.31)*.05,L.y+=Math.sin(Te*.43+1.7)*.035,L.z+=Math.sin(Te*.27+.6)*.05,U.y+=Math.sin(Te*.19)*.12,U.x+=Math.sin(Te*.13+2)*.2,ye.position.copy(L),ye.lookAt(U),ye.rotation.z+=Math.sin(Te*.21)*.006,!n.params.fov&&Math.abs(ye.fov-xi.titleFov)>.01&&(ye.fov=xi.titleFov,ye.updateProjectionMatrix()),e.fade=0
   }
   const slSupRoot=new At,slSupplies=[];
+  let slFitSupplies;
   slSupRoot.name="tactical-supplies";
   n.scene&&n.scene.add(slSupRoot);
   (function(){
@@ -251,9 +247,8 @@ function pT(n){
     paint.push(part(.24,.009,.062,0,.546,0),part(.062,.011,.214,0,.546,0));
     const bodyGeo=Jr(shell),frameGeo=Jr(fittings),paintGeo=Jr(paint);
     const badge=Jr([part(.061,.218,.029,0,0,0),...[-1,1].map(d=>part(.081,.061,.029,d*.071,0,0))]);
-    for(const sp of s.supplies){
+    function createSupply(){
       const grp=new At;
-      grp.position.copy(sp.pos);
       let base=new ht(bodyGeo,mBody),lid=new ht(frameGeo,mDark),stripe=new ht(paintGeo,mTrim);
       base.castShadow=base.receiveShadow=lid.castShadow=lid.receiveShadow=stripe.receiveShadow=true;
       grp.add(base,lid,stripe);
@@ -266,9 +261,26 @@ function pT(n){
         beacon.quaternion.copy(camera.quaternion);
         beacon.updateMatrixWorld();
       };
-      grp.add(beacon);     slSupRoot.add(grp);     slSupplies.push({
-        id:sp.id,label:sp.label,pos:grp.position,grp,beacon,bMat,ready:!0,cd:0,t:0
-      });   } })(); function slResetSupplies(){   for(let c0 of slSupplies){
+      grp.add(beacon);slSupRoot.add(grp);
+      return {pos:grp.position,grp,beacon,bMat,ready:true,cd:0,t:0}
+    }
+    // Seven crates in the original maps, ten on the outer route. Keep
+    // inactive meshes out of interaction checks and checkpoint records.
+    const pool=[];
+    slFitSupplies=()=>{
+      slSupplies.length=0;
+      while(pool.length<s.supplies.length)pool.push(createSupply());
+      pool.forEach((crate,index)=>{
+        const site=s.supplies[index];
+        crate.grp.visible=!!site;
+        if(!site)return;
+        crate.id=site.id;crate.label=site.label;crate.pos.copy(site.pos);
+        slSupplies.push(crate)
+      })
+    };
+    slFitSupplies()
+  })();
+  function slResetSupplies(){   for(let c0 of slSupplies){
       c0.ready=!0;
       c0.cd=0;
       c0.t=0;
@@ -346,7 +358,7 @@ function pT(n){
   function G({
     skipIntro:Y=!1,quick:he=!1,keepRetries:V=!1,mode:ne=null,checkpoint=null
   }={}){
-    if(g.mode=ne||(V||he?g.mode:l.settings.mode)||"mission",g.scenario=g.mode==="cold"?"classic":(V||he?g.scenario:l.settings.scenario)||"expanded",n.level&&n.level.scenario!==g.scenario&&slSwitchScenario(n,g.scenario),V||(g.retries=0),l.show("none"),l.locationCard(!1),a(n.audio,"setPaused",!1),Q(checkpoint),a(n.weapon,"setVisible",!0),R=!1,Y){
+    if(g.mode=ne||(V||he?g.mode:l.settings.mode)||"mission",g.scenario=g.mode==="cold"?"classic":(V||he?g.scenario:l.settings.scenario)||"expanded",n.level&&slSwitchScenario(n,g.scenario,g.mode==="cold"),V||(g.retries=0),l.show("none"),l.locationCard(!1),a(n.audio,"setPaused",!1),Q(checkpoint),a(n.weapon,"setVisible",!0),R=!1,Y){
       e.fade=0,te();
       return
     }
@@ -421,6 +433,7 @@ function pT(n){
     return ne
   }
   function ue(){
+    if(g.mode==="cold")return n.squad?.mission?.patrol();
     const density=(slDn[l.settings?.density]||slDn.normal).mul;
     const budget=limit();
     const patrol=slPortPatrol(s,xi.patrol,density,Math.max(3,budget-1));
@@ -732,7 +745,7 @@ let slSupNear=null;
     if(X())return false;
     switch(C.state){
       case"title":return Z(Y),!1;
-      case"intro":return e.fade=1-ou(.05,Math.min(M,1.3),E),!_&&E>.25&&(_=!0,l.locationCard(!0)),!T&&E>.9&&(T=!0,o.radio&&o.radio(g.mode==="cold"?"车已到位。去冷链货站取箱，也可以步行前往。":p()?"守住泊位，迎击来袭机群。利用波次间隙补充物资。":rv().intro,4.2)),r.pressed("pause")?(le(),!1):(E>=M&&(l.locationCard(!1),e.fade=0,te()),!0);
+      case"intro":return e.fade=1-ou(.05,Math.min(M,1.3),E),!_&&E>.25&&(_=!0,l.locationCard(!0)),!T&&E>.9&&(T=!0,o.radio&&o.radio(g.mode==="cold"?"车已到位。前往北港冷库取箱，乘车时也能开火。":p()?"守住泊位，迎击来袭机群。利用波次间隙补充物资。":rv().intro,4.2)),r.pressed("pause")?(le(),!1):(E>=M&&(l.locationCard(!1),e.fade=0,te()),!0);
       case"playing":{
         if(g.time+=Y,e.fade=j0(e.fade||0,0,6,Y),w>0&&(w-=Y),r.pressed("pause"))return le(),!1;
         if(n.squad?.enabled)n.squad.update(Y);

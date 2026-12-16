@@ -282,7 +282,7 @@ if(gm&&gm.relays){
     root:t,show(he){
       he=!!he,he!==W&&(W=he,t.classList.toggle("on",he),he&&B())
     },setObjective(he){
-      he=he||"",he!==le&&(le=he,xe=0,j=0,u.textContent="",c.classList.toggle("has",!!he),c.classList.remove("flash"),c.offsetWidth,c.classList.add("flash"))
+      he=he||"",he!==le&&(le=he,xe=0,j=0,u.textContent="",c.classList.toggle("has",!!he),c.classList.toggle("replay"),c.classList.add("flash"))
     },setTally(he){
       let V=he!=null;
       f.classList.toggle("tally",V),p.textContent=V?he:"中继"
@@ -335,7 +335,7 @@ if(Te!==oe.promptText){oe.promptText=Te;T.textContent=Te;
     },clearRadio(){
       O.length=0,q=null,Z.classList.remove("on")
     },warn(he,V=3){
-      m.textContent=he,se=V,m.classList.remove("on"),m.offsetWidth,m.classList.add("on")
+      m.textContent=he,se=V,m.classList.toggle("replay"),m.classList.add("on")
     },message(he,V=3){
       S.textContent=he||"",fe=he?V:0,S.classList.toggle("on",!!he)
     },feed(he){
@@ -467,9 +467,9 @@ if(Te!==oe.promptText){oe.promptText=Te;T.textContent=Te;
       }
     }
     let Ge=V.alive&&ne.state!=="reloading_hidden"&&ne.state!=="reloading"&&ne.state!=="switching";
-    x.classList.toggle("bt-focus",!!ne.rigs?.[ne.current]?.btOnAxis);
+    x.classList.toggle("bt-focus",!n.squad?.seated&&!!ne.rigs?.[ne.current]?.btOnAxis);
     const rc6HudType=ne.slots?.find?.(item=>item.id===ne.current)?.type||ne.current;
-    let slScOn=!ne.rigs?.[ne.current]?.rc7optic&&rc6HudType==="railgun"&&(V.ads||0)>.89&&V.alive!==!1&&ne.state!=="reloading"&&ne.state!=="switching";
+    let slScOn=!n.squad?.seated&&!ne.rigs?.[ne.current]?.rc7optic&&rc6HudType==="railgun"&&(V.ads||0)>.89&&V.alive!==!1&&ne.state!=="reloading"&&ne.state!=="switching";
     slScope.classList.toggle("on",slScOn);
     reefMeter();
     if(slScOn){
@@ -527,7 +527,8 @@ if(Te!==oe.promptText){oe.promptText=Te;T.textContent=Te;
     ke!==oe.reserve&&(oe.reserve=ke,k.textContent=ke>=9999?"\u221E":String(ke).padStart(3,"0")),ne.name!==oe.name&&(oe.name=ne.name,A.textContent=ne.name||"");
     if(n.input.touch&&n.input.thumbSlots)n.input.thumbSlots(ne);
     rc6HudDesktop(H,n.input.touch?null:ne.slots,ne.pending||ne.current);
-    let Ze=Ne<=Math.ceil(_e*.27),qe=ne.state==="reloading"?"装填中":ne.state==="switching"?"":Ne===0?ke>0?n.input.touch?"装填":n.input.device==="pad"?"X \u2014 装填":"R \u2014 装填":ne.slots&&ne.slots.length>1?n.input.device==="pad"?"空弹 \u2014 Y 换枪":n.input.touch?"空弹 · 点下方枪位切换":"空弹 \u2014 Q 换枪":"空弹":Ze?"弹药不足":"";
+    const reloadKey=n.input.device==="pad"?(n.squad?.seated?"B":"X"):"R";
+    let Ze=Ne<=Math.ceil(_e*.27),qe=ne.state==="reloading"?"装填中":ne.state==="switching"?"":Ne===0?ke>0?n.input.touch?"装填":reloadKey+" \u2014 装填":ne.slots&&ne.slots.length>1?n.input.device==="pad"?"空弹 \u2014 Y 换枪":n.input.touch?"空弹 · 点下方枪位切换":"空弹 \u2014 Q 换枪":"空弹":Ze?"弹药不足":"";
     qe!==oe.cue&&(oe.cue=qe,F.textContent=qe,F.className="h-cue"+(qe?" on":"")+(Ne===0&&ne.state!=="reloading"?" urgent":"")),Ze!==oe.low&&(oe.low=Ze,L.classList.toggle("low",Ze));
     let Oe=Math.max(0,Math.ceil(V.health)),mt=V.health<V.maxHealth-.5;
     if(Oe!==oe.hp){

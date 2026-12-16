@@ -56,7 +56,15 @@ function xE(n){
       M=Math.min(1,M+J)
     },setFov(J){
       A.baseFov=Hn(+J||zi.fov,55,100)
-    },update:N
+    },update:N,
+    // The rover supplies the eye position and rotation. Keep the regular
+    // damage pulse, regeneration and view feedback without moving the body.
+    seatedView(dt){
+      A.ads=Is(n.weapon?.ads||0);
+      T+=dt;
+      if(A.alive&&T>Nt.regenDelay)A.health=Math.min(A.maxHealth,A.health+Nt.regenRate*dt);
+      Q(dt,true);W(dt)
+    }
   };
   n.events.on("explosion",J=>{
     if(!J||!J.pos)return;
@@ -141,7 +149,7 @@ function xE(n){
     }catch{}
     A.pos.y<Kn.seaY-1&&(A.pos.y=Kn.seaY-1,A.vel.y=0),A.speed=0,A.sprinting=!1,h=j0(h,0,10,J),p*=.9,d*=.9
   }
-  function Q(J){
+  function Q(J,mounted=false){
     let G=A.crouching?zi.crouchEye:zi.eye,te=0,oe=0;
     if(A.alive)J>0?s=j0(s,G,Nt.eyeRate,J):s=G;
     else{
@@ -153,10 +161,19 @@ function xE(n){
       x.v+=se*J,x.x+=x.v*J,x.x=Hn(x.x,-Nt.landDipMax,.05),E-=J,E<=0&&(v=j0(v,0,Nt.recoilRecover,J),y=j0(y,0,Nt.recoilRecover,J)),b=j0(b,v,Nt.recoilApply,J),g=j0(g,y,Nt.recoilApply,J),M=Math.max(0,M-Nt.shakeDecay*J),_+=J
     }
     let ee=Math.sin(A.yaw),le=Math.cos(A.yaw);
-    A.eye.set(A.pos.x+p*le,A.pos.y+s+d+x.x,A.pos.z-p*ee);
+    if(!mounted)A.eye.set(A.pos.x+p*le,A.pos.y+s+d+x.x,A.pos.z-p*ee);
     let xe=Hn(A.pitch+b,-1.55,1.55),j=A.yaw+g;
     k.set(xe,j,0,"YXZ"),A.forward.set(0,0,-1).applyEuler(k);
-    let O=M*M,q=_,ue=O*Nt.shakePitch*(Math.sin(q*43.1)+.6*Math.sin(q*71.7+1.3)),de=O*Nt.shakeYaw*(Math.sin(q*37.3+2.1)+.6*Math.sin(q*83.9)),$=O*Nt.shakeRoll*(Math.sin(q*29.7+.7)+.5*Math.sin(q*61.3+4));
+    // A chase boom amplifies angular shake into lateral travel. Keep the
+    // damage pulse, but stabilise the long camera during consecutive hits.
+    let O=M*M*(mounted?.22:1),q=_,ue=O*Nt.shakePitch*(Math.sin(q*43.1)+.6*Math.sin(q*71.7+1.3)),de=O*Nt.shakeYaw*(Math.sin(q*37.3+2.1)+.6*Math.sin(q*83.9)),$=O*Nt.shakeRoll*(Math.sin(q*29.7+.7)+.5*Math.sin(q*61.3+4));
+    if(mounted){
+      // Never carry an old on-foot sprint, lean or zoom into the chase view.
+      e.rotation.set(xe+ue,j+de,$,"YXZ");
+      z=u0(A.baseFov,Math.min(48,A.baseFov*.78),A.ads);
+      if(!n.params?.fov&&Math.abs(z-e.fov)>.01){e.fov=z;e.updateProjectionMatrix()}
+      return
+    }
     if(e.position.copy(A.eye),e.rotation.set(xe+ue+oe+x.x*.12,j+de,m+$+te+p*.35,"YXZ"),!n.params||!n.params.fov){
       const rc8Opt=n.weapon?.rigs?.[n.weapon.current]?.rc7optic||0,slIsRail=n.weapon&&(n.weapon.type||n.weapon.current)==="railgun",rc8Angle=rc8Opt?rc8AngleFor(rc8Opt):slIsRail?26:Nt.fovAds;
  let se=u0(A.baseFov+(A.sprinting?Nt.fovSprint:0),rc8Angle,A.ads);

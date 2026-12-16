@@ -66,6 +66,7 @@ function loadGame({checkMeshes=false}={}) {
   const probe = `globalThis.testAPI = {
     ${checkMeshes?'meshTables:[BTGame.r10Parts,sl12Blocks,slRoleBlocks],readMesh:BTGame.slReadMesh,':''}
     T:ut, rc6Catalog, rc6GeoFor, rc6Clean, slHeroModel, slHeroPlay, v_, fv, Pg, UM, su, BM, Sr, gE, pT, slThumbLayout, audioSample:K6,
+    ...(typeof slCrewTruckPath === 'undefined' ? {} : { slCrewTruckPath,slSwitchScenario,slCrewCold,slCrewAI,slCrewSpawn }),
     ...(typeof slPortEntry === 'undefined' ? {} : { slPortEntry,slPortPatrol }),
     ...(typeof slHeroRoster === 'undefined' ? {} : { slHeroRoster, slHeroSelected, slHeroSelect }),
     ...(typeof slMobileDisplay === 'undefined' ? {} : { slMobileDisplay })

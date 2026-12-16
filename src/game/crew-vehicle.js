@@ -48,49 +48,82 @@ function slCrewTruckMesh(T){
   }};
 }
 
-// Walking navigation has insufficient clearance. Build a 0.5 m grid only
-// when routing, with space for a full turn, including the cell diagonals.
-function slCrewTruckPath(world,from,target){
+// Parked vehicles invalidate the pedestrian grid, but not the roads. Keep
+// one clearance map per world, including a snapshot of movable obstacles.
+const slTruckRoads=new WeakMap();
+function slTruckBlocker(b){
+  return b.tag!=='crew/rover'&&!b.bulletOnly&&b.max.y>.24&&b.min.y<=2.04
+}
+function slTruckGrid(world){
   const {w,h,cell,minX,minZ}=world.nav._grid(),r=2.68;
+  const old=slTruckRoads.get(world);
+  if(old&&old.w===w&&old.h===h&&old.cell===cell&&old.minX===minX&&old.minZ===minZ){
+    const bounds=old.bounds;
+    let j=0,changed=false;
+    for(const b of world.boxes){
+      if(!slTruckBlocker(b))continue;
+      if(bounds[j++]!==b.min.x||bounds[j++]!==b.min.z||bounds[j++]!==b.max.x||bounds[j++]!==b.max.z){
+        changed=true;break;
+      }
+    }
+    if(!changed&&j===bounds.length)return old;
+  }
+  const bounds=[],roads=new Int32Array(w*h).fill(-1);
   const col=x=>Math.round((x-minX)/cell), row=z=>Math.round((z-minZ)/cell);
-  const xOf=i=>minX+i%w*cell,zOf=i=>minZ+Math.floor(i/w)*cell;
-  const prev=new Int32Array(w*h).fill(-1), queue=new Int32Array(w*h);
-  for(let i=0;i<w*h;i++){
-    const x=i%w,z=Math.floor(i/w);
-    if(Math.min(x,z,w-x,h-z)*cell<r)prev[i]=-2;
+  const margin=Math.ceil(r/cell);
+  roads.fill(-2,0,w*margin);roads.fill(-2,w*(h-margin+1));
+  for(let i=margin*w;i<w*(h-margin+1);i+=w){
+    roads.fill(-2,i,i+margin);
+    roads.fill(-2,i+w-margin+1,i+w);
   }
   for(const b of world.boxes){
-    if(b.tag==='crew/rover'||b.bulletOnly||b.max.y<=.24||b.min.y>2.04)continue;
+    if(!slTruckBlocker(b))continue;
+    bounds.push(b.min.x,b.min.z,b.max.x,b.max.z);
     const loX=Math.max(0,col(b.min.x-r)),hiX=Math.min(w-1,col(b.max.x+r));
     const loZ=Math.max(0,row(b.min.z-r)),hiZ=Math.min(h-1,row(b.max.z+r));
     for(let j=loZ;j<=hiZ;j++){
       const z=minZ+j*cell,dz=Math.max(0,b.min.z-z,z-b.max.z);
       for(let i=loX;i<=hiX;i++){
         const x=minX+i*cell,dx=Math.max(0,b.min.x-x,x-b.max.x);
-        if(dx*dx+dz*dz<r*r)prev[j*w+i]=-2;
+        if(dx*dx+dz*dz<r*r)roads[j*w+i]=-2;
       }
     }
   }
+  const grid={w,h,minX,minZ,cell,roads,bounds,prev:new Int32Array(w*h),queue:new Int32Array(w*h)};
+  slTruckRoads.set(world,grid);
+  return grid;
+}
+function slCrewTruckPath(world,from,target){
+  const grid=slTruckGrid(world),{w,cell,minX,minZ,roads,prev,queue}=grid;
+  const col=x=>Math.round((x-minX)/cell),row=z=>Math.round((z-minZ)/cell);
+  const xOf=i=>minX+i%w*cell,zOf=i=>minZ+Math.floor(i/w)*cell;
   const start=row(from.z)*w+col(from.x);
-  if(prev[start]!==-1)return null;
-  let count=1,end=-1,best=5;
+  if(roads[start]!==-1)return null;
+  // A driver handover often resumes this same route. Return new waypoints
+  // because the AI consumes the array as it travels.
+  const last=grid.last;
+  if(last&&last.start===start&&last.x===target.x&&last.z===target.z)
+    return last.route.map(p=>p.clone());
+  prev.set(roads);
+  let count=1,end=-1,best=25;
   queue[0]=prev[start]=start;
   for(let j=0;j<count;j++){
     const key=queue[j],dx=xOf(key)-target.x,dz=zOf(key)-target.z;
-    const distance=Math.sqrt(dx*dx+dz*dz);
-    if(distance>=2.48&&distance<best){best=distance;end=key}
-    for(const step of [1,-1,w,-w]){
-      const next=key+step;
-      if(prev[next]===-1){prev[next]=key;queue[count++]=next}
-    }
+    const d2=dx*dx+dz*dz;
+    if(d2>=2.48*2.48&&d2<best){best=d2;end=key}
+    // The blocked border guarantees that all four neighbours exist.
+    if(prev[key+1]===-1){prev[key+1]=key;queue[count++]=key+1}
+    if(prev[key-1]===-1){prev[key-1]=key;queue[count++]=key-1}
+    if(prev[key+w]===-1){prev[key+w]=key;queue[count++]=key+w}
+    if(prev[key-w]===-1){prev[key-w]=key;queue[count++]=key-w}
   }
   if(end<0)return null;
   const ids=[end],route=[];
   while(ids[ids.length-1]!==start)ids.push(prev[ids[ids.length-1]]);
   function clear(a,b){
-    const dx=xOf(b)-xOf(a),dz=zOf(b)-zOf(a),steps=Math.ceil(Math.hypot(dx,dz)*4);
+    const x=xOf(a),z=zOf(a),dx=xOf(b)-x,dz=zOf(b)-z,steps=Math.ceil(Math.hypot(dx,dz)*4);
     for(let i=1;i<steps;i++){
-      const key=row(zOf(a)+dz*i/steps)*w+col(xOf(a)+dx*i/steps);
+      const key=row(z+dz*i/steps)*w+col(x+dx*i/steps);
       if(prev[key]<0)return false;
     }
     return true;
@@ -101,15 +134,17 @@ function slCrewTruckPath(world,from,target){
     route.push(new K(xOf(ids[j]),0,zOf(ids[j])));
     i=j;
   }
+  grid.last={start,x:target.x,z:target.z,route:route.map(p=>p.clone())};
   return route;
 }
 
 function slCrewVehicle(n,squad){
-  const pos=new K(),view=new K(),arm=new K(),look=new K();
+  const pos=new K(),view=new K(),arm=new K(),sight=new K(),probe=new K(),boom=5.85;
   const world=n.physics,driver=()=>squad.members.find(m=>m.seat===0)||null;
   const clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
   let model=null,speed=0,yaw=0,steer=0,route=null,destination=null;
-  let request=null,message='',braking=false,wasHuman=false,turn=0,camArm=1;
+  let request=null,message='',braking=false,wasHuman=false,turn=0,moving=false;
+  let observer=null,viewYaw=0,viewPitch=0,freeLook=0,camArm=boom,obstructed=0;
   const invitations=[],parking=[];
   const status=(msg,ok=false)=>{message=msg;return ok};
   const hint=msg=>{message=msg;n.hud?.message?.(msg,2.5)};
@@ -136,12 +171,19 @@ function slCrewVehicle(n,squad){
     const hx=1.079,hz=2.042,c=Math.cos(heading),s=Math.sin(heading);
     const ax=Math.abs(c),az=Math.abs(s),width=hx*ax+hz*az,depth=hx*az+hz*ax;
     if(x-width<Kn.min.x||x+width>Kn.quayX||z-depth<Kn.min.z||z+depth>Kn.max.z)return false;
-    for(const b of world.boxes){
-      if(b.tag==='crew/rover'||b.bulletOnly||b.max.y<=.24||b.min.y>2.04)continue;
-      if(x+width<b.min.x||x-width>b.max.x||z+depth<b.min.z||z-depth>b.max.z)continue;
-      const bx=(b.max.x-b.min.x)*.5,bz=(b.max.z-b.min.z)*.5;
-      const dx=x-b.min.x-bx,dz=z-b.min.z-bz;
-      if(Math.abs(dx*c-dz*s)<=hx+bx*ax+bz*az&&Math.abs(dx*s+dz*c)<=hz+bx*az+bz*ax)return false;
+    // The spatial index is padded by 2 m. Two half-length queries cover the
+    // full oriented box (each half has a 1.486 m circumradius).
+    const front=world.spatial.near(x-s*hz*.5,z-c*hz*.5,1.5);
+    const rear=world.spatial.near(x+s*hz*.5,z+c*hz*.5,1.5);
+    for(let k=0;k<(front===rear?1:2);k++){
+      const local=k?rear:front;
+      for(const b of local){
+        if(!slTruckBlocker(b))continue;
+        if(x+width<b.min.x||x-width>b.max.x||z+depth<b.min.z||z-depth>b.max.z)continue;
+        const bx=(b.max.x-b.min.x)*.5,bz=(b.max.z-b.min.z)*.5;
+        const dx=x-b.min.x-bx,dz=z-b.min.z-bz;
+        if(Math.abs(dx*c-dz*s)<=hx+bx*ax+bz*az&&Math.abs(dx*s+dz*c)<=hz+bx*az+bz*ax)return false;
+      }
     }
     return true;
   }
@@ -164,7 +206,8 @@ function slCrewVehicle(n,squad){
       const side=m.seat%2 ? .412 : -.412,z=m.seat>1 ? .535 : -.414;
       m.pos.set(pos.x+side*c+z*s,pos.y+.4,pos.z+z*c-side*s);
       m.eye.copy(m.pos);m.eye.y+=1.12;m.vel.set(-s*speed,0,-c*speed);
-      m.yaw=yaw;m.pitch=0;playerSync(m);
+      if(m!==squad.active||m!==observer){m.yaw=yaw;m.pitch=0}
+      playerSync(m);
     }
   }
   function release(entry){
@@ -179,7 +222,7 @@ function slCrewVehicle(n,squad){
     cancel();parked(false);
     for(const m of squad.members)m.seat=-1;
     model?.dispose();model=null;
-    speed=yaw=steer=turn=0;camArm=1;
+    speed=yaw=steer=turn=freeLook=obstructed=0;camArm=boom;observer=null;moving=false;
     braking=wasHuman=false;message='';destination=route=null;
   }
   function reset(spawnPos){
@@ -187,7 +230,12 @@ function slCrewVehicle(n,squad){
     if(!fits(pos.x,pos.z,0))return status('车位不可用，请步行前往');
     model=slCrewTruckMesh(n.THREE);n.scene.add(model.root);
     pos.y=world.groundHeight(pos.x,pos.z,.24);
-    parked(true);sync();return true;
+    parked(true);sync();
+    // Rasterise the pickup route once during deployment. The interactive
+    // request reuses it if neither the target nor the obstacles changed.
+    const pickup=squad.target();
+    if(pickup&&squad.members.length>1)slCrewTruckPath(world,pos,pickup);
+    return true;
   }
   function save(){
     if(!model)return null;
@@ -230,15 +278,18 @@ function slCrewVehicle(n,squad){
   function invite(){
     // A full crew fits in one car. Only nearby followers opt into a ride.
     const walkers=squad.members.filter(m=>m.seat<0&&m.alive&&m!==request?.mate);
-    const nearest=walkers.filter(m=>!m.busy&&!m.destination&&m.order!=='hold'&&m.pos.distanceToSquared(pos)<7**2)
-      .sort((a,b)=>a.pos.distanceToSquared(pos)-b.pos.distanceToSquared(pos));
+    const nearest=walkers.filter(m=>!m.busy&&!m.destination&&m.order!=='hold'&&m.pos.distanceToSquared(pos)<7**2);
+    const wait=driver()===squad.active?2.8:5;
     for(let index=1;index<=3&&nearest.length;index++){
       if(squad.members.some(m=>m.seat===index))continue;
       const point=door(index);
       if(!point)continue;
+      // Reserve the nearest free door. Sorting around the centre can make
+      // both teammates walk around the car in opposite directions.
+      nearest.sort((a,b)=>a.pos.distanceToSquared(point)-b.pos.distanceToSquared(point));
       const mate=nearest.shift();
       mate.destination=point;
-      invitations.push({mate,index,point,left:2.8});
+      invitations.push({mate,index,point,left:wait});
     }
   }
   function boarding(dt){
@@ -283,7 +334,8 @@ function slCrewVehicle(n,squad){
     m.seat=-1;m.pos.copy(point);m.eye.copy(point);m.eye.y+=zi.eye;m.vel.set(0,0,0);
     playerSync(m);
     if(m===squad.active){
-      n.camera.position.copy(m.eye);n.camera.rotation.set(0,yaw,0,'YXZ');
+      observer=null;
+      n.camera.position.copy(m.eye);n.camera.rotation.set(m.pitch,m.yaw,0,'YXZ');
       n.camera.updateMatrixWorld(true);
     }
     return true;
@@ -298,7 +350,7 @@ function slCrewVehicle(n,squad){
     if(old&&!disembark(old))return status('驾驶侧没有下车空间');
     cancel();seat(squad.active,0);invite();braking=false;
     destination=squad.target()?.clone()||null;route=null;
-    return status('已接手驾驶',true);
+    return status(n.input.touch?'摇杆驾驶 · 按住开火可滑动瞄准':'已接手驾驶',true);
   }
   function ride(){
     const me=squad.active;
@@ -313,19 +365,18 @@ function slCrewVehicle(n,squad){
     const index=me.seat>=0?me.seat:[1,2,3].find(i=>!squad.members.some(m=>m.seat===i));
     if(index===undefined)return status('乘客座已满');
     if(!driver()){
-      const options=squad.members.filter(m=>m!==me&&m.alive&&!m.busy&&m.seat<0&&!m.destination&&m.order!=="hold")
-        .sort((a,b)=>a.pos.distanceToSquared(pos)-b.pos.distanceToSquared(pos));
-      const mate=options[0];
-      if(!mate)return status('没有可接单的队友');
+      const options=squad.members.filter(m=>m!==me&&m.alive&&!m.busy&&m.seat<0&&!m.destination&&m.order!=="hold");
+      if(!options.length)return status('没有可接单的队友');
       const point=door(0);
-      if(!point||!world.nav.findPath(mate.pos,point))
-        return status('司机无法到达车门');
+      const mate=point&&options.sort((a,b)=>a.pos.distanceToSquared(point)-b.pos.distanceToSquared(point))
+        .find(m=>world.nav.findPath(m.pos,point));
+      if(!mate)return status('司机无法到达车门');
       mate.destination=point;request={mate,point,passenger:me,left:5};
     }
     if(me.seat<0)seat(me,index);
     invite();
     braking=false;destination=target.clone();route=path;
-    return status(request?'已乘坐，等待司机上车':'已出发',true);
+    return status(n.input.touch?'乘坐中 · 按住开火可滑动瞄准':request?'已乘坐，等待司机上车':'已出发',true);
   }
   function exit(){
     const me=squad.active;
@@ -338,6 +389,7 @@ function slCrewVehicle(n,squad){
   }
   function update(dt){
     if(!model||dt<=0)return;
+    const lastYaw=yaw,lastTurn=turn,lastSteer=steer,lastSpeed=speed;
     boarding(dt);
     if(request){
       const {mate,passenger}=request;
@@ -368,13 +420,14 @@ function slCrewVehicle(n,squad){
         else{
           const point=route[0],dx=point.x-pos.x,dz=point.z-pos.z,d=Math.hypot(dx,dz);
           const angle=delta(Math.atan2(-dx,-dz),yaw);
-          steer=clamp(-angle*2,-1,1);
+          steer+=(clamp(-angle*2,-1,1)-steer)*Math.min(1,step*9);
           nextYaw+=clamp(angle,-2.7*step,2.7*step);
           if(Math.abs(angle)<.35)targetSpeed=Math.min(9,Math.sqrt(14*Math.max(0,d-.08)),d/step);
           else brake=true;
         }
       }
     }else steer*=Math.max(0,1-6*step);
+    if(Math.abs(steer)<.0001)steer=0;
     const limit=step*(brake||braking?15:!targetSpeed?7:Math.abs(targetSpeed)<Math.abs(speed)?10:5.8);
     speed+=clamp(targetSpeed-speed,-limit,limit);
     let distance=speed*step;
@@ -395,29 +448,86 @@ function slCrewVehicle(n,squad){
     parked(!speed);
     for(const member of squad.members)
       if(member.seat>=0&&!member.alive&&Math.abs(speed)<.12)disembark(member);
-    model.wheels.forEach((wheel,i)=>{
-      if(i<2)wheel.rotation.y=-steer*.42;
-      wheel.children[0].rotation.x=turn;
-    });
-    model.steering.rotation.y=-1.6*steer;
-    model.chassis.rotation.z=steer*speed*.004;
+    moving=turn!==lastTurn||yaw!==lastYaw||steer!==lastSteer||speed!==lastSpeed;
+    if(turn!==lastTurn)for(const wheel of model.wheels)wheel.children[0].rotation.x=turn;
+    if(steer!==lastSteer){
+      model.wheels[0].rotation.y=model.wheels[1].rotation.y=-steer*.42;
+      model.steering.rotation.y=-1.6*steer;
+    }
+    if(steer!==lastSteer||speed!==lastSpeed)model.chassis.rotation.z=steer*speed*.004;
     sync();
+    // Resolve the view before the same frame's game actions use the reticle.
+    if(squad.seated)camera(step);
+    else observer=null;
   }
-  function camera(){
-    if(!model||!squad.active||squad.active.seat<0)return false;
-    const c=Math.cos(yaw),s=Math.sin(yaw);
-    view.copy(pos);view.y+=2.08;
-    arm.set(5.56*s,1.87,5.56*c);
-    const full=arm.length();arm.multiplyScalar(1/full);
-    const hit=world.raycast(view,arm,full);
-    const allowed=hit?clamp((hit.dist-.26)/full,0,1):1;
-    camArm=Math.min(allowed,camArm+.05);
-    n.camera.position.copy(view).addScaledVector(arm,full*camArm);
-    look.set(pos.x-2.5*s,pos.y+1.11,pos.z-2.5*c);
-    n.camera.lookAt(look);n.camera.updateMatrixWorld(true);
+  function camera(dt=0){
+    const me=squad.active;
+    if(!model||!me||me.seat<0)return false;
+    const p=n.player,input=n.input,cam=n.camera;
+    const rest=-.16;
+    if(observer!==me){
+      // Retain the world-space orbit across seat handovers. A fresh boarding
+      // starts behind the car, including when restoring a saved trip.
+      if(observer&&observer.seat>=0){
+        p.yaw=viewYaw;p.pitch=viewPitch;
+      }else{
+        freeLook=obstructed=0;camArm=boom;
+        p.yaw=viewYaw=yaw;p.pitch=viewPitch=rest;
+      }
+      observer=me;
+    }else if(!dt)return true; // afterFrame also runs on the frame of boarding
+    const ads=clamp(n.weapon.ads||0,0,1);
+    const {dx,dy}=input.look;
+    input.assist=1;
+    if(!squad.selecting&&me.alive){
+      if(input.ads||input.fire||Math.abs(dx)+Math.abs(dy)>.0001)freeLook=1.65;
+      else freeLook=Math.max(0,freeLook-dt);
+      if(freeLook){
+        const gain=1-.43*ads;
+        p.yaw-=dx*gain;
+        p.pitch=clamp(p.pitch-dy*gain,-.76,1.2);
+      }else if(Math.abs(speed)>.05||destination&&driver()!==me){
+        // AI can turn in place. A speed gate here used to accumulate half a
+        // turn and then swing the entire camera around on the first throttle.
+        const rate=2.7*dt;
+        p.yaw+=clamp(delta(yaw,p.yaw)*(1-Math.exp(-10*dt)),-rate,rate);
+        p.pitch+=(rest-p.pitch)*(1-Math.exp(-3.3*dt));
+      }
+    }
+    p.yaw=delta(p.yaw,0);
+    const swivel=delta(p.yaw,viewYaw);
+    viewYaw=me.yaw=p.yaw;viewPitch=me.pitch=p.pitch;
+    p.seatedView(dt);
+    // One line for the follow camera and both action types. The pivot stays
+    // on the vehicle, even when a wall shortens the camera boom.
+    sight.copy(pos);sight.y+=2.65;
+    arm.set(0,0,1).applyQuaternion(cam.quaternion);
+    const full=boom*(1-ads)*clamp(1+arm.y*5,0,1);
+    const hit=full>.001&&world.raycast(sight,arm,full);
+    let allowed=hit?Math.max(0,hit.dist-.26):boom;
+    if(dt&&moving&&full>1&&allowed>1){
+      // Preview the boom just ahead of the next turn. Only the actual trace
+      // can hard-stop the camera. Use the forecast to ease it in beforehand.
+      const lead=.1,a=clamp(swivel/dt,-2.7,2.7)*lead,c=Math.cos(a),s=Math.sin(a);
+      view.copy(sight);view.x-=Math.sin(yaw)*speed*lead;view.z-=Math.cos(yaw)*speed*lead;
+      probe.set(c*arm.x+s*arm.z,arm.y,c*arm.z-s*arm.x);
+      const next=world.raycast(view,probe,full);
+      if(next)allowed=Math.min(allowed,Math.max(next.dist-.26,camArm-dt*10));
+    }
+    if(allowed<camArm){camArm=allowed;obstructed=.075}
+    else if(obstructed>0)obstructed-=dt;
+    else camArm+=Math.min(dt*4.5,(allowed-camArm)*(1-Math.exp(-7*dt)));
+    cam.position.copy(sight).addScaledVector(arm,Math.min(full,camArm));
+    cam.updateMatrixWorld(true);
     return true;
   }
+  function aimOrigin(out=new K()){return out.copy(sight)}
+  function aimMuzzle(out=new K()){
+    return out.set(.12,-.16,-.34).applyQuaternion(n.camera.quaternion).add(sight)
+  }
   return {reset,clear,update,camera,board,exit,ride,stop,canBoard,pos,save,restore,sync,
+    aimOrigin,aimMuzzle,
+    get moving(){return moving},
     get steering(){return steer},get chassis(){return model?.chassis},
     get driver(){return driver()},get yaw(){return yaw},get ready(){return !!model},
     get waiting(){return !!request||!!invitations.length},get speed(){return speed},

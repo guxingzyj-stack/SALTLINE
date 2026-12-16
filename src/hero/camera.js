@@ -155,7 +155,10 @@ function slHeroPlay(n) {
     let travel=ground?clamp((ground.dist-.17)/length):1;
     const pad=clamp(camera.near*Math.tan(camera.fov*Math.PI/360)*Math.hypot(camera.aspect,1)+.05,.16,.25);
     const dx=1/(delta.x||1e-10),dy=1/(delta.y||1e-10),dz=1/(delta.z||1e-10);
-    const boxes=world.boxes||[];
+    // A normal shoulder sweep fits in the grid cell's padded envelope.
+    // Long arms fall back to the full list in spatial.near().
+    const radius=.5*Math.max(Math.abs(delta.x),Math.abs(delta.z))+pad;
+    const boxes=world.spatial?.near?.(origin.x+.5*delta.x,origin.z+.5*delta.z,radius)||world.boxes||[];
     for(let i=0;i<boxes.length;i++){
       const box=boxes[i],lo=box.min,hi=box.max;
       const x1=(lo.x-pad-origin.x)*dx,x2=(hi.x+pad-origin.x)*dx;
@@ -261,14 +264,14 @@ function slHeroPlay(n) {
     return true;
   }
   function showActor() {
+    const role=n.squad?.active?.role||slHeroSelected();
+    const shared=n.squad?.controlParts?.(n.squad.active)||null;
     if(!actor) {
-      actor=slHeroModel(T,true);
+      actor=slHeroModel(T,true,null,null,role,shared);
       actor.root.scale.setScalar(1.86/820);
       actor.root.visible=false;
       n.scene.add(actor.root);
-    }
-    const role=n.squad?.active?.role||slHeroSelected();
-    if(actor.role!==role)actor.setRole(role);
+    }else actor.setRole(role,shared);
     const rig=item.rigs?.[item.current], mesh=rig?.blackTide;
     const skin=mesh?.material?.uniforms?.skin?.value;
     if(mesh && (mounted!==mesh.geometry||skin!==finish)) {
@@ -300,9 +303,10 @@ function slHeroPlay(n) {
     }
     rotation.copy(camera.quaternion);
     active=shoulder(paused?0:clamp(dt||0,0,.08),paused);
-    if(!active){cameraPos.copy(camera.position);return}
+    if(!active){cameraPos.copy(camera.position);n.squad?.frameCrew?.(camera);return}
     hudCamera.position.copy(cameraPos);hudCamera.lookAt(target);hudCamera.updateMatrixWorld(true);
     hudCamera.projectionMatrix.copy(camera.projectionMatrix);
+    n.squad?.frameCrew?.(hudCamera);
   }
   renderer.frame=function(dt){
     if(!ready)prepare(dt);
@@ -331,7 +335,11 @@ function slHeroPlay(n) {
     handoff(next){
       lastYaw=slot=previousRig=null;active=false;extent=width=1;
       landAt=hitAt=-1;clock=walk=run=turn=kick=air=reload=reloadWeight=swapWeight=0;
-      if(next){side=next.side==='left'?-1:1;enabled=next.enabled;offset=poseSide=side;refresh()}
+      if(next){
+        const changed=(next.side==='left')!==(side<0)||enabled!==next.enabled;
+        side=next.side==='left'?-1:1;enabled=next.enabled;offset=poseSide=side;
+        if(changed)refresh()
+      }
     },
     get distance(){return framing},
     get side(){return side===1?'right':'left'},

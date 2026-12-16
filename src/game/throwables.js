@@ -230,13 +230,15 @@ function slOrbSystem(n,playing){
  const aim=track(),gp=()=>r.device==="pad";
  let sender="",queue=false,feedback="",hold=0,lastHint="",intro=true,spawnTime=0;
  const api={sync,stock,selected:0,aiming:false,aborting:false,cooldown:0,fields,flights,aim,begin,release,cancel,select,step:tick,reset,clear,refill,blocks,slow};
- // A standalone phase skill on the three module-bearing loadouts. The team
- // reserve is shared between slots, never taken from the five throwable stacks.
+ // Per-member game skill. Both equipped slots share the same three charges.
  const phaseSpec={...slOrbList[0],name:"相位榴弹",tint:"#6cf3ef",phase:true};
  const phaseMax=3;
  const equipped=()=>rc6ByKey.get(n.weapon?.art)?.group===5;
- Object.assign(api,{phase:false,charges:0,recover:0});
- function ready(){return playing()&&p.alive&&!document.hidden&&!n.squad?.seated&&!n.squad?.selecting}
+ Object.assign(api,{phase:false,charges:0,recover:0,syncMember(){
+   api.phase=equipped()&&!n.weapon.pending;
+   hold=0;feedback="";sync()
+ }});
+ function ready(phase=false){return playing()&&p.alive&&!document.hidden&&(phase||!n.squad?.seated)&&!n.squad?.selecting}
  function sync(){r.orbUI?.sync?.();ui.bar(api)}
  function notify(text,life=1.45){feedback=text;hold=life}
  function begin(owner){
@@ -299,7 +301,12 @@ function slOrbSystem(n,playing){
    const yaw=p.yaw-(r.look?.dx||0)*(p.lookScale||1);
    const pitch=Math.min(1.35,Math.max(-1.47,p.pitch-(r.look?.dy||0)*(p.lookScale||1)));
    let x=-Math.sin(yaw)*Math.cos(pitch)*16.5,z=-Math.cos(yaw)*Math.cos(pitch)*16.5,y=16.5*Math.sin(pitch)+5.2;
-   tr.points[0].copy(p.eye);tr.count=1;tr.ok=false;tr.target=null;tr.normal.copy(up);tr.surface="air";
+   const origin=tr.points[0],vehicle=phase&&n.squad?.seated;
+   if(vehicle){
+     n.squad.car.aimOrigin(origin);
+     n.camera.getWorldDirection(tmp)
+   }else origin.copy(p.eye);
+   tr.count=1;tr.ok=false;tr.target=null;tr.normal.copy(up);tr.surface="air";
    // The phase orb glides along a short animated arc and bursts at its
    // endpoint even if there is no surface. A nearer collision ends it early.
    const ticks=phase?22:maxSteps;
@@ -307,7 +314,10 @@ function slOrbSystem(n,playing){
      const t=i*step,prev=tr.points[i-1],next=tr.points[i];
      if(phase){
        const u=i/ticks,d=40*u;
-       next.set(p.eye.x-Math.sin(yaw)*Math.cos(pitch)*d,
+       if(vehicle){
+         next.copy(origin).addScaledVector(tmp,d);
+         next.y-=4*u*u*u
+       }else next.set(p.eye.x-Math.sin(yaw)*Math.cos(pitch)*d,
          p.eye.y+Math.sin(pitch)*d-4*u*u*u,p.eye.z-Math.cos(yaw)*Math.cos(pitch)*d);
      }else next.set(p.eye.x+x*t,p.eye.y+y*t-8.45*t*t,p.eye.z+z*t);
      tr.count++;dir.subVectors(next,prev);
@@ -330,7 +340,7 @@ function slOrbSystem(n,playing){
    return tr
  }
  function castPhase(){
-   if(!ready()||api.aiming||queue||api.recover>0||!equipped())return;
+   if(!ready(true)||api.aiming||queue||api.recover>0||!equipped())return;
    const w=n.weapon;
    if(w.pending||w.state==="switching"||w.state==="reloading"||w.state==="inspect"||
       ["reload","swap","weapon1","weapon2","weapon3","weapon4","weapon5"].some(key=>r.pressed(key)))return;
@@ -453,7 +463,11 @@ function slOrbSystem(n,playing){
    if(api.phase!==active||was!==(api.recover>0)){api.phase=active;sync()}
    const cd=api.cooldown>0;api.cooldown=Math.max(0,api.cooldown-dt);if(cd&&api.cooldown===0)sync();
    if(hold>0)hold-=dt;
-   if(!ready()){if(sender||queue)cancel();if(!n.squad?.enabled)return}
+   if(!ready()){
+     if(sender||queue)cancel();
+     if(!n.squad?.enabled)return;
+     if(ready(true)&&api.phase&&r.pressed("phase"))castPhase()
+   }
    else controls();
    const repair=fieldTick(dt);
    for(let j=flights.length-1;j>=0;j--)if(travel(flights[j],dt))flights.splice(j,1);
@@ -466,7 +480,7 @@ function slOrbSystem(n,playing){
      const message=api.aborting?"松手取消":!aim.ok?"落点超出场地":spec.name+"球  "+dist+" m   ·   "+instruction;
      ui.note(message,api.aborting||!aim.ok?"#ff8875":spec.tint)
    }else{
-     if(intro&&(spawnTime+=dt)>6.3&&hold<=0){
+     if(intro&&!n.squad?.seated&&(spawnTime+=dt)>6.3&&hold<=0){
        intro=false;
        if(r.touch)notify("点「选择」切换投掷物 · 按住预览落点",3.5)
      }

@@ -790,7 +790,7 @@ ${ge
     },uFxaa:{
       value:1
     }
-  }),W=new Je,J=new Je,G=new Je,te=new K,oe=new K,ee=!1;
+  }),W=new Je,J=new Je,G=new Je,te=new K,oe=new K,ee=!1,lastCrew=0;
   function le(){
 const id=({test:0,low:0,medium:1,high:2,ultra:3})[d().name]??1;
 let me=Math.max(6,d().volSteps|0),ge=[8,10,14,20][id];
@@ -875,11 +875,13 @@ z.defines.VOL_STEPS!==me&&(z.defines.VOL_STEPS=me,z.needsUpdate=!0),R.defines.AO
       Oe.tColor.value=me.texture,Oe.tDepth.value=Re,Oe.uHalfRes.value.set(_.hw,_.hh),Oe.uNear.value=ge.near,Oe.uFar.value=ge.far,Oe.uAoOn.value=ze?1:0,Oe.uVolOn.value=Ge?1:0,l(U,y.scene)
     }
     let _e=y.scene.texture;
-    if(W.multiplyMatrices(ge.projectionMatrix,ge.matrixWorldInverse),he.motionBlur&&!e.hero12?.cut&&ee&&P>0&&D.ads<.001&&e.weapon?.state!=="reloading"&&e.weapon?.state!=="switching"){
+    // Do not smear the moving cabin, or blend two different viewpoints across a handoff.
+    const crew=e.squad?.epoch||0,seated=!!e.squad?.seated;
+    if(W.multiplyMatrices(ge.projectionMatrix,ge.matrixWorldInverse),he.motionBlur&&!seated&&crew===lastCrew&&!e.hero12?.cut&&ee&&P>0&&D.ads<.001&&e.weapon?.state!=="reloading"&&e.weapon?.state!=="switching"){
       let Oe=k.uniforms;
       Oe.tDepth.value=Re,Oe.uInvViewProj.value.copy(G.copy(W).invert()),Oe.uPrevViewProj.value.copy(J),Oe.uShutter.value=(1.-ue(D.ads))*Math.min(.17,1/420/Math.max(P,.001)),Oe.uRes.value.set(_.w,_.h),l(k,y.motion),_e=y.motion.texture
     }
-    if(J.copy(W),ee=!0,he.bloom){
+    if(J.copy(W),lastCrew=crew,ee=!seated,he.bloom){
       let Oe=_e,mt=_.w,$e=_.h;
       for(let Gt=0;
       Gt<b;

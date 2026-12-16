@@ -26,7 +26,8 @@ function slCrewSeat(T,actor,mobile){
   sources.forEach((g,index)=>{
     const size=g.attributes.position.count;
     joints.fill(index,base,base+size);
-    for(const i of g.index.array)indices[indexOffset++]=base+i;
+    const src=g.index.array;
+    for(let i=0;i<src.length;i++)indices[indexOffset++]=base+src[i];
     base+=size;
   });
   geometry.setAttribute('joint',new T.BufferAttribute(joints,1));
@@ -48,15 +49,7 @@ function slCrewSeat(T,actor,mobile){
         vec4 w=modelMatrix*jointMatrix*vec4(position,1.);
         W=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;
       }`,
-    // The chase camera sees the rear of the helmets. Match a pair of narrow
-    // reflective tabs to each role's visor colour, above the headrests.
-    fragmentShader:skin.fragmentShader.replace('#include <tonemapping_fragment>',`
-      float tape=max(abs(abs(P.x)-19.)-15.,abs(P.y+.12*abs(P.x)-790.)-5.);
-      float edgeWidth=clamp(.5*fwidth(tape),.75,6.);
-      float tag=(1.-smoothstep(-edgeWidth,edgeWidth,tape))*smoothstep(16.,28.,-P.z);
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,1.28*slTrim,tag);
-      #include <tonemapping_fragment>
-    `)
+    fragmentShader:skin.fragmentShader
   });
   const rider=new T.Mesh(geometry,material),root=actor.root;
   rider.name='SL_Rover / '+actor.role;rider.visible=false;
@@ -98,7 +91,7 @@ function slCrewSeat(T,actor,mobile){
       place('boot'+side,v(s*82,82,0),foot,rot(rear?0:-.18,s*.07));
     }
   }
-  function torso(m,car,time){
+  function torso(m,car,time,viewing){
     const driving=m.seat===0&&m.alive,steer=car.steering||0;
     const t=time+1.64*m.id,breath=1.3*Math.sin(t*1.9);
     const sway=Math.min(1,Math.abs(car.speed)*.12)*Math.sin(time*12.2);
@@ -109,8 +102,12 @@ function slCrewSeat(T,actor,mobile){
     const at=(x,y)=>v(x,y-500,0).applyQuaternion(spine).add(chest);
     place('chest',anchor,chest,spine);
     place('pack',anchor,chest,spine);
+    // Follow the selected occupant's look input within a natural neck arc.
+    // Sine stays continuous when the orbit wraps between +pi and -pi.
     const glance=driving?-.31*steer:.19*Math.sin(t*.85)+(m.seat%2?-.18:.18);
-    place('head',v(0,698,0),at(0,698),rot(m.alive?.035+.012*breath:.62,glance,tilt));
+    const orbit=viewing?.62*Math.sin(m.yaw-car.yaw):0;
+    const nod=viewing?Math.max(-.23,Math.min(.30,-.45*(m.pitch+.16))):0;
+    place('head',v(0,698,0),at(0,698),rot(m.alive?.035+.012*breath+nod:.62,glance+orbit,tilt));
     for(const s of [-1,1]){
       const side=s<0?'R':'L',shoulder=at(s*108,663);
       // Both palms slide along the tilted rim at full lock. Passengers rest
@@ -143,7 +140,7 @@ function slCrewSeat(T,actor,mobile){
     root.rotateY(Math.PI);
     if(changed||time>=refresh||m.alive!==alive){
       alive=m.alive;refresh=time+(seat===0?0:mobile?.07:.04);
-      torso(m,car,time);
+      torso(m,car,time,m.alive&&scene.squad?.active===m);
       scene.player=m;
       actor.environment(scene,time,1);
     }

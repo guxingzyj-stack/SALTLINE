@@ -80,13 +80,18 @@ body { background: var(--ink); color: var(--bone); overflow: hidden; font-family
 .h-relays i.cut { background: var(--signal); border-color: var(--signal); }
 .h-relays b { font: 500 11px/1 var(--f-mono); letter-spacing: .04em; color: var(--bone); margin-left: 5px; }
 @keyframes objflash { 0% { border-left-color: var(--bone); } 100% { border-left-color: var(--signal); } }
-.h-obj.flash { animation: objflash .9s ease-out; }
+/* Alternate names to restart notifications without reading layout during a mission tick. */
+@keyframes objflash-repeat { 0% { border-left-color: var(--bone); } 100% { border-left-color: var(--signal); } }
+.h-obj.flash { animation: var(--sl-obj-anim, objflash) .9s ease-out; }
+.h-obj.flash.replay { --sl-obj-anim: objflash-repeat; }
 
 /* wave warning */
 .h-warn { position: absolute; left: 50%; top: 21%; transform: translateX(-50%); white-space: nowrap; opacity: 0; color: var(--signal);
   font: 700 clamp(20px, 3.6vw, 38px)/1 var(--f-display); letter-spacing: .24em; margin-right: -.24em; text-transform: uppercase; padding: 9px 0 8px; border-top: 1px solid currentColor; border-bottom: 1px solid currentColor; }
 @keyframes warn { 0% { opacity: 0; letter-spacing: .5em; } 8% { opacity: 1; letter-spacing: .24em; } 14% { opacity: .35; } 20%, 82% { opacity: 1; } 100% { opacity: 0; } }
-.h-warn.on { animation: warn 3.4s linear both; }
+@keyframes warn-repeat { 0% { opacity: 0; letter-spacing: .5em; } 8% { opacity: 1; letter-spacing: .24em; } 14% { opacity: .35; } 20%, 82% { opacity: 1; } 100% { opacity: 0; } }
+.h-warn.on { animation: var(--sl-warn-anim, warn) 3.4s linear both; }
+.h-warn.on.replay { --sl-warn-anim: warn-repeat; }
 
 /* boss health bar */
 .h-boss { position: absolute; left: 50%; top: 10.5%; transform: translateX(-50%); width: min(360px, 56vw); opacity: 0; pointer-events: none; transition: opacity .35s; }
@@ -3293,7 +3298,24 @@ div.sl-crew button *{pointer-events:none}
 .crew-person[data-role="04"]{--visor:#ff8766}
 .crew-person[data-role="05"]{--visor:#c7b2ff}
 .crew-person[data-role="06"]{--visor:#ffaa53}
-.crew-person svg{color:var(--visor);width:100%;grid-column:1;grid-row:1/3;align-self:start}
+/* Rendered portraits share the fitting room files. Keep the visor in frame
+   at both the small HUD size and the much larger deployment size. */
+.sl-portrait{
+  display:block;position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1;min-width:0;
+  --suit:#60dcbb;background:radial-gradient(ellipse at 64% 24%,#a2c1cc66,#152f3f88),#123449;
+  border:1px solid #a7cbd643;border-left:2px solid var(--suit);
+  clip-path:polygon(0 0,100% 0,100% 84%,84% 100%,0 100%)
+}
+.sl-portrait[data-suit="02"]{--suit:#61cbff}
+.sl-portrait[data-suit="03"]{--suit:#ffd36b}
+.sl-portrait[data-suit="04"]{--suit:#ff8863}
+.sl-portrait[data-suit="05"]{--suit:#c7afff}
+.sl-portrait[data-suit="06"]{--suit:#ffab53}
+.sl-portrait img{
+  position:absolute;width:155%;max-width:none;height:auto;top:-11%;left:-29%;pointer-events:none;
+  filter:brightness(1.28) contrast(1.06)
+}
+.crew-person .sl-portrait{width:100%;grid-column:1;grid-row:1/3;align-self:start}
 .crew-person em{
   position:absolute;bottom:7px;left:8px;width:22px;line-height:12px;background:#071720e6;
   font:700 10px/12px var(--f-label);color:var(--ink-crew)
@@ -3311,7 +3333,7 @@ div.sl-crew button *{pointer-events:none}
   border-color:var(--crew-gold)
 }
 .crew-person.out{--ink-crew:#ffb09c;cursor:default}
-.crew-person.out svg{opacity:.6}
+.crew-person.out .sl-portrait{opacity:.6}
 .crew-person.out small{color:#ffad92}
 .crew-person.pending{background:#234956ef;border-color:var(--crew-sea)}
 .crew-person.pending:after{
@@ -3354,10 +3376,10 @@ div.sl-crew button *{pointer-events:none}
 :root.is-touch .crew-strip button{width:var(--tile);min-height:clamp(47px,calc(50 * var(--tp-u)),66px)}
 :root.is-touch .crew-strip .crew-person{
   display:grid;align-content:center;justify-content:center;justify-items:center;
-  grid-template-columns:16px 16px;grid-template-rows:12px 11px 11px;
+  grid-template-columns:19px 16px;grid-template-rows:17px 11px 11px;
   font-size:clamp(10px,calc(11 * var(--tp-u)),13px);padding:2px 1px 7px;row-gap:1px;column-gap:2px
 }
-:root.is-touch .crew-strip .crew-person svg{grid-area:1/1;width:16px}
+:root.is-touch .crew-strip .crew-person .sl-portrait{grid-area:1/1;width:19px;margin-top:-2px;border-width:0 0 0 1px}
 :root.is-touch .crew-strip .crew-person em{grid-area:1/2;position:static;background:none;width:auto;font-size:10px}
 :root.is-touch .crew-strip .crew-name{grid-area:2/1/3/3;gap:2px;justify-content:center;max-width:calc(var(--tile) - 4px)}
 :root.is-touch .crew-strip .crew-name b{font-size:10px}
@@ -3385,8 +3407,8 @@ dialog.sl-lineup{
   --lu-gold:#ffc067;--lu-cyan:#9bdad8;--lu-line:1px solid #96bcc738;
   --lu-width:min(92vw,calc(100vw - 2 * max(var(--sal),var(--sar)) - 18px));
   --lu-pad:clamp(18px,3vw,34px);--lu-space:clamp(8px,1.25vw,18px);
-  --lu-columns:1.02fr 1.28fr 1.46fr;
-  width:min(var(--lu-width),45em);max-width:none;max-height:calc(100vh - 2 * max(var(--sat),var(--sab)) - 24px);
+  --lu-columns:.99fr 1.21fr 1.06fr 1.25fr;
+  width:min(var(--lu-width),55em);max-width:none;max-height:calc(100vh - 2 * max(var(--sat),var(--sab)) - 24px);
   max-height:calc(100dvh - 2 * max(var(--sat),var(--sab)) - 24px);
   box-sizing:border-box;overflow:hidden;pointer-events:auto;padding:0 var(--lu-pad);
   color:#edf6fa;font:500 clamp(15px,min(1.32vw,2.25vh),22px)/1.36 var(--f-label);
@@ -3426,19 +3448,14 @@ dialog.sl-lineup{
 }
 .sl-lineup .lu-head{padding:1.12em 0 .68em;letter-spacing:.11em;font-size:.83em;color:var(--lu-cyan);text-align:center}
 .sl-lineup .lu-head span:first-child{text-align:left}
-.sl-lineup .sl-rows>div{min-height:4.45em;border-top:var(--lu-line)}
+.sl-lineup .sl-rows>div{min-height:4.95em;border-top:var(--lu-line)}
 .sl-lineup .lu-member{display:grid;grid-template-columns:auto auto 1fr;gap:2px .58em;align-items:center;white-space:nowrap}
 .sl-lineup .lu-member i{color:#83a2b3;font:600 .88em/1 var(--f-mono);grid-row:1/3}
-.sl-lineup .lu-face{display:flex;grid-row:1/3;background:linear-gradient(135deg,#3561739e,#122c39);border:1px solid #8aafc54d;clip-path:polygon(0 0,100% 0,100% 84%,84% 100%,0 100%)}
-.sl-lineup .lu-member svg{width:2.72em}
-.sl-lineup [data-suit="01"]{color:#5fdeb4}
-.sl-lineup [data-suit="02"]{color:#61cbff}.sl-lineup [data-suit="03"]{color:#ffdb74}
-.sl-lineup [data-suit="04"]{color:#ff8766}.sl-lineup [data-suit="05"]{color:#c7b2ff}
-.sl-lineup [data-suit="06"]{color:#ffad59}
+.sl-lineup .sl-portrait{width:3.55em;grid-row:1/3}
 .sl-lineup .lu-member b{font-size:1.05em;align-self:end;font-weight:640;letter-spacing:.05em}
 .sl-lineup .lu-member small{color:var(--lu-cyan);font-size:.75em;align-self:start;letter-spacing:.12em}
-.sl-lineup .sl-rows>div:first-child :is(i,small){color:var(--lu-gold)}
-.sl-lineup .lu-choice,.sl-lineup span.sl-job{
+.sl-lineup .sl-rows>div:first-child .lu-member :is(i,small){color:var(--lu-gold)}
+.sl-lineup .lu-choice,.sl-lineup span.sl-job,.sl-lineup .lu-loadout{
   display:flex;align-items:stretch;min-width:0;min-height:44px;height:2.9em;
   background:#28465942;border:1px solid #78aabd40;border-radius:2px
 }
@@ -3449,9 +3466,6 @@ dialog.sl-lineup{
 .sl-lineup .lu-prev svg{transform:rotate(180deg)}
 .sl-lineup .lu-choice svg{width:1.02em;color:var(--lu-cyan)}
 .sl-lineup .lu-choice span{flex:1;text-align:center;font-variant-numeric:tabular-nums}
-.sl-lineup .lu-choice img{height:1.5em;width:36%;object-fit:contain;pointer-events:none}
-.sl-lineup .lu-choice img[hidden]{display:none}
-.sl-lineup .lu-loadout span{font-weight:620}
 .sl-lineup footer{gap:.85em;border-top:var(--lu-line);padding-block:1.14em}
 .sl-lineup footer p{flex:1;margin:0;color:#abc4d0;font-size:.84em;text-wrap:pretty}
 .sl-lineup footer button{justify-content:center;gap:1em;min-height:44px;height:3em;padding:0 1.5em}
@@ -3466,9 +3480,9 @@ dialog.sl-lineup{
  .sl-lineup footer [value=ok]:hover{background:#ffcf84}
 }
 @media(max-height:610px),(max-width:740px){
- dialog.sl-lineup{font-size:clamp(12px,min(2vw,3.8vh),15px);--lu-pad:clamp(11px,2.4vw,19px);--lu-space:8px;--lu-columns:.92fr 1.18fr 1.34fr;width:min(var(--lu-width),690px)}
+ dialog.sl-lineup{font-size:clamp(12px,min(2vw,3.8vh),15px);--lu-pad:clamp(11px,2.4vw,19px);--lu-space:8px;--lu-columns:.9fr 1.22fr .92fr 1.15fr;width:min(var(--lu-width),850px)}
  .sl-lineup .lu-member{column-gap:.42em}
- .sl-lineup .lu-member svg{width:2.45em}
+ .sl-lineup .sl-portrait{width:3em}
  .sl-lineup footer button{padding-inline:1.1em}
 }
 @media(max-height:520px){
@@ -3480,7 +3494,7 @@ dialog.sl-lineup{
  .sl-lineup .sl-count button{min-height:40px;height:2.75em}
  .sl-lineup .lu-head{padding:.48em 0;font-size:.85em}
  .sl-lineup .sl-rows>div{min-height:clamp(46px,13vh,58px)}
- .sl-lineup .lu-choice,.sl-lineup span.sl-job{height:clamp(40px,11.1vh,47px);min-height:0}
+ .sl-lineup .lu-choice,.sl-lineup span.sl-job,.sl-lineup .lu-loadout{height:clamp(40px,11.1vh,47px);min-height:0}
  .sl-lineup footer{padding-block:.48em}
  .sl-lineup footer button{min-height:40px;height:2.75em}
 }
@@ -3488,13 +3502,66 @@ dialog.sl-lineup{
  .sl-lineup header,.sl-lineup footer{padding-block:3px}
  .sl-lineup .lu-head{padding:.32em 0}
 }
-@media(max-width:548px){
- .sl-lineup .lu-choice img{display:none}
- .sl-lineup .sl-count button{width:3.85em}
+.sl-lineup [hidden]{display:none!important}
+.sl-lineup .lu-armory{grid-column:3/5;color:#bbd3df;justify-self:center}
+.sl-lineup.lu-solo .lu-head span:nth-child(n+3){display:none}
+.sl-lineup .lu-issued,.sl-lineup .lu-loadout,.sl-lineup .lu-option{
+ display:flex;align-items:center;justify-content:center;gap:.75em;min-width:0;white-space:nowrap
 }
-@media(max-width:500px){
- dialog.sl-lineup{font-size:clamp(12px,3.55vw,15px);--lu-space:7px;--lu-columns:.85fr 1fr}
- .sl-lineup header{flex-direction:column;align-items:stretch;gap:.8em;padding-block:1em .6em}
+.sl-lineup .lu-issued{color:#c6d8e2}
+.sl-lineup .lu-issued img,.sl-lineup .lu-loadout img,.sl-lineup .lu-option img{
+ flex:none;width:39%;height:1.6em;object-fit:contain;pointer-events:none
+}
+.sl-lineup .lu-issued img{opacity:.78}
+.sl-lineup .lu-loadout{background:linear-gradient(110deg,#2547547d,#17374080);border-color:#80cec266;gap:.6em;padding-inline:.6em}
+.sl-lineup .lu-loadout .sl-arrow{color:var(--lu-cyan);margin-left:auto}
+.sl-lineup .lu-item-name{display:grid;gap:.22em;text-align:left;line-height:1.12}
+.sl-lineup .lu-item-name b{font:650 .97em/1.12 var(--f-mono)}
+.sl-lineup .lu-item-name small{font-size:.76em;color:#aac1d0;letter-spacing:.05em}
+.sl-lineup .lu-item-name small:has(em){font-size:0}
+.sl-lineup .lu-item-name em{font:620 clamp(10px,.85vw,14px)/1.1 var(--f-label);color:var(--lu-gold);letter-spacing:.08em}
+.sl-lineup button.lu-loadout:hover,.sl-lineup .lu-option:hover{border-color:var(--lu-cyan);background-color:#204652}
+.sl-lineup .lu-picker{display:flex;flex-direction:column;overflow:hidden;height:min(27em,62vh);height:min(27em,62dvh)}
+.sl-lineup .lu-picker nav{display:flex;border-bottom:var(--lu-line);gap:.3em;flex:none}
+.sl-lineup .lu-picker nav button{min-height:42px;height:3em;flex:1;color:#b2c9d6}
+.sl-lineup .lu-picker nav [aria-pressed=true]{color:var(--lu-gold);box-shadow:inset 0 -2px;background:linear-gradient(0deg,#ffb5421a,transparent)}
+.sl-lineup .lu-grid{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:.66em .36em .66em 0;gap:.46em;
+ overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#508490 #112230;align-content:start;min-height:0;scroll-snap-type:y proximity;scroll-padding-block:.66em;flex:1;container-type:size
+}
+.sl-lineup .lu-option{
+ position:relative;justify-content:flex-start;gap:1em;height:4.25em;height:calc((100cqh - 1.38em)/4);scroll-snap-align:start;min-height:48px;padding:.5em .8em;
+ border:1px solid #91bed22e;background:#203f514f
+}
+.sl-lineup .lu-option img{width:43%}
+.sl-lineup .lu-option[aria-pressed=true]{background:#62462785;color:var(--lu-gold);border-color:currentColor}
+.sl-lineup .lu-option[aria-pressed=true]::after{
+ content:"";position:absolute;right:.44em;top:.5em;width:.64em;height:.28em;
+ border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(-45deg)
+}
+@media(max-height:600px){
+ .sl-lineup .lu-option{height:calc((100cqh - .92em)/3)}
+}
+@media(max-height:355px){
+ .sl-lineup .lu-option{height:calc((100cqh - .46em)/2)}
+}
+@media(max-width:855px),(max-height:520px){
+ .sl-lineup .lu-choice .lu-prev{width:2.35em;padding-left:.4em}
+ .sl-lineup .lu-loadout{padding-inline:.55em;gap:.52em}
+ .sl-lineup .lu-choice button{padding-right:.2em}
+ .sl-lineup .lu-option{gap:.65em}
+}
+@media(min-width:541px) and (max-width:711px){
+ dialog.sl-lineup{font-size:clamp(12px,1.93vw,13px);--lu-pad:10px;--lu-space:6px;--lu-width:calc(100vw - 2 * max(var(--sal),var(--sar)) - 10px)}
+ .sl-lineup .lu-member i{display:none}
+ .sl-lineup .lu-member{grid-template-columns:auto 1fr}
+ .sl-lineup .lu-choice .lu-prev{width:2.05em;padding-left:.22em}
+ .sl-lineup .lu-loadout img,.sl-lineup .lu-issued img{width:34%}
+ .sl-lineup .lu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:540px){
+ dialog.sl-lineup{font-size:clamp(12px,3.55vw,15px);--lu-space:7px;--lu-columns:1fr 1.15fr;--lu-pad:12px;--lu-width:96vw}
+ .sl-lineup header{flex-direction:column;align-items:stretch;gap:.65em;padding-block:.85em .55em}
  .sl-lineup .lu-title{display:flex;gap:.55em}
  .sl-lineup .lu-title svg{width:1.8em}
  .sl-lineup .lu-title small{margin-left:auto;font-size:.86em}
@@ -3502,25 +3569,29 @@ dialog.sl-lineup{
  .sl-lineup .lu-head{display:none}
  .sl-lineup .sl-rows>div{padding:.65em 0}
  .sl-lineup .sl-rows>div:first-child{border-top:0}
- .sl-lineup .lu-member{grid-column:1/-1;display:flex;gap:.54em}
- .sl-lineup .lu-member svg{width:1.88em}
- .sl-lineup .lu-member :is(b,small){align-self:center}
- .sl-lineup .lu-choice .lu-prev{width:2.25em}
- .sl-lineup .lu-choice img{display:block}
+ .sl-lineup .lu-issued{background:#05152273;align-self:stretch}
+ .sl-lineup .lu-issued::before,.sl-lineup .lu-loadout::before{content:"标配";color:#8cabbc;font-size:.8em;writing-mode:vertical-rl;letter-spacing:.16em}
+ .sl-lineup .lu-loadout::before{content:"自选";color:var(--lu-cyan)}
+ .sl-lineup .lu-issued img,.sl-lineup .lu-loadout img{width:30%}
+ .sl-lineup .lu-armory{grid-column:1/-1}
  .sl-lineup footer{display:grid;grid-template-columns:1fr 1.6fr;gap:.6em;padding-block:.78em}
  .sl-lineup footer p{grid-column:1/-1;font-size:.92em;text-align:center}
+ .sl-lineup .lu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sl-lineup .lu-picker nav{gap:0}
+ .sl-lineup:has(.lu-picker:not([hidden])) footer button{grid-column:1/-1}
 }
-@media(max-width:362px){
- .sl-lineup .lu-choice img{display:none}
+@media(max-width:365px){
  .sl-lineup .lu-choice .lu-prev{width:1.9em}
- .sl-lineup .lu-choice button{padding-right:.1em;font-size:11px}
- .sl-lineup span.sl-job{font-size:11px}
+ .sl-lineup .lu-choice button,.sl-lineup span.sl-job{font-size:11px}
+ .sl-lineup .lu-loadout{gap:.3em}
 }
 .sl-context{position:absolute;z-index:42;top:69%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap;font:600 clamp(12px,1.3vw,16px)/1.25 var(--f-label);color:#ecf5f5}
 .sl-context[hidden],.sl-context button[hidden],.sl-context span:empty{display:none}
 .sl-context span{background:#0c1f29dd;padding:6px 10px;border-left:2px solid #8ee3d6}
 .sl-context button{pointer-events:auto;touch-action:manipulation;font:inherit;min-height:42px;cursor:pointer;border:1px solid #a2ddd3a8;background:#0d2c38ee;color:#9df4e2;padding:.25em 1em;box-shadow:0 3px 10px #07161d66}
-.sl-riding .hud :is(.h-cross,.h-cring,.h-scope,.h-ammo,.h-slots,.h-orbs,.h-orb-note,.h-salvage,.sl-orb-hud),.sl-riding .touch:not(.editing) :is(.t-fire,.t-fire-l,.t-ads,.t-reload,.t-crouch,.t-toss,.t-kits,.t-phase,.t-belt,.t-run-hint){visibility:hidden!important;pointer-events:none!important}
+.sl-riding .hud :is(.h-scope,.h-salvage,.orb-cell:not(.phase-cell),.orb-legend),
+.sl-riding .touch:not(.edit) :is(.t-crouch,.t-toss,.t-kits,.t-run-hint,.t-sprint-tag,.t-sprint-pill){display:none!important}
+.sl-riding .hud .h-cross .c-dot{width:4px;height:4px;margin:-2px;border-radius:50%;background:#9bffed;opacity:1;box-shadow:0 0 2px 1px #061921}
 @media (max-height:550px){
  .sl-context{top:73%;gap:6px;font-size:12px}
  .sl-context button{padding:0 8px}
@@ -3539,10 +3610,42 @@ dialog.sl-lineup{
 :root:not(.is-touch) #ui:has(.sl-context:not([hidden])) .h-msg{bottom:27%;font-size:13px}
 :root:not(.is-touch) #ui:not(:has(.h-prompt.on)) .sl-context{left:50%;transform:translateX(-50%)}
 :root:not(.is-touch) .sl-context span{max-width:22vw;white-space:normal}
-:root.sl-riding .touch:not(.editing) .t-jump:is(button){font-size:0}
-:root.sl-riding .touch:not(.editing) .t-jump > *{display:none}
-:root.sl-riding .touch:not(.editing) .t-jump::after{content:'制动';display:block;color:#ffcd85;font:650 13px var(--f-label)}
-:root.sl-passenger .touch:not(.editing) .t-jump{visibility:hidden;pointer-events:none}
+:root.sl-riding .touch:not(.edit) .t-jump:is(button){font-size:0}
+:root.sl-riding .touch:not(.edit) .t-jump > *{display:none}
+:root.sl-riding .touch:not(.edit) .t-jump::after{content:'制动';display:block;color:#ffcd85;font:650 13px var(--f-label)}
+:root.sl-passenger .touch:not(.edit) .t-jump{visibility:hidden;pointer-events:none}
+/* The touch layout already labels its exit / stop button. Only show the
+   duplicate prompt while a hold is in progress. Leave the car in view. */
+:root.sl-riding.is-touch .hud .h-prompt:not(.busy){visibility:hidden}
+:root.sl-riding.is-touch .sl-context{inset:0;display:block;transform:none}
+:root.sl-riding.is-touch .sl-context[hidden]{display:none}
+:root.sl-riding.is-touch .sl-context .sl-hint{
+ position:absolute;left:var(--tp-speed-x);top:var(--tp-speed-y);transform:translate(-50%,-50%);
+ min-width:calc(92 * var(--tp-u));max-width:none;white-space:nowrap;text-align:center;
+ color:#e3fffb;letter-spacing:.025em;font:650 clamp(10px,calc(12 * var(--tp-u)),16px)/1.35 var(--f-label);
+ background:linear-gradient(110deg,#0c1f29eb,#06172399);border:0;border-bottom:2px solid #8ee3d6;
+ font-variant-numeric:tabular-nums;border-radius:3px;padding:.35em .65em
+}
+:root.sl-riding.is-touch .sl-context .sl-alternate{
+ position:absolute;left:var(--tp-ride-x);top:var(--tp-ride-y);transform:translate(-50%,-50%);
+ width:var(--tp-ride-size);height:var(--tp-ride-size);min-height:0;border-radius:50%;padding:0 .42em;
+ text-wrap:balance;white-space:normal;background:#123b40bb;color:#b9ffed;font-size:clamp(10px,calc(11.5 * var(--tp-u)),16px)
+}
+:root.sl-riding.is-touch .sl-context .sl-alternate:active{background:#226558}
+:root.sl-riding.is-touch .hud:not(:has(.h-prompt.busy,.h-orb-note.shown)) .h-msg.on{opacity:1}
+:root.sl-riding .hud:has(.h-prompt.on) .h-orb-note.shown{opacity:1}
+/* On larger screens put the controls on the bottom edge below the vehicle. */
+@media(min-width:900px){
+ :root.sl-riding:not(.is-touch) #ui:has(.sl-context:not([hidden])) .h-prompt,
+ :root.sl-riding:not(.is-touch) #ui .sl-context{top:auto;bottom:calc(var(--sab) + 1.2vh);min-height:44px}
+ :root.sl-riding:not(.is-touch) #ui:has(.sl-context:not([hidden])) .h-prompt{left:calc(50% - 121px);gap:5px}
+ :root.sl-riding:not(.is-touch) #ui .sl-context{left:calc(50% - 44px);gap:7px;font-size:clamp(12px,1.08vw,15px)}
+ :root.sl-riding:not(.is-touch) .h-prompt svg{width:34px;height:34px}
+ :root.sl-riding:not(.is-touch) .h-prompt .h-key{width:34px;line-height:34px;top:5px;font-size:14px}
+ :root.sl-riding:not(.is-touch) .h-prompt .h-plabel{font-size:13px;letter-spacing:.025em;padding:7px}
+ :root.sl-riding:not(.is-touch) .sl-context span{font-variant-numeric:tabular-nums}
+ :root.sl-riding:not(.is-touch) .sl-context button{min-height:34px;padding:.25em .65em}
+}
 @media(max-height:600px){
  :root:not(.is-touch) #ui:has(.sl-context:not([hidden])) .h-msg{bottom:auto;top:38%}
  :root:not(.is-touch) #ui:has(.sl-context:not([hidden])) .comms{bottom:auto;top:25%}
@@ -8178,11 +8281,11 @@ function slSpatialIndex(boxes,enabled=true){
 // Static scenery keeps one mesh per material. An 8 m cell owns index spans,
 // not scene nodes. Switching cells never recreates a material or vertex buffer.
 function slSceneStream(){
-  const T=ut, cells=new Map(), batches=[];
+  const T=ut, cells=new Map(), batches=[], dirty=[];
   const stats={cells:0,visibleCells:0,batches:0,visibleBatches:0,tris:0,visibleTris:0,shadowTris:0,uploadedBytes:0,indexCopyBytes:0};
   const limits={low:[16,37,40],medium:[23,47,55],high:[32,62,76],ultra:[48,80,104]};
-  const view=new T.Frustum(), matrix=new T.Matrix4(), eye=new T.Vector3(), mirrored=new T.Box3(), shadow=new T.Box3();
-  const center=new T.Vector3(), extent=new T.Vector3();
+  const view=new T.Frustum(), matrix=new T.Matrix4(), eye=new T.Vector3(), mirrored=new T.Box3();
+  const center=new T.Vector3(), extent=new T.Vector3(), lastSun=new T.Vector3(Infinity,0,0);
 
   function locate(g){
     if(!g.boundingBox)g.computeBoundingBox();
@@ -8195,7 +8298,7 @@ function slSceneStream(){
     const key=Math.floor(center.x/8)+','+Math.floor(center.z/8)+','+band;
     let cell=cells.get(key);
     if(!cell){
-      cell={box:new T.Box3(),band,mask:3};
+      cell={box:new T.Box3(),shade:new T.Box3(),band,mask:3,batches:[]};
       cells.set(key,cell);
     }
     cell.box.union(bounds);
@@ -8225,14 +8328,31 @@ function slSceneStream(){
     }
   }
   function merge(geos,material,cast){
-    const spans=[];
-    let total=0;
+    // Opaque decorations in one cell move in and out together. Keep their
+    // indices contiguous so a turn copies one range, not hundreds of fittings.
+    // Large, persistent pieces come first; small LOD changes affect the tail.
+    const spans=[],groups=new Map();
     for(const g of geos){
-      const cell=locate(g), count=(g.index||g.attributes.position).count;
+      const cell=locate(g);
+      let group=groups.get(cell);
+      if(!group)groups.set(cell,group={cell,parts:[],size:0});
+      group.parts.push(g);group.size+=(g.index||g.attributes.position).count
+    }
+    let total=0;
+    function span(cell,g){
+      const count=(g.index||g.attributes.position).count;
       const last=spans[spans.length-1];
       if(last?.cell===cell)last.count+=count;
       else spans.push({cell,offset:total,count,mask:-1});
       total+=count;
+    }
+    if(material.transparent){
+      for(const g of geos)span(locate(g),g)
+    }else{
+      const merged=[];
+      for(const {cell,parts} of Array.from(groups.values()).sort((a,b)=>b.cell.band-a.cell.band||b.size-a.size))
+        for(const g of parts){span(cell,g);merged.push(g)}
+      geos=merged
     }
     // Do not expand every indexed primitive when one source has no index.
     if(geos.some(g=>g.index))for(const g of geos)if(!g.index)identity(g);
@@ -8248,7 +8368,8 @@ function slSceneStream(){
         s.target=s.offset;
       }
     }
-    const batch={mesh,spans,cast,start:0,visible:total,shadows:cast?total:0};
+    const batch={mesh,spans,cast,start:0,visible:0,shadows:0,dirty:false};
+    for(const cell of groups.keys())cell.batches.push(batch);
     if(cast){
       // [visible only | visible + shadow | shadow only]. The two passes
       // overlap and read one index buffer, including during planar reflection.
@@ -8270,10 +8391,8 @@ function slSceneStream(){
     mirrored.max.y=-box.min.y;
     return view.intersectsBox(mirrored);
   }
-  function visibility(cell,range,reflect){
-    const {box,band,mask}=cell, distance=box.distanceToPoint(eye);
-    if(band<2&&distance>range[band]+(mask?3:0))return 0;
-    const visible=inView(box,reflect);
+  function projectShade(cell){
+    const {box,shade:shadow}=cell;
     // A hidden building can still shade the visible ground. Project the full
     // box to sea level along the current sun, including after a weather change.
     const sun=Z0.dir, depth=Math.max(0,box.max.y-Kn.seaY)/Math.max(.01,sun.y);
@@ -8282,7 +8401,12 @@ function slSceneStream(){
     shadow.min.x+=Math.min(0,dx);shadow.max.x+=Math.max(0,dx);
     shadow.min.z+=Math.min(0,dz);shadow.max.z+=Math.max(0,dz);
     shadow.min.y=Math.min(shadow.min.y,Kn.seaY);
-    const casts=(visible||inView(shadow,reflect))&&shadow.distanceToPoint(eye)<=range[2]+(mask&2?4:0);
+  }
+  function visibility(cell,range,reflect){
+    const {box,band,mask,shade}=cell;
+    if(band<2&&box.distanceToPoint(eye)>range[band]+(mask?3:0))return 0;
+    const visible=inView(box,reflect);
+    const casts=(visible||inView(shade,reflect))&&shade.distanceToPoint(eye)<=range[2]+(mask&2?4:0);
     return (visible?1:0)|(casts?2:0);
   }
   function refresh(batch){
@@ -8295,10 +8419,10 @@ function slSceneStream(){
       if(next&1)visible+=s.count;
       if(next&2)shadows+=s.count;
     }
-    if(visible)stats.visibleBatches++;
-    stats.visibleTris+=visible/3;
-    stats.shadowTris+=shadows/3;
     if(!changed)return;
+    stats.visibleBatches+=Number(!!visible)-Number(!!batch.visible);
+    stats.visibleTris+=(visible-batch.visible)/3;
+    stats.shadowTris+=(shadows-batch.shadows)/3;
     mesh.visible=!!(visible||shadows);
     mesh.castShadow=!!shadows;
     batch.start=first;
@@ -8329,9 +8453,10 @@ function slSceneStream(){
   }
   let firstFrame=true;
   function flush(){
-    firstFrame=false;
-    stats.visibleTris=stats.shadowTris=stats.visibleBatches=0;
-    for(const batch of batches)refresh(batch);
+    for(const batch of firstFrame?batches:dirty){
+      batch.dirty=false;refresh(batch)
+    }
+    firstFrame=false;dirty.length=0;
   }
   // A cube probe sees six directions, including geometry outside the previous
   // player view. Restore every span until the next normal camera update.
@@ -8339,20 +8464,25 @@ function slSceneStream(){
     stats.visibleCells=cells.size;
     stats.uploadedBytes=0;
     for(const cell of cells.values())cell.mask=3;
-    flush();
+    firstFrame=true;flush();
   }
   function update(camera,tier){
     const range=limits[tier]||limits.medium;
     view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     eye.setFromMatrixPosition(camera.matrixWorld);
-    let dirty=firstFrame;
+    const movedSun=!lastSun.equals(Z0.dir);
+    if(movedSun)lastSun.copy(Z0.dir);
     stats.visibleCells=stats.uploadedBytes=0;
     for(const cell of cells.values()){
+      if(movedSun)projectShade(cell);
       const next=visibility(cell,range,tier!=="low");
       if(next&1)stats.visibleCells++;
-      if(cell.mask!==next){cell.mask=next;dirty=true}
+      if(cell.mask!==next){
+        cell.mask=next;
+        if(!firstFrame)for(const batch of cell.batches)if(!batch.dirty){batch.dirty=true;dirty.push(batch)}
+      }
     }
-    if(dirty)flush();
+    if(firstFrame||dirty.length)flush();
   }
   return {merge,update,fullView,stats};
 }
@@ -9422,7 +9552,7 @@ ${ge
     },uFxaa:{
       value:1
     }
-  }),W=new Je,J=new Je,G=new Je,te=new K,oe=new K,ee=!1;
+  }),W=new Je,J=new Je,G=new Je,te=new K,oe=new K,ee=!1,lastCrew=0;
   function le(){
 const id=({test:0,low:0,medium:1,high:2,ultra:3})[d().name]??1;
 let me=Math.max(6,d().volSteps|0),ge=[8,10,14,20][id];
@@ -9507,11 +9637,13 @@ z.defines.VOL_STEPS!==me&&(z.defines.VOL_STEPS=me,z.needsUpdate=!0),R.defines.AO
       Oe.tColor.value=me.texture,Oe.tDepth.value=Re,Oe.uHalfRes.value.set(_.hw,_.hh),Oe.uNear.value=ge.near,Oe.uFar.value=ge.far,Oe.uAoOn.value=ze?1:0,Oe.uVolOn.value=Ge?1:0,l(U,y.scene)
     }
     let _e=y.scene.texture;
-    if(W.multiplyMatrices(ge.projectionMatrix,ge.matrixWorldInverse),he.motionBlur&&!e.hero12?.cut&&ee&&P>0&&D.ads<.001&&e.weapon?.state!=="reloading"&&e.weapon?.state!=="switching"){
+    // Do not smear the moving cabin, or blend two different viewpoints across a handoff.
+    const crew=e.squad?.epoch||0,seated=!!e.squad?.seated;
+    if(W.multiplyMatrices(ge.projectionMatrix,ge.matrixWorldInverse),he.motionBlur&&!seated&&crew===lastCrew&&!e.hero12?.cut&&ee&&P>0&&D.ads<.001&&e.weapon?.state!=="reloading"&&e.weapon?.state!=="switching"){
       let Oe=k.uniforms;
       Oe.tDepth.value=Re,Oe.uInvViewProj.value.copy(G.copy(W).invert()),Oe.uPrevViewProj.value.copy(J),Oe.uShutter.value=(1.-ue(D.ads))*Math.min(.17,1/420/Math.max(P,.001)),Oe.uRes.value.set(_.w,_.h),l(k,y.motion),_e=y.motion.texture
     }
-    if(J.copy(W),ee=!0,he.bloom){
+    if(J.copy(W),lastCrew=crew,ee=!seated,he.bloom){
       let Oe=_e,mt=_.w,$e=_.h;
       for(let Gt=0;
       Gt<b;
@@ -9611,6 +9743,7 @@ async function ov(n){
     },te.layers.enable(Ro),r.add(te),x.push(te)
   }
   let v={
+    lights:x,
     flash(G,te=16763008,oe=30,ee=10,le=.06){
       let xe=x.find(j=>!j.userData.busy)||x.filter(j=>!j.userData.persistent).sort((j,O)=>j.userData.ttl-O.userData.ttl)[0];
       xe&&(xe.position.copy(G),xe.color.set(te),xe.distance=ee,xe.intensity=oe,Object.assign(xe.userData,{
@@ -9729,23 +9862,32 @@ let z=[],I={},L=(G,te)=>{
     a.updateMatrixWorld(!0),l.matrixAutoUpdate=!1,l.matrixWorldAutoUpdate=!1,l.matrixWorld.copy(a.matrixWorld),l.matrixWorldInverse.copy(l.matrixWorld).invert()
   }
   function F(){
-    i.toneMapping!==Of&&(i.toneMapping=Of),i.toneMappingExposure=.6*Q.exposure*(1-Math.min(1,Math.max(0,Q.post.fade))),i.setRenderTarget(null),i.clear(),i.shadowMap.needsUpdate=!0,i.render(r,a),i.clearDepth(),i.render(r,l)
+    i.toneMapping!==Of&&(i.toneMapping=Of),i.toneMappingExposure=.6*Q.exposure*(1-Math.min(1,Math.max(0,Q.post.fade))),i.setRenderTarget(null),i.clear(),i.shadowMap.needsUpdate=!0,i.render(r,a);
+    if(l.layers.mask&&!n.squad?.seated){i.clearDepth();i.render(r,l)}
   }
   let H=new Il(new Qe(.78,.86,1),.9);
   H.name="viewmodel-key",H.castShadow=!1,H.layers.set(Ro),H.position.set(-.55,.75,.6),H.target.position.set(.1,-.1,-.4),a.add(H,H.target);
   let N=()=>{
     return !!(Q.interiorEnv&&slInteriorAt(n.level,a.position))
   };
+  let lastSeat=false,lastCrew=0;
   function Z(G){
-    i.toneMapping!==Cs&&(i.toneMapping=Cs),i.toneMappingExposure=1,i.setRenderTarget(g),i.clear(!0,!0,!1),(n.quality.name==="ultra"||e.shot||(k&1)===0||!f.shadow.map)&&(i.shadowMap.needsUpdate=!0),i.render(r,a),T&&(E.copyDepth(b),i.setRenderTarget(g)),s.depthRange(0,.05);
-    let te=r.environmentIntensity,oe=r.environment;
-    const le=N();
-    H.intensity=(Q.viewKey==null?.9:Q.viewKey)*(le?.55:1);
-    le&&(r.environment=Q.interiorEnv),r.environmentIntensity=te*(le?i_/n_:1)*(Q.viewFill||1.1);
-    try{
-      i.render(r,l)
-    }finally{
-      s.depthRange(0,1),r.environmentIntensity=te,r.environment=oe
+    // Moving geometry must never sample the previous car pose in the shadow map.
+    const seated=!!n.squad?.seated,crew=n.squad?.epoch||0;
+    const fresh=seated!==lastSeat||crew!==lastCrew||(seated&&n.squad.car?.moving);
+    lastSeat=seated;lastCrew=crew;
+    i.toneMapping!==Cs&&(i.toneMapping=Cs),i.toneMappingExposure=1,i.setRenderTarget(g),i.clear(!0,!0,!1),(fresh||n.quality.name==="ultra"||e.shot||(k&1)===0||!f.shadow.map)&&(i.shadowMap.needsUpdate=!0),i.render(r,a),T&&(E.copyDepth(b),i.setRenderTarget(g));
+    if(l.layers.mask&&!seated){
+      s.depthRange(0,.05);
+      let te=r.environmentIntensity,oe=r.environment;
+      const le=N();
+      H.intensity=(Q.viewKey==null?.9:Q.viewKey)*(le?.55:1);
+      le&&(r.environment=Q.interiorEnv),r.environmentIntensity=te*(le?i_/n_:1)*(Q.viewFill||1.1);
+      try{
+        i.render(r,l)
+      }finally{
+        s.depthRange(0,1),r.environmentIntensity=te,r.environment=oe
+      }
     }
     if(E.run({
       hdr:g,camera:a,sun:f,dt:G,post:Q.post,exposure:Q.exposure,time:n.time?n.time.t:k/60,fast:_,thunder:w.value
@@ -11138,11 +11280,20 @@ function _k(n){
     cam:p,target:d,update(){}
   }
 }
-var hg=.42,$s=.5,Ll=Kn.min.x,wk=Kn.quayX,ru=Kn.min.z,Ek=Kn.max.z,f0=Math.round((wk-Ll)/$s),co=Math.round((Ek-ru)/$s),t1=.5;
+var hg=.42,$s=.5,t1=.5;
 function v_(n){
+  let Ll=Kn.min.x,ru=Kn.min.z,f0=Math.round((Kn.quayX-Ll)/$s),co=Math.round((Kn.max.z-ru)/$s);
   let e=[],spatial=slSpatialIndex(e,n.params?.spatial!=="0"),t=!0,i=new Uint8Array(f0*co),s=new K,o={
     boxes:e,spatial,bounds:{
       min:Kn.min.clone(),max:Kn.max.clone()
+    },resizePort(){
+      if(Ll===Kn.min.x&&ru===Kn.min.z&&o.bounds.max.z===Kn.max.z)return;
+      o.bounds.min.copy(Kn.min);o.bounds.max.copy(Kn.max);
+      spatial=o.spatial=slSpatialIndex(e,n.params?.spatial!=="0");
+      Ll=Kn.min.x;ru=Kn.min.z;
+      f0=Math.round((Kn.quayX-Ll)/$s);co=Math.round((Kn.max.z-ru)/$s);
+      h=new Float32Array(f0*co);p=new Int32Array(f0*co);
+      d=new Uint32Array(f0*co);m=new Uint32Array(f0*co);x=0;t=true;
     },addBox(M,_,T={}){
       let w=x_(M),S=x_(_),R={
         min:new K(Math.min(w.x,S.x),Math.min(w.y,S.y),Math.min(w.z,S.z)),max:new K(Math.max(w.x,S.x),Math.max(w.y,S.y),Math.max(w.z,S.z)),surface:T.surface||"concrete",tag:T.tag||"",noNav:!!T.noNav,bulletOnly:!!T.bulletOnly,playerOnly:!!T.playerOnly
@@ -11308,21 +11459,21 @@ function v_(n){
     t&&a()
   }
   function a(){
-    i=new Uint8Array(f0*co),t=!1;
+    // A parked rover changes local obstacles several times per trip.
+    // Reuse the walk mask for this footprint; fill only obstacle rows and edges.
+    if(i.length!==f0*co)i=new Uint8Array(f0*co);else i.fill(0);
+    t=false;
     for(let M of e){
       if(M.noNav||M.bulletOnly||M.max.y<hg+.05||M.min.y>1.5)continue;
       let _=Math.max(0,Math.floor((M.min.x-t1-Ll)/$s)),T=Math.min(f0-1,Math.floor((M.max.x+t1-Ll)/$s)),w=Math.max(0,Math.floor((M.min.z-t1-ru)/$s)),S=Math.min(co-1,Math.floor((M.max.z+t1-ru)/$s));
-      for(let R=w;
-      R<=S;
-      R++)for(let z=_;
-      z<=T;
-      z++)i[R*f0+z]=1
+      if(_<=T)for(let R=w;R<=S;R++)i.fill(1,R*f0+_,R*f0+T+1)
     }
-    for(let M=0;
-    M<co;
-    M++)for(let _=0;
-    _<f0;
-    _++)(Ll+(_+.5)*$s>Kn.quayX-t1||_===0||M===0||_===f0-1||M===co-1)&&(i[M*f0+_]=1)
+    i.fill(1,0,f0);i.fill(1,(co-1)*f0);
+    const quay=Math.min(f0-1,Math.floor((Kn.quayX-t1-Ll)/$s+.5));
+    for(let row=1;row<co-1;row++){
+      i[row*f0]=1;
+      i.fill(1,row*f0+quay,(row+1)*f0)
+    }
   }
   function l(M,_){
     let T=Math.floor((M-Ll)/$s),w=Math.floor((_-ru)/$s);
@@ -13041,7 +13192,7 @@ function Tv(n,e,t,i=0){
   return fn(n,s,"concrete",.7,.12,.5,0,.06,0,.015),fn(n,s,"paint_grey",.55,.9,.3,0,.57,0,.015),fn(n,s,"steel_dark",.5,.03,.34,0,1.03,0),fn(n,s,"hazard_stripes",.3,.12,.01,0,.8,.156),Ev(n,e,t,i,.7,.5,1.05,"metal"),s
 }
 var pw={
-  X:Kn.quayX,LADDER_Z:20,RAILS:[18.5,28.5],Z0:Kn.min.z+1,Z1:Kn.max.z-1
+  X:Kn.quayX,LADDER_Z:20,RAILS:[18.5,28.5],get Z0(){return Kn.min.z+1},get Z1(){return Kn.max.z-1}
 };
 function mw(n){
   let{
@@ -13501,7 +13652,7 @@ function hP(n){
   }),n.decal("no_entry",.7,t+.34,1.5,(a+r)/2,"x+"),n.decal("arrow",2.2,-30.5,.006,6,"y+",0)
 }// The outer ring shares the original material library, label atlas and static
 // batching. Coordinates use the same metre grid as the two inner districts.
-function slBuildDistricts(t, scenario){
+function slBuildDistricts(t, scenario, coldPort=false){
   const classic=scenario==="classic", T=t.THREE;
   const sites=[
     {id:"west", label:classic?"机修车间":"净水工区", x:-55,z:4},
@@ -14717,7 +14868,200 @@ function slBuildDistricts(t, scenario){
   marker(-47,8,true,classic?"W1  SERVICE":"W1  WATER");
   marker(-12,-37,false,classic?"N2  COLD":"N2  RADAR");
   marker(-15,36,false,classic?"S3  RAIL":"S3  TIDAL");
+  if(coldPort)slBuildColdPort(t,sites,{shelter,post,frame,freight,pallet,office,truck,vessel,compressor,marker,solid,text});
   return sites;
+}
+// Cold-chain assignment only. The inner port remains in the same coordinates.
+// 175 × 216 m on land, compared with the original 105 × 120 m.
+const slColdSites={freezer:[-106,-84],intermodal:[-102,84],dock:[22,30]};
+function slColdBounds(n,cold){
+  Kn.min.set(cold?-145:-75,0,cold?-108:-60);
+  Kn.max.z=cold?108:60;
+  n.physics?.resizePort?.();
+}
+// The pause chart and the asphalt painter use the same interrupted lines at junctions.
+const slColdRoads=[];
+for(const z of [-66,66])for(const [x,len] of [[-141,31],[-102,14],[-80,33],[-39,58]])slColdRoads.push([x,z,len]);
+for(const z of [-33,31])for(const [x,len] of [[-141,31],[-102,14],[-80,7]])slColdRoads.push([x,z,len]);
+for(const x of [-106,-84])for(const [z,len] of [[-62,25],[-29,29],[8,19],[35,27]])slColdRoads.push([x,z,len,true]);
+for(const x of [-43,23])for(const [z,len] of [[-104,34],[-62,4],[58,4],[70,34]])slColdRoads.push([x,z,len,true]);
+slColdRoads.push([-141,4,31],[-102,4,29],[-106,-81,11,true],[-102,70,8,true]);
+function slColdSpawns(ground,air){
+  const positions={
+    freezer:[[-129,-85],[-116,-73],[-93,-85],[-90,-64],[-79,-98],[-56,-81],[-43,-65],[-27,-74],[-5,-84],[16,-73],[24,-97]],
+    exchange:[[-81,-51],[-108,-43],[-131,-33],[-83,-23],[-112,-5],[-138,5],[-94,5],[-85,26],[-130,31],[-106,45],[-82,55]],
+    intermodal:[[-134,79],[-126,65],[-116,84],[-95,71],[-79,87],[-64,68],[-43,81],[-22,66],[-7,84],[19,65],[23,89]]
+  };
+  const sites=[];
+  for(const [zone,points] of Object.entries(positions)){
+    for(const [x,z] of points)sites.push(ground(x,z,zone),air(x,10,z,zone));
+  }
+  return sites;
+}
+function slBuildColdPort(t,sites,kit){
+  const freeze=0xb4ebff,sodium=0xffbc70;
+  sites.push(
+    {id:"freezer",label:"北港冷库",x:-115,z:-79,lamps:[[-111,4.8,-85,freeze,78],[-101,4.8,-85,freeze,80]]},
+    {id:"exchange",label:"西港转运站",x:-107,z:11,lamps:[[-110,5.2,1,sodium,98],[-102,5.2,1,freeze,86]]},
+    {id:"intermodal",label:"南港货场",x:-112,z:78,lamps:[[-107,6.2,86,sodium,126],[-97,6.2,86,freeze,119]]}
+  );
+  const {box,cyl,col,rod,ibeam}=t;
+  const {shelter,post,frame,freight,pallet,office,truck,vessel,compressor,marker,solid,text}=kit;
+  const steel="steel_dark",silver="steel_galv",white="paint_white",blue="paint_blue",teal="paint_teal";
+  const orange="paint_orange",yellow="paint_yellow",red="paint_red",hazard="hazard_stripes";
+  const lamp=t.G.mats.emissive(0xbaf2ff,2.15),amber=t.G.mats.emissive(0xffaa53,2.1);
+  const parts=[-1,1];
+
+  // Insulated storehouses have sealed, ribbed backs and a recessed apron.
+  // Canopies are open on three sides to permit a drive-through stop.
+  function store(x,z,w,accent,sign,face=1){
+    const h=7.15;
+    solid("concrete_dirty",x,z,w,10,.52);
+    solid(white,x,z,w,10,h-.52,.52);
+    box(steel,w+.4,.32,10.5,x,h+.09,z);
+    box("corrugated_roof",w+.68,.12,10.6,x,h+.31,z);
+    for(const side of parts){
+      const end=x+side*(w*.5+.08);
+      box(accent,.17,.75,10.18,end,h-.48,z);
+      for(let k=-4;k<=4;k++)box(silver,.13,6.09,.055,end,3.6,z+k*1.1);
+      box(accent,w,.81,.1,x,h-.45,z+5.05*side);
+      for(let k=-w/2+.2;k<w/2;k+=1.2)box(silver,.05,5.7,.11,x+k,3.38,z+5.025*side);
+      const cx=x+side*w*.32;
+      compressor(cx,z+2.5,h+.4);
+      box(steel,.23,.19,4.7,cx,h+.54,z-.3);
+    }
+    const front=z+5*face,plane=face>0?"z+":"z-";
+    const bays=Math.floor(w/7);
+    for(let j=0;j<bays;j++){
+      const cx=x+(j+.5-bays*.5)*w/bays;
+      box(steel,5.3,4.92,.26,cx,2.48,front+.15*face);
+      box("steel_worn",4.79,4.56,.14,cx,2.29,front+.25*face);
+      for(let k=1;k<12;k++)box(silver,4.78,.045,.052,cx,k*.38,front+.34*face);
+      for(const side of parts){
+        box(hazard,.22,1.65,.2,cx+side*2.53,.86,front+.32*face);
+        box(steel,.34,.73,.19,cx+side*2.02,.42,front+.405*face);
+      }
+      box(accent,5.65,.48,.33,cx,4.87,front+.31*face);
+      box(lamp,2.5,.064,.12,cx,4.72,front+.52*face);
+      box(steel,3.05,.95,.075,cx,2.9,front+.395*face);
+      text(sign+" / "+(j+1),.48,cx,2.9,front+.448*face,plane);
+      col(cx-2.67,0,front-.49,cx+2.67,5.1,front+.49,"metal");
+    }
+  }
+
+  // North: loading doors, cold store, refrigerant yard and reefer bays.
+  store(-106,-97,28,teal,"N4");
+  shelter(-106,-84,22,11,5.7,teal,"N4   /   FROST");
+  frame(-106,-84,7,6);
+  marker(-97,-75,false,"N4  COLD");
+  truck(-129,-91,white,true);
+  freight(-128,-77,blue);freight(-128,-77,white,2.5);
+  pallet(-112,-86,1.38,2.2,white);pallet(-100,-81);
+  office(-71,-83,teal,"QC  04");
+  for(const x of [-72,-61,-50])vessel(x,-98,3.48,12,teal,(x+72)/11+1);
+  for(const x of [-72,-61]){
+    cyl(silver,.22,11,x+5.5,9.78,-98,{axis:"x",seg:10});
+    cyl(steel,.145,11,x+5.5,10.26,-98,{axis:"x",seg:8});
+  }
+  truck(-56,-74,teal,true);
+  store(-15,-97,30,blue,"02");
+  for(const x of [-32,-12,8]){freight(x,-79,white);freight(x,-79,teal,2.5)}
+  marker(15,-76,true,"02  PIER");
+
+  // West: a transfer hall, separated yards and a high carrier bridge
+  // across the two main lanes. All low support columns have nav bounds.
+  shelter(-106,3,21,12,6.2,orange,"W5   /   TRANSFER");
+  marker(-96,10,true,"W5  HUB");
+  office(-128,14,orange,"W5  OPS");
+  store(-126,-48,21,orange,"W5");
+  truck(-123,-19,red);
+  for(const s of parts){
+    const z=16*s,x=-95;
+    post(-114,z,7.7);post(-76,z,7.7);
+    ibeam(steel,"x",38,x,7.4,z,{width:1.63,depth:.68,tf:.082,tw:.08});
+    col(-114,7.06,z-.82,-76,8.67,z+.82,"metal");
+    for(const d of parts){
+      box(orange,38,.15,.13,x,8.57,z+d*.69);
+      cyl(silver,.29,38,x,8.02,z+d*.343,{axis:"x",seg:10});
+      for(let i=0;i<19;i++)box(steel,.12,1.29,.12,x-18+i*2,7.96,z+d*.69);
+      box(steel,6,1.45,.19,x,7.92,z+d*.86);
+      text("W5",.91,x,7.96,z+d*.976,d>0?"z+":"z-");
+      box(amber,1.65,.086,.18,x+2.07*d,7.36,z+d*.99);
+    }
+  }
+  for(const [x,z] of [[-95,-50],[-95,-17],[-126,42],[-92,44]]){
+    freight(x,z,blue);
+    freight(x,z,orange,2.5);
+    freight(x,z+3.5,white);
+    pallet(x+5,z+1);
+  }
+  for(const x of [-133,-120])vessel(x,55,3.5,10.5,orange,x===-133?4:5);
+
+  // South: a rail bridge crane over the freight platform, with a suspended
+  // spreader, warning lamps, tracks and grounded rolling stock.
+  function gantry(x,z){
+    const span=24;
+    for(const k of parts){
+      const cx=x+k*span/2;
+      box(steel,.16,.055,23,cx,.037,z);
+      solid(steel,cx,z,1.55,11,.62);
+      for(const q of parts){
+        const zz=z+q*4.65;
+        solid(orange,cx,zz,.96,1,10,.62);
+        box(hazard,1.02,1.36,1.07,cx,1.48,zz);
+        box(steel,1.41,.64,1.44,cx,10.53,zz);
+        rod(silver,[cx,3.4,zz],[cx,9.6,z],.19);
+        box(white,1.02,.56,1.07,cx,8.52,zz);
+        box(amber,.55,.18,.55,cx,11.84,zz);
+      }
+      box(orange,1.09,1.15,15.6,cx,11,z);
+      const zz=z+k*4.65;
+      solid(orange,x,zz,26.4,1.15,1.32,10.35);
+      for(let d=-12;d<=12;d+=2)box(steel,.096,1.45,1.24,x+d,11,zz);
+      box(steel,10,1.33,.12,x,11,zz+k*.662);
+      text("S6   /   CARGO",.78,x,11,zz+k*.738,k>0?"z+":"z-");
+      for(const side of parts)box(lamp,3.25,.124,.36,x+side*6,10.28,zz);
+      for(const side of parts)cyl(steel,.049,5.2,x+k*3+4.6,9.51,z+side*1.025,{seg:6});
+    }
+    solid(steel,x+4.6,z,7,12,.53,11.68);
+    box(white,4.92,1.71,4.88,x+4.6,13,z);
+    box(silver,5.42,.17,5.44,x+4.6,13.9,z);
+    box(steel,7,.45,2.55,x+4.6,6.68,z);
+    box(hazard,6.8,.24,2.66,x+4.6,6.87,z);
+    col(x+1,6.45,z-1.35,x+8.2,7,z+1.35,"metal");
+    t.districtInteriors.push({min:Rt(x-11,0,z-4),max:Rt(x+11,10.2,z+4)});
+  }
+  gantry(-102,84);
+  frame(-102,84,7,6);
+  marker(-93,74,false,"S6  RAIL");
+  office(-133,88,orange,"S6  RAIL");
+  truck(-70,78,orange);
+  for(const z of [95,101]){
+    for(const q of parts)box("steel_worn",146,.066,.13,-65,.044,z+q*.83);
+    for(let x=-137;x<8;x+=1.35)box("wood_pallet",.23,.044,2.54,x,.022,z);
+    for(const x of z===95?[-62,-47,-32,-17,-2]:[-129,-114,-99,-84,-69]){
+      solid(steel,x,z,14,2.8,.38,.86);
+      for(const s of parts)for(const dx of [-.62,.62]){
+        cyl(steel,.456,2.18,x+s*5.31+dx,.47,z,{axis:"z",seg:10});
+        for(const q of parts)cyl(silver,.18,.2,x+s*5.31+dx,.47,z+q*1.06,{axis:"z",seg:8})
+      }
+      for(const k of parts){
+        freight(x+k*3.23,z,k===1?teal:orange,1.24);
+        box(yellow,.67,.19,2.89,x+k*5.8,1,z)
+      }
+    }
+  }
+  for(const x of [-54,-30,-7,10]){freight(x,79,blue);freight(x,79,red,2.5)}
+  marker(15,83,true,"06  PIER");
+  // Reserve a pair of existing local lights per district, plus unlit poles
+  // along the main connectors. No extra shadow cameras or scene passes.
+  for(const [x,z] of [[-85,-101],[-51,-84],[-18,-74],[14,-94],[-135,-7],[-121,25],[-80,53],[-129,72],[-72,90],[-28,88],[13,99]]){
+    solid(steel,x,z,.65,.65,.91);
+    cyl(silver,.121,11.1,x,6.45,z,{rTop:.071,seg:7});
+    box(steel,3.04,.25,.72,x,12,z);
+    for(const d of parts)box(lamp,1.16,.084,.57,x+d*.75,11.85,z);
+    col(x-.15,0,z-.15,x+.15,12,z+.15,"metal")
+  }
 }
 function buildCitadelScene(t){
   let e=t.place, st=t.stack, bx=t.box, sl=t.slab, cy=t.cyl, rd=t.rod, cl=t.col, M=t.M;
@@ -14918,9 +15262,12 @@ function slOuterSpawns(ground,air){
 function slPortZones(core,districts){
   const {min,max}=Kn;
   const edges={
-    west:[[min.x,-30],[-40,30]],
-    north:[[min.x,min.z],[max.x,-30]],
-    south:[[min.x,30],[max.x,max.z]]
+    west:[[-75,-30],[-40,30]],
+    north:[[-75,-60],[max.x,-30]],
+    south:[[-75,30],[max.x,60]],
+    exchange:[[min.x,-60],[-75,60]],
+    freezer:[[min.x,min.z],[max.x,-60]],
+    intermodal:[[min.x,60],[max.x,max.z]]
   };
   for(const z of core)if(z.name==="quay")z.max[0]=max.x;
   return core.concat(districts.map(({id,label})=>({
@@ -14959,11 +15306,11 @@ function slAttachTerminals(t,missions){
     t.dynRoot.add(object);
   }
 }
-function PgClassic(n){
+function PgClassic(n,coldPort=false){
   let e=new At;e.name="level",n.scene.add(e);
   let t=uw(n);
   fP(t),hP(t);
-  const districts=slBuildDistricts(t,"classic");
+  const districts=slBuildDistricts(t,"classic",coldPort);
   const i=dw(t),s=mw(t),m=slPortMission(t,"classic");
   na(t,[[-2,-27.5,1.2],[-2,-27.55,.08],[-1.4,-25.6],[-2.4,-23],[-1.9,-20.3]],.03,t.MI("rubber"),Zs.FLOOR+.028);
   Tv(t,20.4,-7.3,.2);
@@ -15039,7 +15386,7 @@ function PgClassic(n){
   M.forEach(T),y.forEach(R=>{R.type==="ground"&&T(R.pos)});
   let w=!1;
   return{
-    scenario:"classic",root:e,playerStart:d,objectives:m,extraction:{pos:s.extraction.clone(),radius:2.5},
+    scenario:"classic",coldPort,root:e,playerStart:coldPort?{pos:Rt(-46,0,-15),yaw:-.94}:d,objectives:m,extraction:{pos:s.extraction.clone(),radius:2.5},
     supplies:[
       slSupplySite(n,"sup_yard","堆场补给箱",-10.5,6.2),
       slSupplySite(n,"sup_high","高台补给箱",-2.4,14.2),
@@ -15053,7 +15400,7 @@ function PgClassic(n){
       {pos:Rt(-1.5,0,17.5),yaw:2.4},
       {pos:Rt(19.5,0,-12.5),yaw:-2.1}
     ],
-    districts,enemySpawns:y,outerSpawns:slOuterSpawns(x,v),zones:slPortZones(b,districts),interiorBoxes:g.concat(t.districtInteriors),cinematicPath:E,coverPoints:M,
+    districts,enemySpawns:y,outerSpawns:slOuterSpawns(x,v).concat(coldPort?slColdSpawns(x,v):[]),zones:slPortZones(b,districts),interiorBoxes:g.concat(t.districtInteriors),cinematicPath:E,coverPoints:M,
     skylights:i.skylights,shedLights:i.lights,vantage:{stairsFoot:Rt(-2.2,0,12.4),roof:Rt(9.37,2.59,12.4)},
     stream:h.stream,
     stats:{stream:h.stream?.stats,labelsAtlased:f.count,containers:t.placed.filter(R=>R.name.startsWith("container")).length,props:t.placed.length,tris:Math.round(p),meshes:h.children.length+pP(t.dynRoot)},
@@ -15140,17 +15487,18 @@ function slMastLights(g,root){
  mesh.onBeforeRender=()=>slWeatherState(g,mat.uniforms.slWeather.value);
  root.add(mesh);
 }
-function Pg(n,sc){
-  let id=sc;
-  if(!id){
-    try{let s0=JSON.parse(localStorage.getItem("saltline.settings.v1")||"null");if(s0&&s0.scenario)id=s0.scenario}catch{}
+function Pg(n,sc,coldPort=false){
+  if(!sc){
+    const settings=iL(n.params);
+    coldPort=(n.params?.mode||settings.mode)==="cold";
+    sc=coldPort?"classic":settings.scenario;
   }
-  if(!id&&slFirstMission(n.params))id="classic";
-  return id==="classic"?PgClassic(n):PgExpanded(n);
+  slColdBounds(n,coldPort);
+  return sc==="classic"?PgClassic(n,coldPort):PgExpanded(n);
 }
-function slSwitchScenario(n,sc){
+function slSwitchScenario(n,sc,coldPort=false){
   let target=sc==="classic"?"classic":"expanded";
-  if(n.level&&n.level.scenario===target)return!1;
+  if(n.level&&n.level.scenario===target&&!!n.level.coldPort===coldPort)return!1;
   try{
     // Both roots own GPU buffers. The label atlas is unique to one map,
     // unlike the surface materials which stay cached across switches.
@@ -15173,7 +15521,8 @@ function slSwitchScenario(n,sc){
       for(let k=bx.length-1;k>=0;k--)if(bx[k].tag!=="backdrop")bx.splice(k,1);
       n.physics.spatial?.invalidate();
     }
-    n.level=Pg(n,target);
+    n.level=Pg(n,target,coldPort);
+    n.backdrop?.syncSkyline?.();
     n.physics&&n.physics.build&&n.physics.build();
     let nv=n.physics&&n.physics.nav;
     if(nv&&nv.isWalkable){
@@ -15795,15 +16144,17 @@ function Rw(n,e){
   }
   // Distant stacks stay beyond the fencing. Limit corrugations to the
   // nearest rows and leave room at the back for the gantry silhouettes.
+  const outer=Kn.max.z>60;
   let b=[8.6,21.2,33.8,50.5,63.1,75.7].map(dx=>Kn.min.x-dx);
   let g=[6.3,-6.3,-18.9,-31.5,-44.1,-56.7,-69.3];
+  if(outer)g.push(-81.9,-94.5,-107.1,-119.7,-132.3);
   y(b,-4.9,-112,{
     ribs:!0,doorRows:12,west:!0
   }),y(b,14.9,112,{
     ribs:!0,doorRows:12,west:!0
-  }),y(g,Kn.min.z-6.4,-110,{
+  }),y(g,Kn.min.z-6.4,Kn.min.z-50,{
     faceZ:1,ribs:!0,doorRows:8
-  }),y(g,Kn.max.z+3.9,110,{
+  }),y(g,Kn.max.z+3.9,Kn.max.z+50,{
     faceZ:-1,ribs:!0,doorRows:8
   });
   {
@@ -15855,12 +16206,17 @@ function Rw(n,e){
   let R={
     add:(C,A,F)=>c(A,F)
   },z=Ng(6172444,.7);
-  S(-96,-52.06,E,-3,4.5),S(-96,41.1,z,5,9),S(-138,-10.14,z,2,3),S(-6,-92.6,E,-6,7),S(-12,90.1,E,4,5);
+  if(outer){
+    S(-166,-52,E,-3,4.5);S(-166,41,z,5,9);S(-186,-10,z,2,3);
+    S(-6,-139,E,-6,7);S(-12,139,E,4,5)
+  }else S(-96,-52.06,E,-3,4.5),S(-96,41.1,z,5,9),S(-138,-10.14,z,2,3),S(-6,-92.6,E,-6,7),S(-12,90.1,E,4,5);
   for(let[C,A,F]of[[-102.5,-22,32],[-102.5,31,32],[-122,4,34],[-12.6,-83,30],[-12.6,81,30],[-140,-84,34],[-96,96,34],[.2,-100,30],[-52,-70,28],[-55,72,28],[-119,-45,34],[-119,24,34],[-25,-84,30],[-28,90,30],[-120,60,34],[10.5,79,26]]){
+    if(outer){if(C<-75)C-=70;else A+=Math.sign(A)*48}
     c(Pt(.14,.3,F,"y",C,F/2,A,6),_),c(Pt(1.5,1.5,.18,"y",C,F-.5,A,8),M);
     for(let[H,N]of[[-1.4,0],[1.4,0],[0,-1.4],[0,1.4]])c(Pe(C+H-.25,F-.95,A+N-.25,C+H+.25,F-.6,A+N+.25),M),e.add(Rn(C+H,F-1.05,A+N,.2),o,0)
   }
   for(let[C,A,F]of[[-158,-30,62],[-76,-128,48],[-150,104,54]]){
+    if(outer){if(C<-120)C-=45;else A-=48}
     let N=[[-1.1,-.638],[1.1,-.638],[0,1.265]];
     for(let[Z,Q]of N)c(dt([C+Z,0,A+Q],[C+Z*.3,F,A+Q*.3],.07,4),[.42,.14,.1]);
     for(let Z=3,Q=0;
@@ -15987,9 +16343,26 @@ function kw(n,{
       cast:!1,recv:!1
     }))
   }
-  i("crane")&&(l=Dg(n,o),s.add(l.root)),i("ship")&&(c=ww(n,o),s.add(c.root)),i("sky")&&(u=Rw(n,o),s.add(u.root)),(i("sky")||i("crane"))&&(f=Cw(n,o.uTime,12),s.add(f));
+  i("crane")&&(l=Dg(n,o),s.add(l.root)),i("ship")&&(c=ww(n,o),s.add(c.root)),(i("sky")||i("crane"))&&(f=Cw(n,o.uTime,12),s.add(f));
   let h=o.build();
   h&&(h.name="backdrop-lamps",h.frustumCulled=!1,s.add(h)),n.scene.add(s);
+  // Rebuild only the distant yard when the footprint changes. Its lamps
+  // share the same clock and are released along with the previous skyline.
+  let extent=0;
+  function syncSkyline(){
+    if(!i("sky")||extent===Kn.max.z)return;
+    if(u){
+      u.root.removeFromParent();
+      u.root.traverse(node=>node.geometry?.dispose());
+      u.lightMaterial.dispose()
+    }
+    const lights=bw();
+    u=Rw(n,lights);u.lightMaterial=lights.mat;u.clock=lights.uTime;
+    const lamps=lights.build();
+    if(lamps){lamps.frustumCulled=false;u.root.add(lamps)}
+    s.add(u.root);extent=Kn.max.z
+  }
+  syncSkyline();
   let p=[],d=(b,g)=>{
     n.physics&&n.physics.addBox&&p.push(n.physics.addBox(b.min,b.max,{
       surface:g,tag:"backdrop",noNav:!!b.noNav
@@ -16010,14 +16383,14 @@ function kw(n,{
   });
   let v=0;
   function y(b){
-    if(v+=b,o.uTime.value=v,l){
+    if(v+=b,o.uTime.value=v,u&&(u.clock.value=v),l){
       let g=l.spreader;
       g.rotation.x=.012*Math.sin(v*.52)+.004*Math.sin(v*1.31+1),g.rotation.z=.009*Math.sin(v*.41+1.1)
     }
     c&&(c.radar.rotation.y=v*1.9),a&&(a.root.position.y=r.y+(t?0:.05*Math.sin(v*1.15)+.025*Math.sin(v*2.3+1.3)),a.hullGrp.rotation.x=.05*Math.sin(v*.9+.4)+.016*Math.sin(v*2.1),a.hullGrp.rotation.z=.02*Math.sin(v*1.3+2))
   }
   return y(0),{
-    update:y,root:s,boat:a?a.root:new A0,crane:l?l.root:null,ship:c?c.root:null,skyline:u?u.root:null,gulls:f,lamps:h,colliders:p,spreader:l?l.spreader:null,boatBase:r,extractionPoint:new K(30,0,20),shipName:"KITTIWAKE",craneId:"SALTLINE 04",stats:{
+    update:y,root:s,boat:a?a.root:new A0,crane:l?l.root:null,ship:c?c.root:null,get skyline(){return u?.root||null},syncSkyline,gulls:f,lamps:h,colliders:p,spreader:l?l.spreader:null,boatBase:r,extractionPoint:new K(30,0,20),shipName:"KITTIWAKE",craneId:"SALTLINE 04",stats:{
       tris:Math.round(m),drawCalls:x
     }
   }
@@ -16081,6 +16454,12 @@ Pw.push(
   [-63,-34,4,1.2,.2],[-37,-32,4.6,1.5,.27],[-14,-34,6,1.4,.22],[9,-32.5,4.2,1.5,.21],[24,-47,2.5,4.8,.23],
   [-62,30,3.4,1.4,.23],[-31,32,6,1.3,.24],[-6,30,4.5,1.5,.22],[13,31,4,1.6,.23],[23,43,2,3.7,.24]
 );
+function slFitApron(){
+  Object.assign(Ha,{x0:Kn.min.x,z0:Kn.min.z,w:Kn.quayX-Kn.min.x,h:Kn.max.z-Kn.min.z});
+  Fi.size=Math.max(Ha.w,Ha.h)+16;
+  Fi.x0=Ha.x0+(Ha.w-Fi.size)/2;
+  Fi.z0=Ha.z0+(Ha.h-Fi.size)/2
+}
 function SP(n,e,pools=Pw){
   let t=.5+(ps(n/8.5,e/8.5,11,4)-.47)*.3+(ps(n/2.4,e/2.4,23,3)-.5)*.14;
   for(let i=0;
@@ -16293,6 +16672,19 @@ function Fw(n,e=1){
   }
   for(const z of [-38.44,36.1]){
     for(const dx of [-27,-4])m(dx,z,dx+4,z+.92,r,.84,.13);
+  }
+  if(Kn.max.z>60){
+    for(const [x,z,len,vertical] of slColdRoads)serviceRoad(x,z,len,vertical,6.4);
+    for(const [x,z,name] of [[-106,-80,"N4"],[-102,80,"S6"],[-106,4,"W5"],[23,-87,"02"],[23,87,"06"]]){
+      d(name,x,z,2.36,z>60?Math.PI:0,a)
+    }
+    for(const side of [-1,1]){
+      m(-121,side*84-2,-118,side*84+2,r,1.1,.16);
+      for(let x=-79;x<17;x+=24)for(let j=0;j<6;j++){
+        const z=side*66;
+        f(x+j*.54,z-2.8,x+j*.54,z+2.8,.24,a)
+      }
+    }
   }
   let g=new Rs(t);
   return g.flipY=!1,g.colorSpace=ci,g.wrapS=g.wrapT=Vi,g.minFilter=yn,g.magFilter=x0,g.generateMipmaps=!0,g.anisotropy=e,g.needsUpdate=!0,g
@@ -16717,7 +17109,7 @@ function Dv(n,e,t,i,s){
 function Ow(n,e){
   // Keep the wave grid uniform along every accessible berth. Coarsen it
   // beyond the new ends of the pier to stay within the previous vertex budget.
-  const end=Math.ceil(Math.max(-Kn.min.z,Kn.max.z))+4;
+  const end=112; // Shared across all scenarios, including the outer harbour.
   let t=Kn.seaY,i=Dv(27.5,880,.75,1.075,120),s=Dv(end,880,1,1.125,120);
   let r=s.map(_=>-_).reverse().concat(Dv(-end+1,end-1,1,1,1),s),a=i.length,l=r.length,c=12,u=new Float32Array((a*l+c)*3),f=[],h=0;
   for(let _=0;
@@ -17001,6 +17393,7 @@ function Gw(n,e){
   }
 }
 async function Vg(n){
+  slFitApron();
   let e=["high","ultra","test"].includes(n.quality.name),t=Math.min(8,n.renderer.capabilities.getMaxAnisotropy?n.renderer.capabilities.getMaxAnisotropy():1),i=512,s=Dw(i),o=Hg(s,i,{
     repeat:!1,aniso:2
   }),r=512,{
@@ -17056,13 +17449,21 @@ function bakeGroundContacts(){
   contactMap.needsUpdate=true;
 }
 function syncGround(){
+  const resized=Ha.x0!==Kn.min.x;
+  if(resized){
+    slFitApron();
+    s.set(Dw(i));o.needsUpdate=true;
+    m.uniforms.uMaskRect.value.set(Fi.x0,Fi.z0,1/Fi.size);
+    v.splash.material.uniforms.uMaskRect.value.copy(m.uniforms.uMaskRect.value);
+    m.uniforms.uMarkRect.value.set(Ha.x0,Ha.z0,1/Ha.w,1/Ha.h)
+  }
   if(lastGroundLevel!==n.level)bakeGroundContacts();
   const name=n.quality.name,q=name==="ultra"?3:name==="high"||name==="test"?2:name==="low"?0:1;
   const wet=Math.min(1.2,Math.max(0,n.quality.rain??.5)),size=q>=2?2048:1024;
   m.uniforms.uGroundTier.value=q;
   v.rain.geometry.instanceCount=260+Math.round(9000*wet);
   v.splash.geometry.instanceCount=Math.round(900*wet);
-  if(m.uniforms.uMarkRes.value!==size){
+  if(resized||m.uniforms.uMarkRes.value!==size){
     const prev=f;
     f=Fw(size,t);
     m.uniforms.uMarks.value=p.marks=f;
@@ -22535,13 +22936,15 @@ function slOrbSystem(n,playing){
  const aim=track(),gp=()=>r.device==="pad";
  let sender="",queue=false,feedback="",hold=0,lastHint="",intro=true,spawnTime=0;
  const api={sync,stock,selected:0,aiming:false,aborting:false,cooldown:0,fields,flights,aim,begin,release,cancel,select,step:tick,reset,clear,refill,blocks,slow};
- // A standalone phase skill on the three module-bearing loadouts. The team
- // reserve is shared between slots, never taken from the five throwable stacks.
+ // Per-member game skill. Both equipped slots share the same three charges.
  const phaseSpec={...slOrbList[0],name:"相位榴弹",tint:"#6cf3ef",phase:true};
  const phaseMax=3;
  const equipped=()=>rc6ByKey.get(n.weapon?.art)?.group===5;
- Object.assign(api,{phase:false,charges:0,recover:0});
- function ready(){return playing()&&p.alive&&!document.hidden&&!n.squad?.seated&&!n.squad?.selecting}
+ Object.assign(api,{phase:false,charges:0,recover:0,syncMember(){
+   api.phase=equipped()&&!n.weapon.pending;
+   hold=0;feedback="";sync()
+ }});
+ function ready(phase=false){return playing()&&p.alive&&!document.hidden&&(phase||!n.squad?.seated)&&!n.squad?.selecting}
  function sync(){r.orbUI?.sync?.();ui.bar(api)}
  function notify(text,life=1.45){feedback=text;hold=life}
  function begin(owner){
@@ -22604,7 +23007,12 @@ function slOrbSystem(n,playing){
    const yaw=p.yaw-(r.look?.dx||0)*(p.lookScale||1);
    const pitch=Math.min(1.35,Math.max(-1.47,p.pitch-(r.look?.dy||0)*(p.lookScale||1)));
    let x=-Math.sin(yaw)*Math.cos(pitch)*16.5,z=-Math.cos(yaw)*Math.cos(pitch)*16.5,y=16.5*Math.sin(pitch)+5.2;
-   tr.points[0].copy(p.eye);tr.count=1;tr.ok=false;tr.target=null;tr.normal.copy(up);tr.surface="air";
+   const origin=tr.points[0],vehicle=phase&&n.squad?.seated;
+   if(vehicle){
+     n.squad.car.aimOrigin(origin);
+     n.camera.getWorldDirection(tmp)
+   }else origin.copy(p.eye);
+   tr.count=1;tr.ok=false;tr.target=null;tr.normal.copy(up);tr.surface="air";
    // The phase orb glides along a short animated arc and bursts at its
    // endpoint even if there is no surface. A nearer collision ends it early.
    const ticks=phase?22:maxSteps;
@@ -22612,7 +23020,10 @@ function slOrbSystem(n,playing){
      const t=i*step,prev=tr.points[i-1],next=tr.points[i];
      if(phase){
        const u=i/ticks,d=40*u;
-       next.set(p.eye.x-Math.sin(yaw)*Math.cos(pitch)*d,
+       if(vehicle){
+         next.copy(origin).addScaledVector(tmp,d);
+         next.y-=4*u*u*u
+       }else next.set(p.eye.x-Math.sin(yaw)*Math.cos(pitch)*d,
          p.eye.y+Math.sin(pitch)*d-4*u*u*u,p.eye.z-Math.cos(yaw)*Math.cos(pitch)*d);
      }else next.set(p.eye.x+x*t,p.eye.y+y*t-8.45*t*t,p.eye.z+z*t);
      tr.count++;dir.subVectors(next,prev);
@@ -22635,7 +23046,7 @@ function slOrbSystem(n,playing){
    return tr
  }
  function castPhase(){
-   if(!ready()||api.aiming||queue||api.recover>0||!equipped())return;
+   if(!ready(true)||api.aiming||queue||api.recover>0||!equipped())return;
    const w=n.weapon;
    if(w.pending||w.state==="switching"||w.state==="reloading"||w.state==="inspect"||
       ["reload","swap","weapon1","weapon2","weapon3","weapon4","weapon5"].some(key=>r.pressed(key)))return;
@@ -22758,7 +23169,11 @@ function slOrbSystem(n,playing){
    if(api.phase!==active||was!==(api.recover>0)){api.phase=active;sync()}
    const cd=api.cooldown>0;api.cooldown=Math.max(0,api.cooldown-dt);if(cd&&api.cooldown===0)sync();
    if(hold>0)hold-=dt;
-   if(!ready()){if(sender||queue)cancel();if(!n.squad?.enabled)return}
+   if(!ready()){
+     if(sender||queue)cancel();
+     if(!n.squad?.enabled)return;
+     if(ready(true)&&api.phase&&r.pressed("phase"))castPhase()
+   }
    else controls();
    const repair=fieldTick(dt);
    for(let j=flights.length-1;j>=0;j--)if(travel(flights[j],dt))flights.splice(j,1);
@@ -22771,7 +23186,7 @@ function slOrbSystem(n,playing){
      const message=api.aborting?"松手取消":!aim.ok?"落点超出场地":spec.name+"球  "+dist+" m   ·   "+instruction;
      ui.note(message,api.aborting||!aim.ok?"#ff8875":spec.tint)
    }else{
-     if(intro&&(spawnTime+=dt)>6.3&&hold<=0){
+     if(intro&&!n.squad?.seated&&(spawnTime+=dt)>6.3&&hold<=0){
        intro=false;
        if(r.touch)notify("点「选择」切换投掷物 · 按住预览落点",3.5)
      }
@@ -22890,12 +23305,10 @@ function gE(n){
   }),addEventListener("mouseup",ne=>{
     u&=~(1<<ne.button),v("mouse",b(ne.button),!1)
   });
-  let g=0;
   e.addEventListener("wheel",ne=>{
-    if(!r)return;
-    ne.preventDefault();
-    let ye=performance.now();
-    ye-g<280||Math.abs(ne.deltaY)<1||(g=ye,s.add("swap"))
+    // The window listener in equipment.js already handles direction and
+    // debouncing. A second swap here returns a two-slot kit to its old slot.
+    if(r)ne.preventDefault()
   },{
     passive:!1
   }),addEventListener("contextmenu",ne=>{
@@ -23383,7 +23796,7 @@ function J(){   let ne=document.createElement("div");   ne.className="touch";   
 function slMove(pt){
  const dist=slPad?slPad.joyDist:x1;
  const dx=pt.clientX-L,dy=pt.clientY-U,rad=Math.hypot(dx,dy);
- const lock=!W&&!slCrouch&&dy<-dist*1.55&&Math.abs(dx)<dist*.86;
+ const lock=!n.squad?.seated&&!W&&!slCrouch&&dy<-dist*1.55&&Math.abs(dx)<dist*.86;
  if(lock!==slSprintReady){
   if(lock)slHap(12);
   slSprintReady=lock;
@@ -23476,6 +23889,10 @@ function slApplyLayout(layout){
  prop("objx",grid.obj.x-(slLefty?grid.obj.w:0));prop("objy",grid.obj.y);prop("objw",grid.obj.w);
  prop("bw",grid.belt.w);prop("bh",Ht-grid.belt.y+grid.belt.h/2);
  prop("tape",Math.min(grid.safe.uw*.29,300*grid.u));
+ // Reuse the two idle controls while riding. Follow safe area insets,
+ // left-handed play and moved buttons without covering the view or the belt.
+ prop("speed-x",grid.run.x);prop("speed-y",grid.run.y);
+ prop("ride-x",grid.keys.kits.x);prop("ride-y",grid.keys.kits.y);prop("ride-size",grid.keys.kits.w);
 }
 function slCanDrop(id){
  const b=slPad.keys[id],p=slPad;
@@ -23688,13 +24105,20 @@ let le={
     }else v("pad","shoulder",viewButton);
     v("pad","alternate",n.squad?.enabled&&r&&D(ye.buttons[11]));
     let Ge=D(ye.buttons[2]);
-    Ge&&!se&&(se=p?"interact":"reload"),v("pad","interact",Ge&&se==="interact"),v("pad","reload",Ge&&se==="reload"),Ge||(se="");
+    // X is always the exit / parking interaction while seated. The unused
+    // crouch button keeps reload available without interrupting a ride.
+    const mounted=!!n.squad?.seated;
+    if(Ge&&!se)se=p||mounted?"interact":"reload";
+    v("pad","interact",Ge&&se==="interact");
+    v("pad","reload",Ge&&se==="reload"||mounted&&D(ye.buttons[1]));
+    if(!Ge)se="";
     // Bind LB once per press. Changing slots while it is held must not
     // start the other action on the next frame.
     if(!D(ye.buttons[4]))lbAction="";
     else if(!lbAction)lbAction=n.game?.orbs?.phase?"phase":"crouch";
     v("pad","phase",lbAction==="phase");
     for(let _e in le){
+      if(mounted&&_e==="crouch"){v("pad","crouch",false);continue}
       if(_e==="melee"&&n.squad?.hasAlternate){v("pad","melee",false);continue}
       let Ne=le[_e],ke=_e==="crouch"&&lbAction==="crouch";
       for(let je=0;
@@ -23721,7 +24145,15 @@ let le={
       }
     }catch{}
   }
+  let brakeLabel=false;
   function he(ne){
+    if(R){
+      const driving=!slEdit&&n.squad?.active?.seat===0;
+      if(driving!==brakeLabel){
+        brakeLabel=driving;
+        R.btn.jump.setAttribute("aria-label",driving?"制动":"跳跃");
+      }
+    }
     if(re(ne),l&&performance.now()-l>1200&&!m.locked&&T(),r&&_&&!m.locked&&!m.touch&&m.device==="kbm"&&(m.mode==="drag"||l===0)){
       let Ue=E<.12?-(.12-E)/.12:E>.88?(E-.88)/.12:0,Ve=M<.1?-(.1-M)/.1:M>.9?(M-.9)/.1:0;
       m.look.dx+=Ue*2.4*ne*m.sensitivity,m.look.dy+=Ve*1.2*ne*m.sensitivity*(m.invertY?-1:1)
@@ -23734,7 +24166,10 @@ let le={
       let Ve=(i.has("turnR")?1:0)-(i.has("turnL")?1:0),ze=(i.has("turnD")?1:0)-(i.has("turnU")?1:0);
       Ve&&(m.look.dx+=Ve*pE*ne),ze&&(m.look.dy+=ze*pE*.6*ne)
     }
-    m.move.x=ye,m.move.y=Te,m.fire=r&&i.has("fire"),m.ads=r&&(i.has("ads")||W),m.sprint=r&&Re,m.crouch=r&&(i.has("crouch")||slCrouch)
+    // A short tap can start and end between two mobile renders.
+    m.move.x=ye;m.move.y=Te;
+    m.fire=r&&(i.has("fire")||!!n.squad?.seated&&s.has("fire"));
+    m.ads=r&&(i.has("ads")||W);m.sprint=r&&Re;m.crouch=r&&(i.has("crouch")||slCrouch)
   }
   function V(){
     s.clear(),m.look.dx=0,m.look.dy=0,m.dragLook=false
@@ -23799,7 +24234,15 @@ function xE(n){
       M=Math.min(1,M+J)
     },setFov(J){
       A.baseFov=Hn(+J||zi.fov,55,100)
-    },update:N
+    },update:N,
+    // The rover supplies the eye position and rotation. Keep the regular
+    // damage pulse, regeneration and view feedback without moving the body.
+    seatedView(dt){
+      A.ads=Is(n.weapon?.ads||0);
+      T+=dt;
+      if(A.alive&&T>Nt.regenDelay)A.health=Math.min(A.maxHealth,A.health+Nt.regenRate*dt);
+      Q(dt,true);W(dt)
+    }
   };
   n.events.on("explosion",J=>{
     if(!J||!J.pos)return;
@@ -23884,7 +24327,7 @@ function xE(n){
     }catch{}
     A.pos.y<Kn.seaY-1&&(A.pos.y=Kn.seaY-1,A.vel.y=0),A.speed=0,A.sprinting=!1,h=j0(h,0,10,J),p*=.9,d*=.9
   }
-  function Q(J){
+  function Q(J,mounted=false){
     let G=A.crouching?zi.crouchEye:zi.eye,te=0,oe=0;
     if(A.alive)J>0?s=j0(s,G,Nt.eyeRate,J):s=G;
     else{
@@ -23896,10 +24339,19 @@ function xE(n){
       x.v+=se*J,x.x+=x.v*J,x.x=Hn(x.x,-Nt.landDipMax,.05),E-=J,E<=0&&(v=j0(v,0,Nt.recoilRecover,J),y=j0(y,0,Nt.recoilRecover,J)),b=j0(b,v,Nt.recoilApply,J),g=j0(g,y,Nt.recoilApply,J),M=Math.max(0,M-Nt.shakeDecay*J),_+=J
     }
     let ee=Math.sin(A.yaw),le=Math.cos(A.yaw);
-    A.eye.set(A.pos.x+p*le,A.pos.y+s+d+x.x,A.pos.z-p*ee);
+    if(!mounted)A.eye.set(A.pos.x+p*le,A.pos.y+s+d+x.x,A.pos.z-p*ee);
     let xe=Hn(A.pitch+b,-1.55,1.55),j=A.yaw+g;
     k.set(xe,j,0,"YXZ"),A.forward.set(0,0,-1).applyEuler(k);
-    let O=M*M,q=_,ue=O*Nt.shakePitch*(Math.sin(q*43.1)+.6*Math.sin(q*71.7+1.3)),de=O*Nt.shakeYaw*(Math.sin(q*37.3+2.1)+.6*Math.sin(q*83.9)),$=O*Nt.shakeRoll*(Math.sin(q*29.7+.7)+.5*Math.sin(q*61.3+4));
+    // A chase boom amplifies angular shake into lateral travel. Keep the
+    // damage pulse, but stabilise the long camera during consecutive hits.
+    let O=M*M*(mounted?.22:1),q=_,ue=O*Nt.shakePitch*(Math.sin(q*43.1)+.6*Math.sin(q*71.7+1.3)),de=O*Nt.shakeYaw*(Math.sin(q*37.3+2.1)+.6*Math.sin(q*83.9)),$=O*Nt.shakeRoll*(Math.sin(q*29.7+.7)+.5*Math.sin(q*61.3+4));
+    if(mounted){
+      // Never carry an old on-foot sprint, lean or zoom into the chase view.
+      e.rotation.set(xe+ue,j+de,$,"YXZ");
+      z=u0(A.baseFov,Math.min(48,A.baseFov*.78),A.ads);
+      if(!n.params?.fov&&Math.abs(z-e.fov)>.01){e.fov=z;e.updateProjectionMatrix()}
+      return
+    }
     if(e.position.copy(A.eye),e.rotation.set(xe+ue+oe+x.x*.12,j+de,m+$+te+p*.35,"YXZ"),!n.params||!n.params.fov){
       const rc8Opt=n.weapon?.rigs?.[n.weapon.current]?.rc7optic||0,slIsRail=n.weapon&&(n.weapon.type||n.weapon.current)==="railgun",rc8Angle=rc8Opt?rc8AngleFor(rc8Opt):slIsRail?26:Nt.fovAds;
  let se=u0(A.baseFov+(A.sprinting?Nt.fovSprint:0),rc8Angle,A.ads);
@@ -23915,7 +24367,8 @@ function xE(n){
     te.damage=w,te.lowHealth=S,te.ads=A.ads
   }
   return A
-}function ey(n){
+}
+function ey(n){
   let e={
     shots:0,hits:0,kills:0
   };
@@ -24872,11 +25325,11 @@ function rc6Configure(w,idx,config){
  Object.assign(w.slot,{id:rc6Slots[idx],name:title,short:e.code,art:e.key,optic:w.rc7optic,type:e.type,magSize:values.magSize,ammo:values.magSize,reserve:e.reserve});
  return w
 }
-function rc6Bind(next,boot=false){
- const rigs=next.ids.map(id=>rc6Build(id,next));
+// Cache one graphic per distinct preset. Ammunition, transitions and timers
+// belong to each crew member. The HUD only knows about the two active slots.
+const crewArt=new Map();
+function keepRigs(rigs){
  BTGame.rc7Hold(rigs.map(a=>a.blackTide.geometry));
- if(!boot){I();j();u.active=false;E.pending=null}
- for(const item of y){item.root.visible=false;n.camera.remove(item.root)}
  for(const [k,item] of rc6Pool){
    if(rigs.includes(item))continue;
    item.blackTide.material.dispose();
@@ -24884,16 +25337,46 @@ function rc6Bind(next,boot=false){
    layer?.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
    rc6Pool.delete(k)
  }
- for(let i=0;i<5;i++){
-   const w=rc6Configure(rigs[i],i,next);
-   w.root.visible=false;
-   n.camera.add(w.root);
-   y[i]=v[rc6Slots[i]]=w;
- }
+}
+function attachRigs(rigs,boot=false){
+ if(!boot){I();j();u.active=false;E.pending=null}
+ for(const item of y){item.root.visible=false;n.camera.remove(item.root)}
+ for(const id of rc6Slots)delete v[id];
+ y.length=0;
+ rigs.forEach((rig,i)=>{
+   rig.slot.id=rc6Slots[i];
+   rig.root.visible=false;
+   n.camera.add(rig.root);
+   y[i]=v[rc6Slots[i]]=rig;
+ });
  if(!boot){
-    E.slots.splice(0,5,...y.map(w=>w.slot));E.info=rc6Info();
-    M(E.view);T();E.snap();E.setVisible(g);
+   E.slots.splice(0,E.slots.length,...y.map(rig=>rig.slot));
+   M(E.view)
  }
+}
+function rc6Bind(next,boot=false){
+ const rigs=next.ids.map(id=>rc6Build(id,next));
+ crewArt.clear();
+ rigs.forEach((rig,i)=>rc6Configure(rig,i,next));
+ attachRigs(rigs,boot);
+ keepRigs(rigs);
+ if(!boot){E.info=rc6Info();T();E.snap();E.setVisible(g)}
+}
+function beginSquad(members){
+ const config=n.armory.state;
+ // Drop the old pins before building the new set. At most eight models
+ // belong to the squad, within the ten entry geometry cache.
+ BTGame.rc7Hold([]);
+ for(const member of members)for(const {art} of member.kit.slots){
+   if(!crewArt.has(art))crewArt.set(art,rc6Configure(rc6Build(art,config),0,config))
+ }
+ keepRigs([...crewArt.values()])
+}
+function endSquad(){
+ if(!crewArt.size)return;
+ BTGame.rc7Hold([]);
+ rc6Bind(n.armory.state);
+ n.events.emit("rc6:loadout",{slots:E.slots})
 }
 function rc6Info(){
  return {tris:y[0].info.tris,meshes:y[0].info.meshes,pistol:y[1].info,shotgun:y[2].info,railgun:y[3].info,lmg:y[4].info}
@@ -24902,7 +25385,7 @@ n.armory=rc6Create(n,rc6Bind);rc6Bind(n.armory.state,true);
 for(const B of y)console.log("[weapon]",B.name,B.info.tris,"tris");
 let b=y[0],g=!0,slWheelT=0;
   addEventListener("wheel",ev=>{
-    if(!g||!n.game||n.game.state!=="playing")return;
+    if((!g&&!n.squad?.seated)||n.squad?.selecting||n.game?.state!=="playing"||!n.player.alive)return;
     let now=performance.now();
     if(now-slWheelT<160)return;
     slWheelT=now;
@@ -24917,13 +25400,14 @@ let b=y[0],g=!0,slWheelT=0;
       return U(y[(idx+1)%y.length].slot.id)
     },equip(B){
       v[B]&&(I(),u.active=!1,E.pending=null,a.hol=0,_(v[B]),p.snap())
-    },saveKit(){
+    },beginSquad,endSquad,crewRig(art){return crewArt.get(art)},saveKit(){
       // Store numbers and slot identifiers only. The whole squad shares one render rig.
-      return {current:E.current,slots:E.slots.map(({id,ammo,reserve})=>({id,ammo,reserve})),
+      return {current:E.current,slots:E.slots.map(({id,art,ammo,reserve})=>({id,art,ammo,reserve})),
         cooldown:a.cooldown,autoReload:a.autoReload,
         animation:a.reload?{t:c.t,T:c.T,empty:c.empty,seated:c.seated,f:{...c.f}}:null,
         pending:u.active?{to:u.to.slot.id,phase:u.phase,t:u.t}:null}
     },loadKit(kit){
+      if(crewArt.size)attachRigs(kit.slots.map(slot=>crewArt.get(slot.art)));
       E.equip(kit.current);
       for(const slot of kit.slots){
         const item=v[slot.id];
@@ -25007,6 +25491,7 @@ let b=y[0],g=!0,slWheelT=0;
     Xn(a.spV),Xn(a.stance),Xn(a.stance2),Xn(a.gOff),Xn(a.stride,NS.walk),_(y[0])
   }
   function w(B,X){
+    if(n.squad?.seated)return n.squad.car.aimMuzzle(X);
     let re=b.root;
     re.updateMatrix(),X.fromArray(B).applyMatrix4(re.matrix);
     let Y=n.camera,he=Math.tan(Y.fov*Math.PI/360)/Math.tan(n.viewCamera.fov*Math.PI/360);
@@ -25108,7 +25593,9 @@ function I(animate=false){
     let wf=n._weaponFeel||{
       recoil:.9,spread:.9
     },he=E.spread*(wf.spread||1),pels=Y.pellets||1,Te=n.fx;
-    Z.copy(B.eye||X.position),S(A);
+    if(n.squad?.seated)n.squad.car.aimOrigin(Z);
+    else Z.copy(B.eye||X.position);
+    S(A);
     if(re.id==="railgun"){   let V=r()*Math.PI*2,ne=Math.tan(he)*Math.sqrt(r());   C.set(Math.cos(V)*ne,Math.sin(V)*ne,-1).normalize().applyQuaternion(X.quaternion);   let wallHit=null;
       try{
         wallHit=n.physics.raycast(Z,C,Y.range)
@@ -25259,8 +25746,8 @@ function I(animate=false){
  } let slScoped=false; if(g){
       b.root.visible=!slScoped;
       p.setVisible(!slScoped);
-    } re.pressed&&(re.pressed("swap")?E.swap():re.pressed("weapon1")?U("rifle"):re.pressed("weapon2")?U("pistol"):re.pressed("weapon3")?U("shotgun"):re.pressed("weapon4")?U("railgun"):re.pressed("weapon5")&&U("lmg")),u.active&&k(B);
-    let Y=b,he=Y.def,V=Y.slot,ne=u.active,ye=!!re.fire&&g&&!l.noFire,Te=ye&&!a.prevFire;
+    } !n.squad?.selecting&&re.pressed&&(re.pressed("swap")?E.swap():re.pressed("weapon1")?U("rifle"):re.pressed("weapon2")?U("pistol"):re.pressed("weapon3")?U("shotgun"):re.pressed("weapon4")?U("railgun"):re.pressed("weapon5")&&U("lmg")),u.active&&k(B);
+    let Y=b,he=Y.def,V=Y.slot,ne=u.active,ye=!!re.fire&&(g||n.squad?.seated)&&!n.squad?.selecting&&!l.noFire,Te=ye&&!a.prevFire;
     a.prevFire=ye,ye||(a.dryDone=!1);
     let Re=(!!X.sprinting||l.sprint)&&!ye&&!re.ads&&!a.reload;
     if(a.sprintT=j0(a.sprintT,Re?1:0,9,B),a.spWant=Re,a.urgent=!Re&&(ye||!!re.ads||!!a.reload),re.pressed&&re.pressed("reload")&&z(),a.autoReload>=0&&(a.autoReload-=B,a.autoReload<0&&z()),l.reloadT!=null&&!a.reload&&R(l.empty),a.reload){
@@ -25299,8 +25786,10 @@ function I(animate=false){
       let $e=a.inspect+=B;
       je=Ot($e/.5)*(1-Ot(($e-1.4)/.5)),Ze=Ot(($e-1.5)/.5)*(1-Ot(($e-2.8)/.5)),qe=Ot($e/.5)*(1-Ot(($e-2.9)/.5)),$e>3.5&&(a.inspect=-1,a.idleT=0)
     }
-    E.state=ne?"switching":a.reload?"reloading":a.inspect>=0?"inspect":a.sprintT>.5?"sprinting":a.t-a.lastShot<.14?"firing":"idle",a.finger=j0(a.finger,ye&&Ue||l.flash?1:0,30,B),Y.parts(B,a.finger,!!a.reload);
-    Y.syncArt();
+    E.state=ne?"switching":a.reload?"reloading":a.inspect>=0?"inspect":a.sprintT>.5?"sprinting":a.t-a.lastShot<.14?"firing":"idle",a.finger=j0(a.finger,ye&&Ue||l.flash?1:0,30,B);
+    // Timers and inventory still tick in a seat. The hidden arm rig needs no IK or pose work.
+    if(n.squad?.seated){a.flashT=0;Y.flash.visible=false;return}
+    Y.parts(B,a.finger,!!a.reload);Y.syncArt();
     let Oe=Y.flash,mt=Oe.material.uniforms;
     if(l.flash&&(a.flashT=a.flashDur=.05,mt.uSeed.value=3.7,Oe.scale.setScalar(he.flashScale)),a.flashT-=B,l.flash&&(a.flashT=a.flashDur*.6),mt.uInt.value=a.flashT>0?9.5*Math.sqrt(a.flashT/a.flashDur):a.lastShot===a.t?4.5:0,mt.uHeat.value=he.smoke?Is((a.heat-.45)/.8)*2.2:0,Oe.visible=mt.uInt.value>0||mt.uHeat.value>.02,l.freeze){
       p.update(B,Y,Y.root);
@@ -36200,6 +36689,7 @@ function slReleasePart(g){
 }
 // The six suits share a pack plate, except 05 whose folded mantle covers it.
 // Paint in bind space so each number follows its surface through every pose.
+// In a squad the plate follows the HUD ID, while the colours follow the role.
 const slSuitColors={
  '01':[[.19,.86,.68],[.74,.94,.89]],
  '02':[[.15,.70,1.],[.79,.96,1.13]],
@@ -36209,7 +36699,7 @@ const slSuitColors={
  '06':[[.98,.51,.115],[1.,1.,1.]]
 };
 const slSuitPaint=`
-uniform float slRole;
+uniform float slRole,slCrewNo;
 uniform vec3 slTrim,slShell;
 vec3 slLamp(vec3 glow){
  return slRole>5.5?glow:mix(glow,slTrim*max(glow.g,glow.b),.46);
@@ -36222,18 +36712,18 @@ float slStroke(vec2 p,vec2 a,vec2 b){
   vec2 v=b-a;
   return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.,1.))-2.2;
 }
-float slDigit(vec2 p){
-  if(slRole<1.5){
+float slDigit(vec2 p,float number){
+  if(number<1.5){
     return min(slStroke(p,vec2(-4.,6.),vec2(1.,10.)),
                min(slStroke(p,vec2(1.,10.),vec2(1.,-10.)),slStroke(p,vec2(-4.,-10.),vec2(6.,-10.))));
   }
   vec2 tl=vec2(-5.6,10.),tr=vec2(5.6,10.),ml=vec2(-5.6,0.),mr=vec2(5.6,0.);
   vec2 bl=vec2(-5.6,-10.),br=vec2(5.6,-10.);
   float mid=slStroke(p,ml,mr);
-  if(slRole>3.5&&slRole<4.5)return min(mid,min(slStroke(p,tl,ml),slStroke(p,tr,br)));
+  if(number>3.5&&number<4.5)return min(mid,min(slStroke(p,tl,ml),slStroke(p,tr,br)));
   float bars=min(mid,min(slStroke(p,tl,tr),slStroke(p,bl,br)));
-  return min(bars,min(slRole>4.5?slStroke(p,tl,ml):slStroke(p,tr,mr),
-                      slRole<2.5?slStroke(p,ml,bl):slStroke(p,mr,br)));
+  return min(bars,min(number>4.5?slStroke(p,tl,ml):slStroke(p,tr,mr),
+                      number<2.5?slStroke(p,ml,bl):slStroke(p,mr,br)));
 }
 vec3 slPaint(vec3 a,vec3 p,float metal,float fabric){
   bool mantle=slRole>4.5&&slRole<5.5;
@@ -36244,7 +36734,8 @@ vec3 slPaint(vec3 a,vec3 p,float metal,float fabric){
   float six=min(max(abs(slOct(r,vec2(5.9,10.)))-2.15,min(7.9-r.y,r.x-1.)),
                 abs(slOct(r+vec2(0.,4.),vec2(5.9,6.)))-2.15);
   float mask=mantle?step(109.,-p.z)*fabric:step(131.,-p.z);
-  float digit=slRole>5.5?six:slDigit(r);
+  float number=slCrewNo>.5?slCrewNo:slRole;
+  float digit=number>5.5?six:slDigit(r,number);
   float id=(1.-smoothstep(-aa,aa,min(zero,digit)))*mask;
   float stripe=max(abs(q.x)-16.,abs(q.y+17.)-1.6);
   float band=abs(p.y+.19*abs(p.x)-656.);
@@ -36265,7 +36756,7 @@ function slHeroLighting(T){
  const uniforms={
   slSun:value(new T.Vector3(0,1,0)),slKey:value(new T.Color(1,1,1)),slSky:value(new T.Color(.5,.65,.82)),
   slNear:value(new T.Vector3()),slGlow:value(new T.Color(0,0,0)),slTime:value(0),slHorizon:value(new T.Color(0,0,0)),
-  slShadow:value(null),slMatrix:value(new T.Matrix4()),slTexel:value(0),slWet:value(0)
+  slShadow:value(null),slMatrix:value(new T.Matrix4()),slTexel:value(0),slWet:value(0),slCrewNo:value(0)
  };
  const shared=`
  #include <packing>
@@ -36313,11 +36804,13 @@ function slHeroLighting(T){
   float met=M.x,cloth=step(.34,M.w)*(1.-step(.62,M.w));
   vec3 paint=slPaint(C,P,met,cloth);
   float detail=1.-smoothstep(2.,6.,length(fwidth(P)));
-  float grain=slNoise(floor(P*.65))-.5;
+  // Resolve fine paint grain only where it spans a pixel. Fewer bright
+  // outliers when a shoulder is moving across a low-resolution phone frame.
+  float grain=(slNoise(floor(P*.65))-.5)*detail;
   float weave=sin((P.x+P.y)*1.2)*sin((P.y-P.z)*1.13);
   float ao=.28+.72*pow(M.z,1.55);
   float wet=slWet*smoothstep(-.48,.76,n.y+grain*.26)*(.5+.5*met)*(1.-.52*cloth);
-  float rough=clamp(M.y+.11*grain-.19*wet,.13,.88);
+  float rough=clamp(M.y+.11*grain-.19*wet+.085*(1.-detail),.13,.88);
   vec3 albedo=pow(max(paint,vec3(.0)),vec3(2.12))*(1.+.14*grain+.074*cloth*weave*detail);
   float nv=clamp(dot(n,v),0.,1.),edge=pow(1.-nv,3.);
   float sun=slVisibility(W,n),nl=max(dot(n,slSun),0.);
@@ -36325,7 +36818,7 @@ function slHeroLighting(T){
   vec3 hemi=mix(vec3(.32,.259,.215)+.21*slHorizon,slSky,clamp(.65+.53*n.y,0.,1.));
   vec3 fill=slLocal(W,n);
   vec3 c=albedo*(hemi*(1.12-.23*wet)+key*(nl*.88+.04)+fill)*ao;
-  float glint=pow(max(0.,dot(r,slSun)),mix(156.,12.,rough));
+  float glint=pow(max(0.,dot(r,slSun)),mix(156.,12.,rough))*(.65+.35*detail);
   float gloss=.038+.26*met+.095*wet;
   float skyBand=exp(-abs(r.y-.39)*mix(13.,3.8,rough));
   float horizon=smoothstep(-.18,.54,r.y);
@@ -36338,7 +36831,23 @@ function slHeroLighting(T){
   c+=slHorizon*ao*(.047+.19*met+.105*wet)*(sunset+edge*(.3+1.05*facing)+.2*max(n.y,0.));
   float bead=pow(max(0.,grain*2.),9.);
   c+=(slSky+slHorizon)*wet*bead*(skyBand+.32)*.16;
-  if(M.w>.72)c=mix(c,slLamp(C)*vec3(.58,1.54,1.72)*(1.+.068*sin(slTime*2.7+P.y*.038)),M.w);
+  if(slCrewNo>.5){
+    // Pair the seat's helmet tabs with the same ribbons on foot. Their
+    // width tracks pixel coverage so distant heads don't produce speckles.
+    float tape=max(abs(abs(P.x)-19.)-15.,abs(P.y+.12*abs(P.x)-790.)-5.);
+    float aa=clamp(.5*fwidth(tape),.75,8.);
+    float tag=(1.-smoothstep(-aa,aa,tape))*smoothstep(16.,28.,-P.z);
+    vec3 accent=slTrim*slTrim;
+    c=mix(c,accent*1.45+.045,tag);
+    // A cool broad fill separates dark panels most strongly in shade.
+    float shade=1.-sun*nl;
+    c+=ao*shade*(.011*slSky+(.15+.1*met)*albedo+.038*edge*slTrim);
+  }
+  if(M.w>.72){
+    vec3 lens=slLamp(C)*vec3(.58,1.54,1.72);
+    if(slCrewNo>.5)lens=mix(lens,slTrim*slTrim*1.72,.67);
+    c=mix(c,lens*(1.+.068*sin(slTime*2.7+P.y*.038)),M.w);
+  }
   gl_FragColor=vec4(c,1.);
  `+output+'}'});
  // Preserve each finish's artwork but bring the lighting into the same
@@ -36351,6 +36860,8 @@ function slHeroLighting(T){
  `+output);
  function update(n,time){
   const u=uniforms,r=n.render,light=r.sun,shadow=light?.shadow;
+  const member=n.player.team==='salt'?n.player:n.squad?.active;
+  u.slCrewNo.value=member?member.id+1:0;
   const sky=r.sky?.material?.uniforms,flash=sky?.uFlash?.value||0;
   if(r.sunDir)u.slSun.value.copy(r.sunDir);
   const day=Math.min(1,(light?.intensity??8)/12);
@@ -36378,7 +36889,7 @@ function slHeroLighting(T){
   // Only the strongest nearby transient light is needed at this scale.
   let nearest=null,score=0;
   const at=rootPoint.copy(n.player.pos);at.y+=1.28;
-  for(const light of n.scene.children||[]){
+  for(const light of r.lightPool?.lights||n.scene.children||[]){
    if(!light.isPointLight||!light.userData.busy||!light.visible||light.intensity<=0)continue;
    const d=light.position.distanceToSquared(at);
    if(d>Math.min(light.distance||9,9)**2)continue;
@@ -36427,18 +36938,32 @@ function slHeroShadows(T,root,parts){
   return {contact,side,boot:side<0?parts.bootR:parts.bootL};
  });
  function update(n,air){
+  // A seated pose drives the cabin shader via the joint matrices, but its
+  // feet are inside the vehicle. Never cast a standing contact onto the road.
+  const p=n.player,active=n.squad?.active,seated=p.seat>=0;
+  const distant=p.team==='salt'&&active&&p!==active&&p.pos.distanceToSquared(active.pos)>24*24;
+  proxy.visible=!(seated||distant);
+  if(!proxy.visible){
+   if(seated)for(const {part} of bounds)part.updateMatrix();
+   for(const {contact} of feet)contact.visible=false;
+   return;
+  }
   for(let i=0;i<bounds.length;i++){
    const {part,shape}=bounds[i];part.updateMatrix();
    proxy.setMatrixAt(i,m.multiplyMatrices(part.matrix,shape));
   }
   proxy.instanceMatrix.needsUpdate=true;
+  if(air>=.5){
+   for(const {contact} of feet)contact.visible=false;
+   return;
+  }
   root.updateMatrix();
   for(const {contact,side,boot} of feet){
    v.set(side*82,82,0).applyMatrix4(boot.matrix);
    w.copy(v).applyMatrix4(root.matrix);
    const floor=n.physics.groundHeight?.(w.x,w.z,root.position.y+.15)??root.position.y;
    const level=(floor-root.position.y)/root.scale.y;
-   const opacity=.58*Math.max(0,1-air*2)*Math.max(0,1-Math.max(0,v.y-82-level)/69);
+   const opacity=.67*Math.max(0,1-air*2)*Math.max(0,1-Math.max(0,v.y-82-level)/69);
    contact.visible=opacity>.005&&Math.abs(level)<66;
    contact.position.set(v.x,level+3,v.z+13);
    contact.material.uniforms.opacity.value=opacity;
@@ -36649,7 +37174,7 @@ function slHeroFootCycle(phase,side,run,crouch,strideX,strideZ,travel){
   pivot:trace(33,74)
  };
 }
-function slHeroModel(T,field=false,crop,theme){
+function slHeroModel(T,field=false,crop,theme,initialRole=slHeroSelected(),initialParts=null){
  const V=T.Vector3,Q=T.Quaternion,vec=(x=0,y=0,z=0)=>new V(x,y,z),pt=(x,y,z=0)=>new V(x,1088-y,z),rot=(x=0,y=0,z=0)=>new Q().setFromEuler(new T.Euler(x,y,z,"YXZ")),
  root=new T.Group(),parts={},bound=crop||{value:new T.Vector4(0,0,32768,32768)};
  const clipping=field?"":"if(any(lessThan(gl_FragCoord.xy,clip12.xy))||any(greaterThan(gl_FragCoord.xy,clip12.zw)))discard;";
@@ -36761,12 +37286,15 @@ function slHeroModel(T,field=false,crop,theme){
     ${field?'gl_FragColor.rgb=pow(signalColor.rgb,vec3(2.1))*1.65;\n#include <tonemapping_fragment>\n#include <colorspace_fragment>':''}
    }`
  });
- function setRole(id){
+ // Optional reduced pieces are owned by the current squad. The keyed
+ // originals continue through the normal gallery/field reference counter.
+ let borrowed=null;
+ function setRole(id,shared=null){
   const info=slRoleIndex.get(id);
-  if(!info||disposed||id===role)return role;
+  if(!info||disposed||(id===role&&shared===borrowed))return role;
   const pending={};
   try{
-   for(const k of Object.keys(parts))pending[k]=slRolePart(T,k,info.parts[k]);
+   for(const k of Object.keys(parts))pending[k]=shared?.[k]||slRolePart(T,k,info.parts[k]);
    if(info.parts.holo)pending.holo=slRolePart(T,'holo',info.parts.holo);
   }catch(error){
    for(const g of Object.values(pending))slReleasePart(g);
@@ -36784,14 +37312,14 @@ function slHeroModel(T,field=false,crop,theme){
    display=new T.Mesh(pending.holo,screenMaterial);display.name='Wrist display';
    parts.foreL.add(display);
   }
-  role=id;
+  role=id;borrowed=shared;
   root.name=id+'  /  '+info.name;
   const [trim,shell]=slSuitColors[id];
   pigment.slRole.value=Number(id);pigment.slTrim.value.fromArray(trim);pigment.slShell.value.fromArray(shell);
   shadows?.fit();
   return role;
  }
- setRole(slHeroSelected());
+ setRole(initialRole,initialParts);
  const start=vec(),support=vec();
  let key="",small=false,art=null,style=slHandlingStyles.rifle,table=ft;
  function equip(geo,entry,mat){
@@ -37165,7 +37693,10 @@ function slHeroPlay(n) {
     let travel=ground?clamp((ground.dist-.17)/length):1;
     const pad=clamp(camera.near*Math.tan(camera.fov*Math.PI/360)*Math.hypot(camera.aspect,1)+.05,.16,.25);
     const dx=1/(delta.x||1e-10),dy=1/(delta.y||1e-10),dz=1/(delta.z||1e-10);
-    const boxes=world.boxes||[];
+    // A normal shoulder sweep fits in the grid cell's padded envelope.
+    // Long arms fall back to the full list in spatial.near().
+    const radius=.5*Math.max(Math.abs(delta.x),Math.abs(delta.z))+pad;
+    const boxes=world.spatial?.near?.(origin.x+.5*delta.x,origin.z+.5*delta.z,radius)||world.boxes||[];
     for(let i=0;i<boxes.length;i++){
       const box=boxes[i],lo=box.min,hi=box.max;
       const x1=(lo.x-pad-origin.x)*dx,x2=(hi.x+pad-origin.x)*dx;
@@ -37271,14 +37802,14 @@ function slHeroPlay(n) {
     return true;
   }
   function showActor() {
+    const role=n.squad?.active?.role||slHeroSelected();
+    const shared=n.squad?.controlParts?.(n.squad.active)||null;
     if(!actor) {
-      actor=slHeroModel(T,true);
+      actor=slHeroModel(T,true,null,null,role,shared);
       actor.root.scale.setScalar(1.86/820);
       actor.root.visible=false;
       n.scene.add(actor.root);
-    }
-    const role=n.squad?.active?.role||slHeroSelected();
-    if(actor.role!==role)actor.setRole(role);
+    }else actor.setRole(role,shared);
     const rig=item.rigs?.[item.current], mesh=rig?.blackTide;
     const skin=mesh?.material?.uniforms?.skin?.value;
     if(mesh && (mounted!==mesh.geometry||skin!==finish)) {
@@ -37310,9 +37841,10 @@ function slHeroPlay(n) {
     }
     rotation.copy(camera.quaternion);
     active=shoulder(paused?0:clamp(dt||0,0,.08),paused);
-    if(!active){cameraPos.copy(camera.position);return}
+    if(!active){cameraPos.copy(camera.position);n.squad?.frameCrew?.(camera);return}
     hudCamera.position.copy(cameraPos);hudCamera.lookAt(target);hudCamera.updateMatrixWorld(true);
     hudCamera.projectionMatrix.copy(camera.projectionMatrix);
+    n.squad?.frameCrew?.(hudCamera);
   }
   renderer.frame=function(dt){
     if(!ready)prepare(dt);
@@ -37341,7 +37873,11 @@ function slHeroPlay(n) {
     handoff(next){
       lastYaw=slot=previousRig=null;active=false;extent=width=1;
       landAt=hitAt=-1;clock=walk=run=turn=kick=air=reload=reloadWeight=swapWeight=0;
-      if(next){side=next.side==='left'?-1:1;enabled=next.enabled;offset=poseSide=side;refresh()}
+      if(next){
+        const changed=(next.side==='left')!==(side<0)||enabled!==next.enabled;
+        side=next.side==='left'?-1:1;enabled=next.enabled;offset=poseSide=side;
+        if(changed)refresh()
+      }
     },
     get distance(){return framing},
     get side(){return side===1?'right':'left'},
@@ -42363,6 +42899,19 @@ let bt=[makeBossTitan(0)];
         }),N._raycast(k,C,A,F))
       }
       return F&&F.enemy?F:null
+    },releaseDistant(members){
+      // A long cargo route can leave several patrols in previous districts.
+      // Recycle only off-screen units that no crew member is near; this does
+      // not emit a kill, create a wreck or credit a player.
+      for(let j=t.length-1;j>=0;j--){
+        const unit=t[j];
+        if(!unit.alive||unit.isBoss||unit.passive||unit.mode==="engage")continue;
+        if(members.some(m=>m.alive&&!m.retired&&m.pos.distanceToSquared(unit.pos)<74**2))continue;
+        const clip=unit.pos.clone().project(n.camera);
+        if(clip.z>=-1&&clip.z<=1&&Math.abs(clip.x)<1.1&&Math.abs(clip.y)<1.1)continue;
+        f.releaseToken(unit);
+        f.retire(unit);
+      }
     },aliveCount(){
       let k=0;
       for(let C of t)C.alive&&k++;
@@ -42779,7 +43328,7 @@ if(gm&&gm.relays){
     root:t,show(he){
       he=!!he,he!==W&&(W=he,t.classList.toggle("on",he),he&&B())
     },setObjective(he){
-      he=he||"",he!==le&&(le=he,xe=0,j=0,u.textContent="",c.classList.toggle("has",!!he),c.classList.remove("flash"),c.offsetWidth,c.classList.add("flash"))
+      he=he||"",he!==le&&(le=he,xe=0,j=0,u.textContent="",c.classList.toggle("has",!!he),c.classList.toggle("replay"),c.classList.add("flash"))
     },setTally(he){
       let V=he!=null;
       f.classList.toggle("tally",V),p.textContent=V?he:"中继"
@@ -42832,7 +43381,7 @@ if(Te!==oe.promptText){oe.promptText=Te;T.textContent=Te;
     },clearRadio(){
       O.length=0,q=null,Z.classList.remove("on")
     },warn(he,V=3){
-      m.textContent=he,se=V,m.classList.remove("on"),m.offsetWidth,m.classList.add("on")
+      m.textContent=he,se=V,m.classList.toggle("replay"),m.classList.add("on")
     },message(he,V=3){
       S.textContent=he||"",fe=he?V:0,S.classList.toggle("on",!!he)
     },feed(he){
@@ -42964,9 +43513,9 @@ if(Te!==oe.promptText){oe.promptText=Te;T.textContent=Te;
       }
     }
     let Ge=V.alive&&ne.state!=="reloading_hidden"&&ne.state!=="reloading"&&ne.state!=="switching";
-    x.classList.toggle("bt-focus",!!ne.rigs?.[ne.current]?.btOnAxis);
+    x.classList.toggle("bt-focus",!n.squad?.seated&&!!ne.rigs?.[ne.current]?.btOnAxis);
     const rc6HudType=ne.slots?.find?.(item=>item.id===ne.current)?.type||ne.current;
-    let slScOn=!ne.rigs?.[ne.current]?.rc7optic&&rc6HudType==="railgun"&&(V.ads||0)>.89&&V.alive!==!1&&ne.state!=="reloading"&&ne.state!=="switching";
+    let slScOn=!n.squad?.seated&&!ne.rigs?.[ne.current]?.rc7optic&&rc6HudType==="railgun"&&(V.ads||0)>.89&&V.alive!==!1&&ne.state!=="reloading"&&ne.state!=="switching";
     slScope.classList.toggle("on",slScOn);
     reefMeter();
     if(slScOn){
@@ -43024,7 +43573,8 @@ if(Te!==oe.promptText){oe.promptText=Te;T.textContent=Te;
     ke!==oe.reserve&&(oe.reserve=ke,k.textContent=ke>=9999?"\u221E":String(ke).padStart(3,"0")),ne.name!==oe.name&&(oe.name=ne.name,A.textContent=ne.name||"");
     if(n.input.touch&&n.input.thumbSlots)n.input.thumbSlots(ne);
     rc6HudDesktop(H,n.input.touch?null:ne.slots,ne.pending||ne.current);
-    let Ze=Ne<=Math.ceil(_e*.27),qe=ne.state==="reloading"?"装填中":ne.state==="switching"?"":Ne===0?ke>0?n.input.touch?"装填":n.input.device==="pad"?"X \u2014 装填":"R \u2014 装填":ne.slots&&ne.slots.length>1?n.input.device==="pad"?"空弹 \u2014 Y 换枪":n.input.touch?"空弹 · 点下方枪位切换":"空弹 \u2014 Q 换枪":"空弹":Ze?"弹药不足":"";
+    const reloadKey=n.input.device==="pad"?(n.squad?.seated?"B":"X"):"R";
+    let Ze=Ne<=Math.ceil(_e*.27),qe=ne.state==="reloading"?"装填中":ne.state==="switching"?"":Ne===0?ke>0?n.input.touch?"装填":reloadKey+" \u2014 装填":ne.slots&&ne.slots.length>1?n.input.device==="pad"?"空弹 \u2014 Y 换枪":n.input.touch?"空弹 · 点下方枪位切换":"空弹 \u2014 Q 换枪":"空弹":Ze?"弹药不足":"";
     qe!==oe.cue&&(oe.cue=qe,F.textContent=qe,F.className="h-cue"+(qe?" on":"")+(Ne===0&&ne.state!=="reloading"?" urgent":"")),Ze!==oe.low&&(oe.low=Ze,L.classList.toggle("low",Ze));
     let Oe=Math.max(0,Math.ceil(V.health)),mt=V.health<V.maxHealth-.5;
     if(Oe!==oe.hp){
@@ -43165,6 +43715,7 @@ var lT="saltline.settings.v1",tL={
 },scLoc={
   classic:["4 号泊位 · 经典泊位 · 05:42","切断四处中继，返回码头。顺序不限"],expanded:["盐线要塞 · 4 号泊位扩展区 · 18:17","切断五处中继，返回码头。顺序不限"]
 },nLC={
+  cold:"到外港货站取箱，运回码头。首箱送达后可选择再取一箱，或呼叫接应。",
   mission:"前往冷链货站、机修车间、铁路货场和临海码头，按任意顺序切断四处中继。",holdout:"在任意区域迎战机动编队。每波结束后可前往补给点休整。"
 },cT=[[1,"贴身"],[2,"四分之三"],[3,"紧凑"]],uT=[["cold","冷链抢运"],["mission","任务"],["holdout","固守"]],nL={
   mission:"前往潮汐电站、净水工区、雷达中心、北哨高台和指挥塔顶，按任意顺序切断五处中继。",holdout:"在任意区域迎战机动编队。每波结束后可前往补给点休整。"
@@ -43212,6 +43763,7 @@ function iL(params){
       if(Number.isInteger(e.crew)&&e.crew>=1&&e.crew<=4)n.crew=e.crew;
       if(Number.isInteger(e.coldCrew)&&e.coldCrew>=1&&e.coldCrew<=4)n.coldCrew=e.coldCrew;
       if(Array.isArray(e.crewRoles))n.crewRoles=e.crewRoles.slice(0,4).map(id=>typeof id==="string"?id:null);
+      if(Array.isArray(e.crewPicks))n.crewPicks=e.crewPicks.slice(0,4).map(id=>rc6ByKey.has(id)?id:null);
       if(Array.isArray(e.crewSlots))n.crewSlots=e.crewSlots.slice(0,4).map(v=>Number.isInteger(v)&&v>=0&&v<5?v:0);
     }
     e&&typeof e=="object"&&((e.quality==="auto"||fT.some(t=>t[0]===e.quality))&&(n.quality=e.quality),Number.isFinite(e.sens)&&(n.sens=Math.min(3,Math.max(.2,e.sens))),n.invertY=!!e.invertY,Number.isFinite(e.volume)&&(n.volume=Math.min(1,Math.max(0,e.volume))),Number.isFinite(e.fov)&&(n.fov=Math.min(95,Math.max(60,e.fov))),scT.some(t=>t[0]===e.scenario)&&(n.scenario=e.scenario),todT.some(t=>t[0]===e.tod)&&(n.tod=e.tod),wxT.some(t=>t[0]===e.weather)&&(n.weather=e.weather),dnT.some(t=>t[0]===e.density)&&(n.density=e.density),ab.some(t=>t[0]===e.difficulty)&&(n.difficulty=e.difficulty),uT.some(t=>t[0]===e.mode)&&(n.mode=e.mode),cT.some(t=>t[0]===e.view)&&(n.view=e.view),aaT.some(t=>t[0]===e.aimAssist)&&(n.aimAssist=e.aimAssist),asT.some(t=>t[0]===e.adsSens)&&(n.adsSens=e.adsSens),wfT.some(t=>t[0]===e.weaponFeel)&&(n.weaponFeel=e.weaponFeel),tsT.some(t=>t[0]===e.touchSize)&&(n.touchSize=e.touchSize),n.lefty=!!e.lefty,Number.isFinite(e.touchSens)&&(n.touchSens=Math.min(2.5,Math.max(.4,e.touchSens))),Number.isFinite(e.gyroSens)&&(n.gyroSens=Math.min(3,Math.max(.3,e.gyroSens))),n.layout=slSanLayout(e.layout),n.grip=e.grip==="claw"?"claw":"duo",n.customGrip=e.customGrip==="claw"?"claw":"duo",n.manual=!!n.layout&&e.manual!==false,n.customLefty=typeof e.customLefty==="boolean"?e.customLefty:n.lefty,n.adsMode=e.adsMode==="hold"?"hold":"tap",n.stickMode=e.stickMode==="fixed"?"fixed":"float")
@@ -43391,8 +43943,11 @@ function slDrawChart(el,n){
     const x=X(b.min.x),z=Z(b.min.z),w=Math.max(1,X(b.max.x)-x),h=Math.max(1,Z(b.max.z)-z);
     foot+=`M${x} ${z}h${w}v${h}h-${w}Z`;
   }
-  for(const z of [-33,31])lanes+=`M8 ${Z(z)}H${coast-5}`;
-  lanes+=`M${X(-43)} 6V354`;
+  for(const z of [-33,31])lanes+=`M${X(-73)} ${Z(z)}H${coast-5}`;
+  lanes+=`M${X(-43)} ${Z(-58)}V${Z(58)}`;
+  if(level.coldPort)for(const [x,z,length,vertical] of slColdRoads){
+    lanes+=`M${X(x)} ${Z(z)}${vertical?"V"+Z(z+length):"H"+X(x+length)}`;
+  }
   for(const s of level.supplies){
     const x=X(s.pos.x),y=Z(s.pos.z);
     markers+=`<g transform="translate(${x} ${y})"><circle r="8" fill="#062931"/><path d="M-5 0H5M0 -5V5" stroke="#8ff5dc" stroke-width="3"/></g>`;
@@ -43421,9 +43976,10 @@ function slDrawChart(el,n){
     if(squad.car?.ready&&!squad.seated)point(squad.car.pos,"车","#d7eaf4");
     if(squad.target())point(squad.target(),"◆","#ffc36a")
   }
-  const anchors={west:[-57,12],north:[-12,-54],south:[-9,52]};
-  for(const {id,label} of level.districts){
-    const [x,z]=anchors[id],cx=X(x),az=Z(z);
+  const anchors={west:[-57,12],north:[-12,-54],south:[-9,52],freezer:[-100,-96],intermodal:[-102,95],exchange:[-114,-16]};
+  for(const site of level.districts){
+    const {id,label}=site;
+    const [x,z]=anchors[id]||[site.x,site.z],cx=X(x),az=Z(z);
     // Slide names along the district first. Keep the marker and its label
     // readable even when the player is standing right beside a terminal.
     const offsets=id==="west"?[[0,0],[0,34],[0,-34],[0,-68],[0,-102],[0,52]]:
@@ -43455,7 +44011,7 @@ function slDrawChart(el,n){
 var sL=`
   <dl class="keys">
     <div><dt>切换队员</dt><dd>按住 <kbd>Tab</kbd>，移向头像后松开。右键切换留守或跟随</dd></div>
-    <div><dt>冷链抢运</dt><dd>长按 <kbd>E</kbd> 互动或救援，<kbd>F</kbd> 乘坐或选择支线。驾车时空格制动</dd></div>
+    <div><dt>冷链抢运</dt><dd>长按 <kbd>E</kbd> 互动或救援，<kbd>F</kbd> 乘坐或选择支线。车上可开火，空格制动</dd></div>
     <div><dt>移动</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
     <div><dt>视角</dt><dd>鼠标</dd></div>
     <div><dt>切换视角</dt><dd><kbd>B</kbd> 第一人称 / 第三人称</dd></div>
@@ -43463,8 +44019,8 @@ var sL=`
     <div><dt>开火</dt><dd>鼠标左键</dd></div>
     <div><dt>瞄准</dt><dd>鼠标右键</dd></div>
     <div><dt>装填</dt><dd><kbd>R</kbd></dd></div>
-    <div><dt>切换武器</dt><dd><kbd>Q</kbd>、滚轮或 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>0</kbd>（轻机枪）</dd></div>
-    <div><dt>相位榴弹</dt><dd><kbd>H</kbd> 施放下挂技能，三枚共用，补给箱可补满</dd></div>
+    <div><dt>切换武器</dt><dd><kbd>Q</kbd> 或滚轮切换。小队按 <kbd>1</kbd> 用标配，<kbd>2</kbd> 用自选装备。单人任务和固守另有 3 / 4 / 0</dd></div>
+    <div><dt>相位榴弹</dt><dd><kbd>H</kbd> 发射相位榴弹，每人三枚，补给箱可补满</dd></div>
     <div><dt>投掷物</dt><dd>按 <kbd>5</kbd> 至 <kbd>9</kbd> 选择，<kbd>T</kbd> 轮换。按住 <kbd>G</kbd> 预览，松开投出，<kbd>X</kbd> 取消</dd></div>
     <div><dt>补充</dt><dd>绿箱补满投掷物，切断中继或守完一波后每种补 1 个</dd></div>
     <div><dt>拾取弹药</dt><dd>靠近金色弹药盒自动拾取。优先补当前枪，备弹全满时保留盒子</dd></div>
@@ -43478,11 +44034,11 @@ var sL=`
   <dl class="keys">
     <div><dt>移动 \xB7 视角</dt><dd>左摇杆 \xB7 右摇杆</dd></div>
     <div><dt>切换队员</dt><dd>按住 <kbd>View</kbd>，右摇杆选人，松开接手</dd></div>
-    <div><dt>冷链抢运</dt><dd>长按 <kbd>X</kbd> 互动或救援，按下右摇杆乘坐或选择支线</dd></div>
+    <div><dt>冷链抢运</dt><dd>长按 <kbd>X</kbd> 互动或救援，按下右摇杆乘坐或选择支线。车上可开火，按 <kbd>A</kbd> 制动</dd></div>
     <div><dt>左右换肩</dt><dd>第三人称时按 <kbd>View</kbd> / <kbd>Select</kbd>，视角可在「常用」切换</dd></div>
     <div><dt>开火 \xB7 瞄准</dt><dd><kbd>RT</kbd> \xB7 <kbd>LT</kbd></dd></div>
-    <div><dt>装填</dt><dd><kbd>X</kbd></dd></div>
-    <div><dt>相位榴弹</dt><dd><kbd>LB</kbd> 施放下挂技能，补给箱可补满</dd></div>
+    <div><dt>装填</dt><dd>步行按 <kbd>X</kbd>，车上按 <kbd>B</kbd></dd></div>
+    <div><dt>相位榴弹</dt><dd><kbd>LB</kbd> 发射相位榴弹，补给箱可补满</dd></div>
     <div><dt>投掷物</dt><dd>方向键上下选择，按住 <kbd>RB</kbd> 预览，松开投出。预览时按上或下取消</dd></div>
     <div><dt>补充</dt><dd>绿箱补满投掷物，切断中继或守完一波后每种补 1 个</dd></div>
     <div><dt>拾取弹药</dt><dd>靠近金色弹药盒自动拾取。优先补当前枪，备弹全满时保留盒子</dd></div>
@@ -43496,7 +44052,7 @@ var sL=`
   </dl>`,rL=`
   <dl class="keys">
     <div><dt>切换队员</dt><dd>点头像接手，长按头像切换留守或跟随</dd></div>
-    <div><dt>冷链抢运</dt><dd>长按金色键互动或救援，点青色键乘坐或选择支线</dd></div>
+    <div><dt>冷链抢运</dt><dd>长按金色键互动或救援，点青色键乘坐或选择支线。车上可开火</dd></div>
     <div><dt>移动</dt><dd>左下拖动摇杆，默认跟随手指</dd></div>
     <div><dt>疾跑</dt><dd>向上推到底，提示变金后松手锁定。再碰摇杆或点「停止疾跑」解除</dd></div>
     <div><dt>转向</dt><dd>在右侧空白区滑动</dd></div>
@@ -43537,7 +44093,7 @@ function slTitleStack(){
  </header>`;
  const word=`<svg viewBox="0 0 756 132" fill="currentColor" aria-hidden="true"><use href="#sl-wordmark"/></svg><span>盐线</span>`;
  function brief(scenario,mode){
-   if(mode==='cold')return '运送冷链物资，守住码头后登船。';
+   if(mode==='cold')return '从外港运回货箱，守住码头后登船。';
    if(mode==='holdout')return '守住泊位，抵御连续进攻，波次间可补给。';
    return scenario==='classic'?'切断四处中继，返回码头，登船撤离。':
      '切断五处中继，击败指挥官，登船撤离。';
@@ -43769,7 +44325,7 @@ s.className="menu",s.dataset.screen="none",s.innerHTML=`
     const run=n.game?.run;
     if(!run)return;
     const defense=run.mode==='holdout',count=run.relays?.length||0;
-    c('brief-map').textContent=run.scenario==='classic'?'经典泊位':'扩展要塞';
+    c('brief-map').textContent=run.mode==='cold'?'外港冷链线':run.scenario==='classic'?'经典泊位':'扩展要塞';
     c('brief-time').textContent=Z(run.time);
     slDrawChart(c('brief-port'),n);
     c('brief-mode').textContent=(defense?'固守':'任务')+' · '+lb[i.difficulty].label;
@@ -43944,17 +44500,19 @@ for(let G of r(".seg button[data-tsize]"))G.setAttribute("aria-pressed",String(G
     for(let G of r(".seg button[data-wx]"))G.setAttribute("aria-pressed",String(G.dataset.wx===(i.weather||"storm")));
     for(let G of r(".seg button[data-dn]"))G.setAttribute("aria-pressed",String(G.dataset.dn===(i.density||"normal")));
     s.dataset.mode=i.mode;
+    const homeMap=o('.m-title button[data-sc="classic"]');
+    if(homeMap)homeMap.textContent=i.mode==="cold"?"外港冷链线":"经典泊位";
     const size=i.mode==="cold"?(i.coldCrew??4):(i.crew??1);
     const setup=o('[data-act="lineup"]');
     if(setup)setup.textContent=(size===1?"单人":size+" 人队")+"  ›";
     let _sc=i.scenario==="classic"?"classic":"expanded",_pr=s.querySelector(".m-premise"),_lb=l.querySelector("b"),_ls=l.querySelector("span");
-    const locationName=_sc==='classic'?'4 号泊位':'盐线要塞';
+    const locationName=i.mode==='cold'?'外港冷链线':_sc==='classic'?'4 号泊位':'盐线要塞';
     c('failed-location').textContent=locationName+' · 行动失败';
     c('complete-location').textContent=locationName+' · 战后简报';
     let _tp=slTod[i.tod]||slTod.dusk,_wp=slWx[i.weather]||slWx.storm,_dp=slDn[i.density]||slDn.normal,_dim=s.querySelector(".m-dim");
     if(_dim)_dim.textContent=_tp.clock;
     c("env-clock").textContent=_tp.clock;
-    c("env-scene").textContent=_sc==='classic'?'经典泊位':'扩展要塞';
+    c("env-scene").textContent=i.mode==="cold"?"外港冷链线":_sc==='classic'?'经典泊位':'扩展要塞';
     c("env-weather").textContent=_tp.label+" · "+_wp.label;
     c("round-note").textContent=lb[i.difficulty].brief;
     let _es=c("envsum");
@@ -43964,7 +44522,7 @@ for(let G of r(".seg button[data-tsize]"))G.setAttribute("aria-pressed",String(G
     }敌群`);
     let _pre=i.difficulty==="brutal"&&i.weaponFeel==="raw"&&i.aimAssist==="off"&&i.density==="high"?"hardcore":i.quality==="low"&&i.weather==="clear"&&i.tod==="noon"&&i.density==="normal"?"perf":i.quality===tL.quality&&i.difficulty===tL.difficulty&&i.tod===tL.tod&&i.weather===tL.weather&&i.density===tL.density&&i.weaponFeel===tL.weaponFeel&&i.aimAssist===tL.aimAssist?"default":"";
     for(let G of r(".seg button[data-preset]"))G.setAttribute("aria-pressed",String(G.dataset.preset===_pre));
-    _pr&&(_pr.textContent=home.brief(_sc,i.mode)),_lb&&(_lb.textContent=(_sc==="classic"?"4 号泊位 · 经典泊位":"盐线要塞 · 7 号防波堤")+` · ${_tp.clock
+    _pr&&(_pr.textContent=home.brief(_sc,i.mode)),_lb&&(_lb.textContent=(i.mode==="cold"?"4 号泊位 · 外港冷链线":_sc==="classic"?"4 号泊位 · 经典泊位":"盐线要塞 · 7 号防波堤")+` · ${_tp.clock
     } · ${_wp.label
     }`),_ls&&(_ls.textContent=(i.mode==="cold"?"冷链抢运 · 运送首箱后可选第二箱":i.mode==="holdout"?"固守泊位，抵御机械编队":scLoc[_sc][1])+`（敌群：${_dp.label
     }）`),c("modenote").textContent=(_sc==="classic"?nLC:nL)[i.mode]||"",c("reefnote").textContent=lb[i.difficulty].brief+"  ·  "+lb[i.difficulty].player.regenDelay+" 秒后回血",u.value=i.sens,f.value=Math.round(i.volume*100),h.value=i.fov,o('[data-o="sens"]').textContent=i.sens.toFixed(2)+"\xD7",o('[data-o="vol"]').textContent=Math.round(i.volume*100)+"%",o('[data-o="fov"]').textContent=Math.round(i.fov)+"\xB0";
@@ -44169,11 +44727,11 @@ if(J.dataset.tsize){
     if(J.dataset.act==="lineup"){n.squad?.lineup(x);return}
     if(J.dataset.sc){
       if(i.mode==="cold"&&J.dataset.sc!=="classic")i.mode="mission";
-      i.scenario=J.dataset.sc,e.scenario&&e.scenario(i.scenario),x(),cc(i);
+      i.scenario=J.dataset.sc,e.scenario&&e.scenario(i.scenario,i.mode==="cold"),x(),cc(i);
       return
     }
     if(J.dataset.m){
-      if(J.dataset.m==="cold"&&i.scenario!=="classic"){i.scenario="classic";e.scenario(i.scenario)}
+      if(J.dataset.m==="cold"&&i.scenario!=="classic"){i.scenario="classic";e.scenario(i.scenario,true)}
       i.mode=J.dataset.m,x(),cc(i);
       return
     }
@@ -44624,6 +45182,11 @@ function slPortEntry(n,run,type,zone){
     const pos=site.pos,dx=pos.x-here.x,dz=pos.z-here.z;
     const dist=Math.hypot(dx,dz);
     if(dist<(zone?22:14))continue;
+    if(level.coldPort){
+      if(dist>48||n.squad.members.some(m=>m.alive&&!m.retired&&m.pos.distanceToSquared(pos)<13**2))continue;
+      if(air&&n.physics.spatial.near(pos.x,pos.z,1).some(b=>b.min.x<pos.x+1&&b.max.x>pos.x-1&&
+        b.min.z<pos.z+1&&b.max.z>pos.z-1&&b.min.y<pos.y+1&&b.max.y>pos.y-1))continue
+    }
     if(!air&&!n.physics.nav.isWalkable(pos.x,pos.z))continue;
     if(active.some(a=>a.alive&&a.pos.distanceToSquared(pos)<9))continue;
     const idle=run.time-(run.used.get(site)??-100);
@@ -44645,7 +45208,15 @@ function slPortEntry(n,run,type,zone){
       score-=Math.abs(dist-25)*.16;
       if(dist>42)score-=(dist-42)*.5;
       if(current&&site.zone===current.name)score+=1.6;
-      if(player.forward&&(dx*player.forward.x+dz*player.forward.z)>.65*dist)score-=3;
+      if(level.coldPort){
+        const goal=n.squad.target();
+        const ax=goal.x-here.x,az=goal.z-here.z;
+        if(ax*ax+az*az>24**2)score+=2.6*(dx*ax+dz*az)/(dist*Math.hypot(ax,az));
+        if(n.camera){
+          const clip=pos.clone().project(n.camera);
+          if(clip.z>=-1&&clip.z<=1&&Math.abs(clip.x)<1.06&&Math.abs(clip.y)<1.06)score-=4
+        }
+      }else if(player.forward&&(dx*player.forward.x+dz*player.forward.z)>.65*dist)score-=3;
     }
     if(idle<8)score-=12-idle;
     if(score>best){choice=site;best=score}
@@ -44665,6 +45236,11 @@ function slPortFocus(run,pos){
     if(d<near){near=d;target=relay}
   }
   return target;
+}
+// Use the same rendered suit portrait as the fitting room and the HUD.
+function slCrewPortrait(role){
+  return '<span class="sl-portrait" data-suit="'+role+'" aria-hidden="true">'+
+    '<img draggable="false" alt="" src="data:image/webp;base64,'+slFaceIcons[role]+'"></span>'
 }
 // One HUD per game. The roster owns control and orders, the HUD only submits requests.
 function slCrewHUD(n,squad){
@@ -44718,21 +45294,8 @@ function slCrewHUD(n,squad){
     place();
   }
 
-  // Shared helmet silhouette with the six suit visor shapes and their in-game accents.
-  function portrait(role){
-    const visor=[
-      "M6 9h12l-2 3H8Z","M5 9h6v3H7Zm8 0h6l-2 3h-4Z",
-      "M6 9h12l-4 3h-4Zm5-4h2v3h-2Z","M5 9h14l-1 2H6Zm4 3h6v2H9Z",
-      "M5 9h14l-7 3ZM3 7h2v7H3Z","M5 9h5l2 2 2-2h5l-2 3H7Z"
-    ];
-    return '<svg viewBox="0 0 24 24" aria-hidden="true">'+
-      '<path fill="#405c70" stroke="#adcad4" stroke-width="1.2" d="M4 8l2-4 4-2h4l4 2 2 4v6l-3 2-2 4H9l-2-4-3-2Z"/>'+
-      '<path fill="#061522" d="M4 8h16l-2 5-4 2h-4l-4-2Z"/>'+
-      '<path fill="currentColor" d="'+(visor[Number(role)-1]||visor[0])+'"/>'+
-      '<path fill="#bad0d7" d="M10 16h4v2h-4ZM2 17l5 1 2 4H1Zm20 0 1 5h-8l2-4Z"/></svg>';
-  }
   function card(m,host){
-    const b=si("button","crew-person",portrait(m.role)+
+    const b=si("button","crew-person",slCrewPortrait(m.role)+
       '<span class="crew-name"><b></b><strong></strong></span><em></em><small></small><i></i>');
     b.type="button";
     b.dataset.member=m.id;
@@ -44793,7 +45356,7 @@ function slCrewHUD(n,squad){
       let best=Infinity;
       const candidates=[y,...obstacles.map(b=>b.bottom+3)];
       for(const top of candidates){
-        if(top<objective.bottom||top+size.height>innerHeight*.48)continue;
+        if(top<objective.bottom+5||top+size.height>innerHeight*.48)continue;
         const across=obstacles.filter(b=>b.bottom>top-2&&b.top<top+size.height+2);
         for(const pos of [baseX,...across.flatMap(b=>[b.right+3,b.left-size.width-3])]){
           const left=Math.max(low,Math.min(high,pos));
@@ -44805,7 +45368,7 @@ function slCrewHUD(n,squad){
       x=Math.max(low,Math.min(x,high));
     }
     bar.style.left=Math.round(x)+"px";
-    bar.style.top=Math.round(y)+"px";
+    bar.style.top=Math.ceil(y)+"px";
     ui.style.setProperty("--crew-bottom",Math.ceil(y+size.height)+"px");
     layoutDirty=false;
   }
@@ -44969,6 +45532,8 @@ function slCrewHUD(n,squad){
     if(root.hidden){
       root.hidden=false;
       layoutDirty=true;
+      // ResizeObserver follows the title after it wraps or gains its first line.
+      if(!window.ResizeObserver)requestAnimationFrame(()=>{if(!root.hidden)place()});
       ui.classList.toggle("crew-expanded",!row.hidden);
     }
     if(cards.length!==squad.members.length||cards.some((c,i)=>c.member!==squad.members[i]))populate();
@@ -44991,10 +45556,153 @@ function slCrewHUD(n,squad){
     if(!press&&selection?.source==="pad"&&ev.device!=="pad")cancel();
   });
   if(window.ResizeObserver){
-    const observer=new ResizeObserver(()=>{layoutDirty=true});
+    const observer=new ResizeObserver(()=>{if(!root.hidden)place();else layoutDirty=true});
     observer.observe(tracker);observer.observe(bar);
   }
   return {update,cancel,clear,pad};
+}
+// Stage edits in the dialog. Only confirmation changes future deployments.
+function slCrewSetup(n,squad,names,refresh){
+  if(squad.settingUp||n.game.state!=='title')return;
+  const settings=n.game.menus.settings,cold=settings.mode==='cold';
+  const key=cold?'coldCrew':'crew',config=n.armory.state;
+  let count=settings[key]??(cold?4:1),editing=-1;
+  const roles=slCrewRoles(settings),picks=roles.map((role,i)=>slCrewPair(role,i,settings,config)[1]);
+  const panel=si('dialog','sl-lineup'),icon=slTitleStack().icon;
+  const mode=cold?'冷链抢运':settings.mode==='holdout'?'无尽固守':'任务行动';
+  const two=()=>cold||count>1;
+  const button=(css,html)=>{
+    const el=si('button',css,html);el.type='button';return el
+  };
+  panel.setAttribute('aria-labelledby','lu-title');
+  panel.setAttribute('aria-describedby','lu-help');
+  panel.innerHTML='<header><div class="lu-title">'+icon('crew')+
+    '<h2 id="lu-title" tabindex="-1" autofocus>小队编成</h2><small aria-live="polite"></small></div>'+
+    '<div class="sl-count" role="group" aria-label="出发人数"></div></header>'+
+    '<section class="lu-squad"><div class="lu-head"><span>行动队员</span><span>角色</span><span>职业标配</span><span>自选装备</span></div>'+
+    '<div class="sl-rows"></div></section>'+
+    '<section class="lu-picker" hidden><nav aria-label="筛选自选装备"></nav><div class="lu-grid"></div></section>'+
+    '<footer><p id="lu-help" aria-live="polite"></p><button type="button" value="cancel">取消</button>'+
+    '<button type="button" value="ok">确认编队'+icon('deploy')+'</button></footer>';
+  const find=sel=>panel.querySelector(sel),counts=find('.sl-count'),rows=find('.sl-rows');
+  const title=find('h2'),note=find('.lu-title small'),help=find('#lu-help');
+  const cancel=find('[value=cancel]'),confirm=find('[value=ok]'),picker=find('.lu-picker');
+  const grid=find('.lu-grid'),tabs=find('.lu-picker nav'),plan=find('.lu-squad');
+  function item(parent,art,style){
+    const e=rc6ByKey.get(art),phase=e.group===5,short=style==='list'?e.name:e.kind;
+    parent.dataset.art=art;
+    const pic=si('img');pic.alt='';pic.draggable=false;
+    pic.src=rc6Icon(art,config.tune[art]?.optic);
+    const description=si('span','lu-item-name','<b>'+e.code+'</b><small>'+short+
+      (phase?'<em>榴弹</em>':'')+'</small>');
+    parent.replaceChildren(pic,description);
+    parent.title=e.code+' '+e.name+' · '+e.kind+(phase?' · 支持相位榴弹':'');
+  }
+  function choose(i){
+    const first=slCrewStandard[roles[i]],current=picks[i];
+    editing=i;counts.hidden=plan.hidden=confirm.hidden=true;picker.hidden=false;
+    title.textContent='自选装备';note.textContent=names[i]+'　/　'+slRoleIndex.get(roles[i]).name;
+    help.textContent='点选后返回编队。标有「榴弹」的装备可使用相位榴弹。';
+    cancel.textContent='返回编队';
+    const filters=[['全部',()=>true],['常用',e=>config.ids.includes(e.key)],['榴弹',e=>e.group===5],
+      ['步枪',e=>e.group!==5&&e.type==='rifle'&&e.group!==1],['精确',e=>e.type==='railgun'],
+      ['其他',e=>e.group===1||['pistol','shotgun','lmg'].includes(e.type)]];
+    const priority=e=>e.key===current?-1:config.ids.includes(e.key)?0:1;
+    const list=rc6Catalog.filter(e=>e.key!==first).sort((a,b)=>priority(a)-priority(b));
+    function filter(active,test){
+      for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab===active));
+      grid.replaceChildren();
+      for(const e of list.filter(test)){
+        const b=button('lu-option');
+        item(b,e.key,'list');
+        b.setAttribute('aria-label',b.title);
+        b.setAttribute('aria-pressed',String(e.key===current));
+        b.onclick=()=>{picks[i]=e.key;back()};
+        grid.append(b)
+      }
+      grid.scrollTop=0
+    }
+    tabs.replaceChildren();
+    for(const [label,test] of filters){
+      const b=button('',label);
+      b.onclick=()=>filter(b,test);tabs.append(b)
+    }
+    filter(tabs.firstChild,filters[0][1]);tabs.firstChild.focus({preventScroll:true})
+  }
+  function back(){
+    const id=editing;editing=-1;
+    counts.hidden=plan.hidden=confirm.hidden=false;picker.hidden=true;
+    cancel.textContent='取消';title.textContent='小队编成';
+    const scroll=plan.scrollTop;draw();plan.scrollTop=scroll;
+    rows.children[id].querySelector('.lu-loadout').focus({preventScroll:true})
+  }
+  function draw(){
+    for(const btn of counts.children)btn.setAttribute('aria-pressed',String(+btn.value===count));
+    note.textContent=mode+'　/　'+(count===1?'独自出发':(count-1)+' 名 AI 队友');
+    panel.classList.toggle('lu-solo',!two());
+    help.textContent=two()?'标配随角色变化，点右侧装备可更换第二把。':'单人行动沿用「角色配装」中的五个装备位。';
+    rows.replaceChildren();
+    for(let i=0;i<count;i++){
+      const row=si('div'),who=names[i];
+      const badge=si('span','lu-member','<i>0'+(i+1)+'</i>'+slCrewPortrait(roles[i])+
+        '<b>'+who+'</b><small>'+(i?'AI':'队长')+'</small>');
+      row.append(badge);
+      const base=si('span','lu-issued'),pick=button('lu-loadout');
+      function redraw(){
+        const first=slCrewStandard[roles[i]];
+        if(picks[i]===first)picks[i]=slCrewPair(roles[i],i,settings,config)[1];
+        item(base,first);item(pick,picks[i]);pick.insertAdjacentHTML('beforeend',icon('arrow'));
+        pick.setAttribute('aria-label',who+' 更换自选装备，当前 '+pick.title)
+      }
+      if(i){
+        const group=si('span','lu-choice'),prev=button('lu-prev',icon('arrow'));
+        const next=button('sl-job','<span></span>'+icon('arrow'));
+        prev.setAttribute('aria-label',who+' 上一个角色');
+        function step(dir){
+          if(dir){
+            const options=slHeroRoster.map(r=>r.id).filter(id=>id===roles[i]||!roles.slice(0,count).includes(id));
+            const role=options[(options.indexOf(roles[i])+dir+options.length)%options.length];
+            const duplicate=roles.indexOf(role);
+            if(duplicate>=count)roles[duplicate]=roles[i];
+            roles[i]=role;
+            badge.querySelector('.sl-portrait').outerHTML=slCrewPortrait(role);
+            redraw()
+          }
+          const name=slRoleIndex.get(roles[i]).name;
+          next.querySelector('span').textContent=name;
+          next.setAttribute('aria-label',who+' '+name+'，切换角色')
+        }
+        prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+        group.onkeydown=ev=>{
+          if(ev.key!=='ArrowLeft'&&ev.key!=='ArrowRight')return;
+          ev.preventDefault();ev.stopPropagation();
+          if(!ev.repeat)step(ev.key==='ArrowLeft'?-1:1)
+        };
+        group.append(prev,next);row.append(group);step(0)
+      }else{
+        const leader=si('span','sl-job','<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 9V6a4 4 0 0 1 8 0v3M4 9h12v9H4zm6 3v3"/></svg>');
+        leader.append(slRoleIndex.get(roles[i]).name);row.append(leader)
+      }
+      if(two()){
+        pick.onclick=()=>choose(i);redraw();row.append(base,pick)
+      }else row.append(si('span','lu-armory','沿用角色配装　·　5 件'));
+      rows.append(row)
+    }
+  }
+  for(let i=1;i<=4;i++){
+    const btn=button('',i===1?'单人':i+' 人');btn.value=i;
+    btn.onclick=()=>{count=i;draw()};counts.append(btn)
+  }
+  confirm.onclick=()=>{
+    settings[key]=count;settings.crewPicks=picks;settings.crewRoles=roles;
+    delete settings.crewSlots;cc(settings);refresh();panel.close()
+  };
+  cancel.onclick=()=>editing<0?panel.close():back();
+  panel.oncancel=ev=>{if(editing>=0){ev.preventDefault();back()}};
+  panel.onclose=()=>{squad.settingUp=false;panel.remove()};
+  draw();squad.settingUp=true;
+  (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(panel);
+  panel.showModal()
 }
 // A seated rig uses the role's existing bind-space suit and field lighting.
 // The rigid parts share a single draw. Keep the source geometry immutable so
@@ -45024,7 +45732,8 @@ function slCrewSeat(T,actor,mobile){
   sources.forEach((g,index)=>{
     const size=g.attributes.position.count;
     joints.fill(index,base,base+size);
-    for(const i of g.index.array)indices[indexOffset++]=base+i;
+    const src=g.index.array;
+    for(let i=0;i<src.length;i++)indices[indexOffset++]=base+src[i];
     base+=size;
   });
   geometry.setAttribute('joint',new T.BufferAttribute(joints,1));
@@ -45046,15 +45755,7 @@ function slCrewSeat(T,actor,mobile){
         vec4 w=modelMatrix*jointMatrix*vec4(position,1.);
         W=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;
       }`,
-    // The chase camera sees the rear of the helmets. Match a pair of narrow
-    // reflective tabs to each role's visor colour, above the headrests.
-    fragmentShader:skin.fragmentShader.replace('#include <tonemapping_fragment>',`
-      float tape=max(abs(abs(P.x)-19.)-15.,abs(P.y+.12*abs(P.x)-790.)-5.);
-      float edgeWidth=clamp(.5*fwidth(tape),.75,6.);
-      float tag=(1.-smoothstep(-edgeWidth,edgeWidth,tape))*smoothstep(16.,28.,-P.z);
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,1.28*slTrim,tag);
-      #include <tonemapping_fragment>
-    `)
+    fragmentShader:skin.fragmentShader
   });
   const rider=new T.Mesh(geometry,material),root=actor.root;
   rider.name='SL_Rover / '+actor.role;rider.visible=false;
@@ -45096,7 +45797,7 @@ function slCrewSeat(T,actor,mobile){
       place('boot'+side,v(s*82,82,0),foot,rot(rear?0:-.18,s*.07));
     }
   }
-  function torso(m,car,time){
+  function torso(m,car,time,viewing){
     const driving=m.seat===0&&m.alive,steer=car.steering||0;
     const t=time+1.64*m.id,breath=1.3*Math.sin(t*1.9);
     const sway=Math.min(1,Math.abs(car.speed)*.12)*Math.sin(time*12.2);
@@ -45107,8 +45808,12 @@ function slCrewSeat(T,actor,mobile){
     const at=(x,y)=>v(x,y-500,0).applyQuaternion(spine).add(chest);
     place('chest',anchor,chest,spine);
     place('pack',anchor,chest,spine);
+    // Follow the selected occupant's look input within a natural neck arc.
+    // Sine stays continuous when the orbit wraps between +pi and -pi.
     const glance=driving?-.31*steer:.19*Math.sin(t*.85)+(m.seat%2?-.18:.18);
-    place('head',v(0,698,0),at(0,698),rot(m.alive?.035+.012*breath:.62,glance,tilt));
+    const orbit=viewing?.62*Math.sin(m.yaw-car.yaw):0;
+    const nod=viewing?Math.max(-.23,Math.min(.30,-.45*(m.pitch+.16))):0;
+    place('head',v(0,698,0),at(0,698),rot(m.alive?.035+.012*breath+nod:.62,glance+orbit,tilt));
     for(const s of [-1,1]){
       const side=s<0?'R':'L',shoulder=at(s*108,663);
       // Both palms slide along the tilted rim at full lock. Passengers rest
@@ -45141,7 +45846,7 @@ function slCrewSeat(T,actor,mobile){
     root.rotateY(Math.PI);
     if(changed||time>=refresh||m.alive!==alive){
       alive=m.alive;refresh=time+(seat===0?0:mobile?.07:.04);
-      torso(m,car,time);
+      torso(m,car,time,m.alive&&scene.squad?.active===m);
       scene.player=m;
       actor.environment(scene,time,1);
     }
@@ -45154,6 +45859,31 @@ function slCrewSeat(T,actor,mobile){
   }
   return {show,leave,dispose(){rider.removeFromParent();geometry.dispose();material.dispose()}};
 }
+// The two visible escorts start in the outer thirds of the frame. Space
+// behind either shoulder stays clear, including when the view is mirrored.
+// Narrow alleys have an inner option, then the controller's radial fallback.
+const slCrewSpacing=[
+  [],
+  [[-2.65,2.22],[-2.27,1.38],[-1.76,.6],[-1.7,-.52]],
+  [[2.76,1.56],[2.52,1.03],[2.12,.52],[1.72,-.37]],
+  [[-1.49,-2.53],[1.49,-2.53],[0,-3.08],[0,-2.76]]
+];
+function slCrewSpot(nav,origin,slot,yaw,out,accept){
+  const sn=Math.sin(yaw),cs=Math.cos(yaw);
+  for(const [side,ahead] of slCrewSpacing[slot]){
+    out.set(origin.x+cs*side-sn*ahead,origin.y,origin.z-sn*side-cs*ahead);
+    if(nav.isWalkable(out.x,out.z)&&nav.clearLine(origin,out)&&(!accept||accept(out)))return out;
+  }
+  return null;
+}
+function slCrewSpawn(n,origin,id,yaw,members){
+  if(!id)return origin.clone();
+  return slCrewSpot(n.physics.nav,origin,id,yaw,new K,point=>{
+    point.y=n.physics.groundHeight(point.x,point.z,origin.y+.28);
+    return Math.abs(point.y-origin.y)<.4&&!members.some(m=>m.pos.distanceToSquared(point)<1.4**2);
+  });
+}
+
 // Field-only roster. Reuse the same animated joints as the playable hero.
 // Nearby AI use a clustered mesh instead of drawing three extra hero meshes.
 // Keep normals, palette seams and material bands on the surviving corners.
@@ -45164,11 +45894,15 @@ function slCrewMesh(T,source,step){
   // The first point in a cell can be an outlier on the far edge of a
   // bevel. Preserve the centre of each suit patch and keep hard normals
   // and finish seams per corner instead of tearing the surface into spikes.
+  const tint=source.attributes.tint?.array;
   const centres=source.attributes.coat?new Float32Array(p.length):null;
   const samples=centres&&new Uint32Array(representative.length);
   for(let i=0,j=0;j<p.length;i++,j+=3){
     const x=Math.round(p[j]/step),y=Math.round(p[j+1]/step),z=Math.round(p[j+2]/step);
-    const id=x+4096*(y+4096*z);
+    // Keep the coloured inset, the shell around it and the fabric beneath
+    // on separate surfaces. Folding them into one cell causes z-fighting.
+    const pigment=centres?tint[j]+256*tint[j+1]:0;
+    const id=x+2048*(y+2048*(z+2048*pigment));
     let selected=cells.get(id);
     if(selected===undefined)cells.set(id,selected=i);
     representative[i]=selected;
@@ -45211,8 +45945,9 @@ function slCrewMesh(T,source,step){
 
 function slCrewAI(n,squad){
   const T=n.THREE,world=n.physics,nav=world.nav;
-  const roster=new Map(),meshes=new Map();
+  const roster=new Map(),meshes=new Map(),pins=[];
   squad.packFor=m=>roster.get(m)?.actor?.parts.pack;
+  squad.controlParts=m=>roster.get(m)?.actor?.control;
   const scene=Object.create(n); // slHeroLighting samples the actor's own position.
   const end=new K,low=new K,high=new K,spot=new K,from=new K,direction=new K;
   const mobile=n.quality.name==='low'||n.input.touch;
@@ -45262,25 +45997,65 @@ function slCrewAI(n,squad){
     return meshes.get(key);
   }
   function makeActor(mate){
-    const actor=slHeroModel(T,true);
-    actor.setRole(mate.role);
+    const actor=slHeroModel(T,true,null,null,mate.role);
+    actor.control=mobile?{}:null;
+    actor.levels=[];
     // Keep the same mesh on both sides of boarding. The open cockpit puts
     // the helmet, shoulders and hands close to the camera even on phones.
-    const detail=mobile?.82:n.quality.name==='medium'?.56:.36;
+    const detail=mobile?.78:n.quality.name==='medium'?.53:.33;
     for(const [key,part] of Object.entries(actor.parts)){
+      // Its shader indexes the finger islands by the original gl_VertexID.
+      if(key==='handL')continue;
       const original=part.geometry;
-      const unit=key==='head'||key.startsWith('hand')?6:/^(boot|shin|pack)/.test(key)?15:10;
+      const unit=key==='head'||key.startsWith('hand')?6:key==='pack'?11:/^(boot|shin)/.test(key)?15:10;
       part.geometry=lite(original.userData.roleToken||key,original,unit*detail);
-      if(part.geometry!==original)slReleasePart(original);
+      // Switching control previously decoded the new role in the same
+      // frame, then threw it away on the next switch. Keep a reference to
+      // each already-decoded original needed by the shoulder camera. Phones
+      // retain only the head and pack, reusing the existing near LOD elsewhere.
+      if(part.geometry!==original){
+        if(mobile&&key!=='head'&&key!=='pack'){
+          actor.control[key]=part.geometry;
+          if(!part.geometry.boundingBox)part.geometry.computeBoundingBox();
+          slReleasePart(original);
+        }else if(original.userData.roleToken)pins.push(original);
+      }
+      if(part.geometry.index.count>3000)
+        actor.levels.push({part,near:part.geometry,step:unit*(mobile?2.15:1.64)});
     }
     actor.root.scale.setScalar(1.86/820);
     actor.root.visible=false;
     n.scene.add(actor.root);
     return actor;
   }
+  // Build at most one extra part per tick, only for members who actually
+  // leave the near area. Near copies are also the source for the merged seats.
+  let lodBudget=0;
+  const begin=mobile?9:15,back=begin-2;
+  function detailFor(s,d){
+    const radius=s.distant?back:begin;
+    const distant=d>radius*radius;
+    if(!distant&&!s.distant)return;
+    s.distant=distant;
+    for(const slot of s.actor.levels){
+      if(distant&&!slot.far){
+        const key='far:'+slot.near.uuid;
+        if(!meshes.has(key)){
+          if(!lodBudget)continue;
+          lodBudget--;
+        }
+        slot.far=lite(key,slot.near,slot.step);
+      }
+      slot.part.geometry=distant?slot.far:slot.near;
+    }
+  }
+  function fieldMesh(geo){
+    if(!geo.boundingSphere)geo.computeBoundingSphere();
+    return lite(geo.uuid,geo,Math.max(.001,geo.boundingSphere.radius/(mobile?43:62)));
+  }
   function equip(mate,state){
     const actor=state.actor;
-    const rig=n.weapon.rigs?.[mate.kit?.current],mesh=mate.alive&&rig?.blackTide;
+    const rig=squad.rigFor?.(mate)??n.weapon.rigs?.[mate.kit?.current],mesh=mate.alive&&rig?.blackTide;
     if(!mesh){
       if(state.gear){actor.equip(null,null,null);state.gear=null}
       return;
@@ -45288,28 +46063,48 @@ function slCrewAI(n,squad){
     if(state.gear===mesh.geometry)return;
     state.gear=mesh.geometry;
     actor.equip(mesh.geometry,rig.rc6entry,mesh.material);
-    const geo=mesh.geometry;
-    if(!geo.boundingSphere)geo.computeBoundingSphere();
-    actor.item.geometry=lite(geo.uuid,geo,Math.max(.001,geo.boundingSphere.radius/(mobile?43:62)));
+    actor.item.geometry=fieldMesh(mesh.geometry);
   }
 
   // Composite after the game post-process. On phones the scene may render
   // at 70% scale, but crew IDs should remain crisp at the native UI scale.
-  function badge(){
+  function badge(m){
     const el=document.createElement('div');
     el.className='sl-crew-label';
     el.setAttribute('aria-hidden','true');
     el.style.cssText='position:absolute;top:0;left:0;pointer-events:none;white-space:nowrap;'+
-      'background:#071d2bd9;letter-spacing:.04em;padding:1px 6px;border-radius:2px;'+
-      'border-bottom:2px solid currentColor;font:700 12px/16px var(--f-mono),sans-serif';
+      'background:linear-gradient(100deg,#071d2bee,#071d2bbe);letter-spacing:.04em;'+
+      'padding:1px 6px;border-radius:2px;border-bottom:1px solid currentColor;'+
+      'box-shadow:0 2px 5px #0014203d;font:700 12px/16px var(--f-mono),sans-serif';
     const tick=document.createElement('i');
     tick.style.cssText='position:absolute;top:100%;left:50%;transform:translateX(-50%);'+
-      'border:5px solid transparent;border-top-color:currentColor';
-    const label=document.createElement('span');
-    el.append(label,tick);el.hidden=true;
-    return {el,label,value:'',x:0,y:0};
+      'border:4px solid transparent;border-top-color:currentColor';
+    const code=document.createElement('b'),label=document.createElement('span');
+    label.style.color='#f4faff';
+    el.append(code,label,tick);el.hidden=true;
+    const color=['','#65e8b6','#61d1ff','#ffda68','#ff8766','#c7b2ff','#ffaa53'][Number(m.role)];
+    code.textContent=String(m.id+1).padStart(2,'0');
+    return {el,label,color,value:null,x:0,y:0};
   }
-  const projected=new K,placed=[];
+  // The simulation runs before the camera moves. Use this frame's resolved
+  // shoulder after the collision sweep, even immediately after switching.
+  // A small release margin stops a stationary companion blinking on and off.
+  squad.frameCrew=function(camera){
+    if(!squad.enabled||!roster.size)return;
+    const eye=camera.position,dx=n.player.eye.x-eye.x,dz=n.player.eye.z-eye.z;
+    const reach=dx*dx+dz*dz;
+    for(const [m,s] of roster){
+      if(m.seat>=0||m===squad.active||m.retired||!s.inRange)continue;
+      const x=m.pos.x-eye.x,z=m.pos.z-eye.z,y=eye.y-m.pos.y;
+      const margin=s.obscured?.16:0;
+      const t=reach>.1?clamp((x*dx+z*dz)/reach,0,1):0;
+      const body=(x-dx*t)**2+(z-dz*t)**2;
+      s.obscured=y>-.4&&y<(m.alive?2.26:1.76)&&
+        (x*x+z*z<(1.04+margin)**2||body<(.59+margin)**2);
+      s.actor.root.visible=!s.obscured;
+    }
+  };
+  const projected=new K,labelPosition=new K,placed=[];
   squad.drawLabels=function(container){
     if(!squad.enabled||!roster.size)return;
     const camera=n.hero12?.hudCamera||n.camera;
@@ -45319,18 +46114,19 @@ function slCrewAI(n,squad){
       const badge=s.badge,{el}=badge;
       const visible=n.game.state==='playing'&&m!==squad.active&&s.actor?.root.visible&&m.seat<0&&!m.retired;
       if(!visible){el.hidden=true;continue}
-      projected.copy(m.pos);projected.y+=m.down>0?1.58:2.01;
-      const blocked=!world.lineOfSight(camera.position,projected);
-      projected.project(camera);
-      if((blocked&&!m.down)||projected.z>1||projected.z<0||Math.abs(projected.x)>.9||Math.abs(projected.y)>.85){
+      labelPosition.copy(m.pos);labelPosition.y+=m.down>0?1.58:2.01;
+      projected.copy(labelPosition).project(camera);
+      if(projected.z>1||projected.z<0||Math.abs(projected.x)>.9||Math.abs(projected.y)>.85){
         el.hidden=true;continue;
       }
+      const blocked=!world.lineOfSight(camera.position,labelPosition);
+      if(blocked&&!m.down){el.hidden=true;continue}
       if(!el.parentElement)container.appendChild(el);
-      const code=String(m.id+1).padStart(2,'0');
-      const text=m.down>0?code+' +'+Math.ceil(m.down)+'s':innerHeight>510?code+' '+m.name:code;
+      const text=m.down>0?' +'+Math.ceil(m.down)+'s':innerHeight>510?' '+m.name:'';
       if(badge.value!==text){
-        badge.label.textContent=badge.value=text;
-        el.style.color=m.down>0?'#ffbf69':'#a2f5e9';
+        badge.label.textContent=text;
+        el.style.color=m.down>0?'#ffbf69':badge.color;
+        badge.value=text;
       }
       const x=Math.round((projected.x+1)*innerWidth*.5);
       let y=Math.round((1-projected.y)*innerHeight*.5);
@@ -45347,9 +46143,22 @@ function slCrewAI(n,squad){
     }
   };
   function enlist(m){
-    const state={badge:badge(),actor:makeActor(m),phase:m.id,run:0,walk:0,air:0,turn:0,sx:0,sz:1,
+    const state={badge:badge(m),actor:makeActor(m),phase:m.id,run:0,walk:0,air:0,turn:0,sx:0,sz:1,
       route:null,goal:new K,planning:0,mode:'',way:0,pose:0,
-      enemy:null,enemyId:null,check:0,cooldown:.52+m.id*.18,kick:0};
+      enemy:null,enemyId:null,check:0,cooldown:.52+m.id*.18,kick:0,combat:.28,crouch:0};
+    // Assemble the shared seat buffers during deployment. A boarding event
+    // updates the pose only, even when the entire team gets in at once.
+    if(squad.car)state.rider=slCrewSeat(T,state.actor,mobile);
+    // The player can hand back either outfit. Prepare the other display
+    // mesh and animation bindings before attaching the current outfit.
+    for(const slot of m.kit?.slots||[]){
+      if(slot.id===m.kit.current)continue;
+      const rig=n.weapon.crewRig?.(slot.art),mesh=rig?.blackTide;
+      if(!mesh)continue;
+      state.actor.equip(mesh.geometry,rig.rc6entry,mesh.material);
+      fieldMesh(mesh.geometry);
+      state.actor.equip(null,null,null);
+    }
     equip(m,state);
     roster.set(m,state);
     return state;
@@ -45357,14 +46166,17 @@ function slCrewAI(n,squad){
   function clear(){
     unsubscribe?.();unsubscribe=null;
     for(const s of roster.values()){
+      detailFor(s,0);
       s.rider?.dispose();
       s.actor?.dispose();
       s.badge.el.remove();
     }
     for(const geo of meshes.values())geo.dispose();
+    for(const original of pins)slReleasePart(original);
+    pins.length=0;
     roster.clear();meshes.clear();
     for(const enemy of n.enemies.list)enemy.crewFocus=null;
-    time=0;leader=null;squad.attacker=null;placed.length=0;delete scene.player;
+    time=0;lodBudget=0;leader=null;squad.attacker=null;placed.length=0;delete scene.player;
   }
   function reset(){
     clear();
@@ -45393,14 +46205,15 @@ function slCrewAI(n,squad){
       // When the leader is in a vehicle, leave the boarding areas clear.
       const count=squad.members.length,slot=(m.id-squad.active.id+count)%count;
       const riding=squad.active.seat>=0;
-      const side=(slot===1?-1:slot===2?1:0)*(riding?3.3:2.35);
-      const back=side ? (riding?3.3:-1.7) : 4.1;
-      const sin=Math.sin(heading),cos=Math.cos(heading);
-      goal.copy(n.player.pos);
-      goal.x+=side*cos+back*sin;goal.z+=back*cos-side*sin;
       stop=.63;
-      if(!nav.isWalkable(goal.x,goal.z)||(!riding&&!nav.clearLine(n.player.pos,goal))){
-        goal.copy(n.player.pos);stop=riding?3.6:1.6;
+      if(riding){
+        const side=slot===1?-3.3:slot===2?3.3:0,back=side?3.3:4.1;
+        const sin=Math.sin(heading),cos=Math.cos(heading);
+        goal.copy(n.player.pos);
+        goal.x+=side*cos+back*sin;goal.z+=back*cos-side*sin;
+        if(!nav.isWalkable(goal.x,goal.z)){goal.copy(n.player.pos);stop=3.6}
+      }else if(!slCrewSpot(nav,n.player.pos,slot,heading,goal)){
+        goal.copy(n.player.pos);stop=1.6;
       }
     }
     const distance=gap(pos,goal);
@@ -45481,9 +46294,10 @@ function slCrewAI(n,squad){
   // no player inventory and must not be credited as an individual score.
   function support(m,s,dt){
     s.kick*=Math.exp(-dt*13);s.cooldown=Math.max(0,s.cooldown-dt);s.check-=dt;
-    if(!m.alive||m.busy||m.destination||m.kit?.animation){s.enemy=null;s.check=0;return}
+    if(!m.alive||m.busy||m.kit?.animation){s.enemy=null;s.check=0;s.turn=approach(s.turn,0,12,dt);return}
+    if(m.destination){s.enemy=null;s.check=0}
     if(s.enemy&&(!s.enemy.alive||s.enemy.id!==s.enemyId))s.enemy=null;
-    if(s.check<=0){
+    if(!m.destination&&s.check<=0){
       s.check=.25+.035*m.id;
       let best=22*22;
       s.enemy=null;
@@ -45503,7 +46317,11 @@ function slCrewAI(n,squad){
     else if(m.order==='follow')yaw=heading;
     const angle=turn(m.yaw,yaw);
     s.turn=approach(s.turn,clamp(-angle*2,-1,1),12,dt);
-    m.yaw+=clamp(angle,-dt*5,dt*5);
+    const swivel=clamp(angle,-dt*5,dt*5);
+    m.yaw+=swivel;
+    // Stationary turns still move the feet. Use the hero's pivot cadence
+    // so that a quarter-turn is a short shuffle rather than a sliding sole.
+    s.phase=(s.phase+Math.PI*Math.min(Math.abs(swivel),4.2*dt)*(1-s.walk)*(1-s.air)/.9)%(Math.PI*2);
     m.pitch=approach(m.pitch,clamp(pitch,-1,1),9,dt);
     if(s.enemy&&s.cooldown<=0&&Math.abs(angle)<.24&&canAssist(m,s.enemy)){
       from.copy(m.eye);from.y-=.18;
@@ -45521,6 +46339,7 @@ function slCrewAI(n,squad){
     // passenger needs exactly the same seated figure as a computer teammate.
     if(m.seat>=0&&!m.retired&&squad.car){
       if(!s.riding){
+        detailFor(s,0);
         s.riding=true;s.badge.el.hidden=true;
         s.actor.equip(null,null,null);s.gear=null;
         s.rider??=slCrewSeat(T,s.actor,mobile);
@@ -45533,25 +46352,29 @@ function slCrewAI(n,squad){
     }
     const hidden=m===squad.active||m.retired;
     const d=m.pos.distanceToSquared(n.player.pos);
-    if(hidden||d>range*range){
+    s.inRange=!hidden&&d<=range*range;
+    if(!s.inRange){
+      s.obscured=false;
       s.actor.root.visible=false;
       s.badge.el.hidden=true;
       return;
     }
     const actor=s.actor;
-    const camera=n.hero12?.active?n.hero12.cameraPos:n.player.eye;
-    const near=Math.hypot(camera.x-m.pos.x,camera.z-m.pos.z)<.66;
-    actor.root.visible=!near;
+    detailFor(s,d);
+    actor.root.visible=true;
     actor.root.position.copy(m.pos);
     actor.root.rotation.y=Math.PI+m.yaw;
-    if(near)return;
+    const aim=m.alive?(s.enemy?1:.28):0,bend=m.alive?(m.busy?.85:m.crouching&&m.order==='hold'?1:0):1;
+    s.combat=dt?approach(s.combat,aim,12,dt):aim;
+    s.crouch=dt?approach(s.crouch,bend,14,dt):bend;
     s.pose-=dt;
     if(dt&&s.pose>0&&s.alive===m.alive)return;
-    s.pose=d>400 ? .105 : d>100 ? .054 : 0;s.alive=m.alive;
+    const resting=!s.enemy&&!m.busy&&!m.kit?.animation&&s.walk<.02&&Math.abs(s.turn)<.02&&s.air<.02;
+    s.pose=d>400 ? .105 : d>100 ? .054 : resting&&mobile ? .04 : 0;s.alive=m.alive;
     equip(m,s);
     const animation=m.alive&&m.kit?.animation;
-    actor.pose({time:time+m.id*.48,combat:m.alive?(s.enemy?1:.28):0,
-      pitch:m.alive?m.pitch:-.76,crouch:m.alive?(m.busy ? .85 : 0):1,
+    actor.pose({time:time+m.id*.48,combat:s.combat,
+      pitch:m.alive?m.pitch:-.76,crouch:s.crouch,
       reload:animation?.T>0?animation.t/animation.T:0,reloadWeight:animation?1:0,empty:!!animation?.empty,
       phase:s.phase,walk:m.alive?s.walk:0,run:s.run,strideX:s.sx,strideZ:s.sz,
       turn:s.turn,air:s.air,hurt:m.alive?0:1,kick:s.kick});
@@ -45572,7 +46395,7 @@ function slCrewAI(n,squad){
     if(!squad.enabled||!squad.active||dt<=0||n.game.state!=='playing')return;
     if(squad.members.length<2&&!squad.seated&&!roster.size)return;
     if(leader!==squad.active)sync();
-    time+=dt;
+    time+=dt;lodBudget=1;
     if(n.player.speed>.5||squad.active.seat>=0)heading+=turn(heading,n.player.yaw)*Math.min(1,dt*3.8);
     for(const m of squad.members){
       const s=roster.get(m)||enlist(m);
@@ -45635,49 +46458,82 @@ function slCrewTruckMesh(T){
   }};
 }
 
-// Walking navigation has insufficient clearance. Build a 0.5 m grid only
-// when routing, with space for a full turn, including the cell diagonals.
-function slCrewTruckPath(world,from,target){
+// Parked vehicles invalidate the pedestrian grid, but not the roads. Keep
+// one clearance map per world, including a snapshot of movable obstacles.
+const slTruckRoads=new WeakMap();
+function slTruckBlocker(b){
+  return b.tag!=='crew/rover'&&!b.bulletOnly&&b.max.y>.24&&b.min.y<=2.04
+}
+function slTruckGrid(world){
   const {w,h,cell,minX,minZ}=world.nav._grid(),r=2.68;
+  const old=slTruckRoads.get(world);
+  if(old&&old.w===w&&old.h===h&&old.cell===cell&&old.minX===minX&&old.minZ===minZ){
+    const bounds=old.bounds;
+    let j=0,changed=false;
+    for(const b of world.boxes){
+      if(!slTruckBlocker(b))continue;
+      if(bounds[j++]!==b.min.x||bounds[j++]!==b.min.z||bounds[j++]!==b.max.x||bounds[j++]!==b.max.z){
+        changed=true;break;
+      }
+    }
+    if(!changed&&j===bounds.length)return old;
+  }
+  const bounds=[],roads=new Int32Array(w*h).fill(-1);
   const col=x=>Math.round((x-minX)/cell), row=z=>Math.round((z-minZ)/cell);
-  const xOf=i=>minX+i%w*cell,zOf=i=>minZ+Math.floor(i/w)*cell;
-  const prev=new Int32Array(w*h).fill(-1), queue=new Int32Array(w*h);
-  for(let i=0;i<w*h;i++){
-    const x=i%w,z=Math.floor(i/w);
-    if(Math.min(x,z,w-x,h-z)*cell<r)prev[i]=-2;
+  const margin=Math.ceil(r/cell);
+  roads.fill(-2,0,w*margin);roads.fill(-2,w*(h-margin+1));
+  for(let i=margin*w;i<w*(h-margin+1);i+=w){
+    roads.fill(-2,i,i+margin);
+    roads.fill(-2,i+w-margin+1,i+w);
   }
   for(const b of world.boxes){
-    if(b.tag==='crew/rover'||b.bulletOnly||b.max.y<=.24||b.min.y>2.04)continue;
+    if(!slTruckBlocker(b))continue;
+    bounds.push(b.min.x,b.min.z,b.max.x,b.max.z);
     const loX=Math.max(0,col(b.min.x-r)),hiX=Math.min(w-1,col(b.max.x+r));
     const loZ=Math.max(0,row(b.min.z-r)),hiZ=Math.min(h-1,row(b.max.z+r));
     for(let j=loZ;j<=hiZ;j++){
       const z=minZ+j*cell,dz=Math.max(0,b.min.z-z,z-b.max.z);
       for(let i=loX;i<=hiX;i++){
         const x=minX+i*cell,dx=Math.max(0,b.min.x-x,x-b.max.x);
-        if(dx*dx+dz*dz<r*r)prev[j*w+i]=-2;
+        if(dx*dx+dz*dz<r*r)roads[j*w+i]=-2;
       }
     }
   }
+  const grid={w,h,minX,minZ,cell,roads,bounds,prev:new Int32Array(w*h),queue:new Int32Array(w*h)};
+  slTruckRoads.set(world,grid);
+  return grid;
+}
+function slCrewTruckPath(world,from,target){
+  const grid=slTruckGrid(world),{w,cell,minX,minZ,roads,prev,queue}=grid;
+  const col=x=>Math.round((x-minX)/cell),row=z=>Math.round((z-minZ)/cell);
+  const xOf=i=>minX+i%w*cell,zOf=i=>minZ+Math.floor(i/w)*cell;
   const start=row(from.z)*w+col(from.x);
-  if(prev[start]!==-1)return null;
-  let count=1,end=-1,best=5;
+  if(roads[start]!==-1)return null;
+  // A driver handover often resumes this same route. Return new waypoints
+  // because the AI consumes the array as it travels.
+  const last=grid.last;
+  if(last&&last.start===start&&last.x===target.x&&last.z===target.z)
+    return last.route.map(p=>p.clone());
+  prev.set(roads);
+  let count=1,end=-1,best=25;
   queue[0]=prev[start]=start;
   for(let j=0;j<count;j++){
     const key=queue[j],dx=xOf(key)-target.x,dz=zOf(key)-target.z;
-    const distance=Math.sqrt(dx*dx+dz*dz);
-    if(distance>=2.48&&distance<best){best=distance;end=key}
-    for(const step of [1,-1,w,-w]){
-      const next=key+step;
-      if(prev[next]===-1){prev[next]=key;queue[count++]=next}
-    }
+    const d2=dx*dx+dz*dz;
+    if(d2>=2.48*2.48&&d2<best){best=d2;end=key}
+    // The blocked border guarantees that all four neighbours exist.
+    if(prev[key+1]===-1){prev[key+1]=key;queue[count++]=key+1}
+    if(prev[key-1]===-1){prev[key-1]=key;queue[count++]=key-1}
+    if(prev[key+w]===-1){prev[key+w]=key;queue[count++]=key+w}
+    if(prev[key-w]===-1){prev[key-w]=key;queue[count++]=key-w}
   }
   if(end<0)return null;
   const ids=[end],route=[];
   while(ids[ids.length-1]!==start)ids.push(prev[ids[ids.length-1]]);
   function clear(a,b){
-    const dx=xOf(b)-xOf(a),dz=zOf(b)-zOf(a),steps=Math.ceil(Math.hypot(dx,dz)*4);
+    const x=xOf(a),z=zOf(a),dx=xOf(b)-x,dz=zOf(b)-z,steps=Math.ceil(Math.hypot(dx,dz)*4);
     for(let i=1;i<steps;i++){
-      const key=row(zOf(a)+dz*i/steps)*w+col(xOf(a)+dx*i/steps);
+      const key=row(z+dz*i/steps)*w+col(x+dx*i/steps);
       if(prev[key]<0)return false;
     }
     return true;
@@ -45688,15 +46544,17 @@ function slCrewTruckPath(world,from,target){
     route.push(new K(xOf(ids[j]),0,zOf(ids[j])));
     i=j;
   }
+  grid.last={start,x:target.x,z:target.z,route:route.map(p=>p.clone())};
   return route;
 }
 
 function slCrewVehicle(n,squad){
-  const pos=new K(),view=new K(),arm=new K(),look=new K();
+  const pos=new K(),view=new K(),arm=new K(),sight=new K(),probe=new K(),boom=5.85;
   const world=n.physics,driver=()=>squad.members.find(m=>m.seat===0)||null;
   const clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
   let model=null,speed=0,yaw=0,steer=0,route=null,destination=null;
-  let request=null,message='',braking=false,wasHuman=false,turn=0,camArm=1;
+  let request=null,message='',braking=false,wasHuman=false,turn=0,moving=false;
+  let observer=null,viewYaw=0,viewPitch=0,freeLook=0,camArm=boom,obstructed=0;
   const invitations=[],parking=[];
   const status=(msg,ok=false)=>{message=msg;return ok};
   const hint=msg=>{message=msg;n.hud?.message?.(msg,2.5)};
@@ -45723,12 +46581,19 @@ function slCrewVehicle(n,squad){
     const hx=1.079,hz=2.042,c=Math.cos(heading),s=Math.sin(heading);
     const ax=Math.abs(c),az=Math.abs(s),width=hx*ax+hz*az,depth=hx*az+hz*ax;
     if(x-width<Kn.min.x||x+width>Kn.quayX||z-depth<Kn.min.z||z+depth>Kn.max.z)return false;
-    for(const b of world.boxes){
-      if(b.tag==='crew/rover'||b.bulletOnly||b.max.y<=.24||b.min.y>2.04)continue;
-      if(x+width<b.min.x||x-width>b.max.x||z+depth<b.min.z||z-depth>b.max.z)continue;
-      const bx=(b.max.x-b.min.x)*.5,bz=(b.max.z-b.min.z)*.5;
-      const dx=x-b.min.x-bx,dz=z-b.min.z-bz;
-      if(Math.abs(dx*c-dz*s)<=hx+bx*ax+bz*az&&Math.abs(dx*s+dz*c)<=hz+bx*az+bz*ax)return false;
+    // The spatial index is padded by 2 m. Two half-length queries cover the
+    // full oriented box (each half has a 1.486 m circumradius).
+    const front=world.spatial.near(x-s*hz*.5,z-c*hz*.5,1.5);
+    const rear=world.spatial.near(x+s*hz*.5,z+c*hz*.5,1.5);
+    for(let k=0;k<(front===rear?1:2);k++){
+      const local=k?rear:front;
+      for(const b of local){
+        if(!slTruckBlocker(b))continue;
+        if(x+width<b.min.x||x-width>b.max.x||z+depth<b.min.z||z-depth>b.max.z)continue;
+        const bx=(b.max.x-b.min.x)*.5,bz=(b.max.z-b.min.z)*.5;
+        const dx=x-b.min.x-bx,dz=z-b.min.z-bz;
+        if(Math.abs(dx*c-dz*s)<=hx+bx*ax+bz*az&&Math.abs(dx*s+dz*c)<=hz+bx*az+bz*ax)return false;
+      }
     }
     return true;
   }
@@ -45751,7 +46616,8 @@ function slCrewVehicle(n,squad){
       const side=m.seat%2 ? .412 : -.412,z=m.seat>1 ? .535 : -.414;
       m.pos.set(pos.x+side*c+z*s,pos.y+.4,pos.z+z*c-side*s);
       m.eye.copy(m.pos);m.eye.y+=1.12;m.vel.set(-s*speed,0,-c*speed);
-      m.yaw=yaw;m.pitch=0;playerSync(m);
+      if(m!==squad.active||m!==observer){m.yaw=yaw;m.pitch=0}
+      playerSync(m);
     }
   }
   function release(entry){
@@ -45766,7 +46632,7 @@ function slCrewVehicle(n,squad){
     cancel();parked(false);
     for(const m of squad.members)m.seat=-1;
     model?.dispose();model=null;
-    speed=yaw=steer=turn=0;camArm=1;
+    speed=yaw=steer=turn=freeLook=obstructed=0;camArm=boom;observer=null;moving=false;
     braking=wasHuman=false;message='';destination=route=null;
   }
   function reset(spawnPos){
@@ -45774,7 +46640,12 @@ function slCrewVehicle(n,squad){
     if(!fits(pos.x,pos.z,0))return status('车位不可用，请步行前往');
     model=slCrewTruckMesh(n.THREE);n.scene.add(model.root);
     pos.y=world.groundHeight(pos.x,pos.z,.24);
-    parked(true);sync();return true;
+    parked(true);sync();
+    // Rasterise the pickup route once during deployment. The interactive
+    // request reuses it if neither the target nor the obstacles changed.
+    const pickup=squad.target();
+    if(pickup&&squad.members.length>1)slCrewTruckPath(world,pos,pickup);
+    return true;
   }
   function save(){
     if(!model)return null;
@@ -45817,15 +46688,18 @@ function slCrewVehicle(n,squad){
   function invite(){
     // A full crew fits in one car. Only nearby followers opt into a ride.
     const walkers=squad.members.filter(m=>m.seat<0&&m.alive&&m!==request?.mate);
-    const nearest=walkers.filter(m=>!m.busy&&!m.destination&&m.order!=='hold'&&m.pos.distanceToSquared(pos)<7**2)
-      .sort((a,b)=>a.pos.distanceToSquared(pos)-b.pos.distanceToSquared(pos));
+    const nearest=walkers.filter(m=>!m.busy&&!m.destination&&m.order!=='hold'&&m.pos.distanceToSquared(pos)<7**2);
+    const wait=driver()===squad.active?2.8:5;
     for(let index=1;index<=3&&nearest.length;index++){
       if(squad.members.some(m=>m.seat===index))continue;
       const point=door(index);
       if(!point)continue;
+      // Reserve the nearest free door. Sorting around the centre can make
+      // both teammates walk around the car in opposite directions.
+      nearest.sort((a,b)=>a.pos.distanceToSquared(point)-b.pos.distanceToSquared(point));
       const mate=nearest.shift();
       mate.destination=point;
-      invitations.push({mate,index,point,left:2.8});
+      invitations.push({mate,index,point,left:wait});
     }
   }
   function boarding(dt){
@@ -45870,7 +46744,8 @@ function slCrewVehicle(n,squad){
     m.seat=-1;m.pos.copy(point);m.eye.copy(point);m.eye.y+=zi.eye;m.vel.set(0,0,0);
     playerSync(m);
     if(m===squad.active){
-      n.camera.position.copy(m.eye);n.camera.rotation.set(0,yaw,0,'YXZ');
+      observer=null;
+      n.camera.position.copy(m.eye);n.camera.rotation.set(m.pitch,m.yaw,0,'YXZ');
       n.camera.updateMatrixWorld(true);
     }
     return true;
@@ -45885,7 +46760,7 @@ function slCrewVehicle(n,squad){
     if(old&&!disembark(old))return status('驾驶侧没有下车空间');
     cancel();seat(squad.active,0);invite();braking=false;
     destination=squad.target()?.clone()||null;route=null;
-    return status('已接手驾驶',true);
+    return status(n.input.touch?'摇杆驾驶 · 按住开火可滑动瞄准':'已接手驾驶',true);
   }
   function ride(){
     const me=squad.active;
@@ -45900,19 +46775,18 @@ function slCrewVehicle(n,squad){
     const index=me.seat>=0?me.seat:[1,2,3].find(i=>!squad.members.some(m=>m.seat===i));
     if(index===undefined)return status('乘客座已满');
     if(!driver()){
-      const options=squad.members.filter(m=>m!==me&&m.alive&&!m.busy&&m.seat<0&&!m.destination&&m.order!=="hold")
-        .sort((a,b)=>a.pos.distanceToSquared(pos)-b.pos.distanceToSquared(pos));
-      const mate=options[0];
-      if(!mate)return status('没有可接单的队友');
+      const options=squad.members.filter(m=>m!==me&&m.alive&&!m.busy&&m.seat<0&&!m.destination&&m.order!=="hold");
+      if(!options.length)return status('没有可接单的队友');
       const point=door(0);
-      if(!point||!world.nav.findPath(mate.pos,point))
-        return status('司机无法到达车门');
+      const mate=point&&options.sort((a,b)=>a.pos.distanceToSquared(point)-b.pos.distanceToSquared(point))
+        .find(m=>world.nav.findPath(m.pos,point));
+      if(!mate)return status('司机无法到达车门');
       mate.destination=point;request={mate,point,passenger:me,left:5};
     }
     if(me.seat<0)seat(me,index);
     invite();
     braking=false;destination=target.clone();route=path;
-    return status(request?'已乘坐，等待司机上车':'已出发',true);
+    return status(n.input.touch?'乘坐中 · 按住开火可滑动瞄准':request?'已乘坐，等待司机上车':'已出发',true);
   }
   function exit(){
     const me=squad.active;
@@ -45925,6 +46799,7 @@ function slCrewVehicle(n,squad){
   }
   function update(dt){
     if(!model||dt<=0)return;
+    const lastYaw=yaw,lastTurn=turn,lastSteer=steer,lastSpeed=speed;
     boarding(dt);
     if(request){
       const {mate,passenger}=request;
@@ -45955,13 +46830,14 @@ function slCrewVehicle(n,squad){
         else{
           const point=route[0],dx=point.x-pos.x,dz=point.z-pos.z,d=Math.hypot(dx,dz);
           const angle=delta(Math.atan2(-dx,-dz),yaw);
-          steer=clamp(-angle*2,-1,1);
+          steer+=(clamp(-angle*2,-1,1)-steer)*Math.min(1,step*9);
           nextYaw+=clamp(angle,-2.7*step,2.7*step);
           if(Math.abs(angle)<.35)targetSpeed=Math.min(9,Math.sqrt(14*Math.max(0,d-.08)),d/step);
           else brake=true;
         }
       }
     }else steer*=Math.max(0,1-6*step);
+    if(Math.abs(steer)<.0001)steer=0;
     const limit=step*(brake||braking?15:!targetSpeed?7:Math.abs(targetSpeed)<Math.abs(speed)?10:5.8);
     speed+=clamp(targetSpeed-speed,-limit,limit);
     let distance=speed*step;
@@ -45982,29 +46858,86 @@ function slCrewVehicle(n,squad){
     parked(!speed);
     for(const member of squad.members)
       if(member.seat>=0&&!member.alive&&Math.abs(speed)<.12)disembark(member);
-    model.wheels.forEach((wheel,i)=>{
-      if(i<2)wheel.rotation.y=-steer*.42;
-      wheel.children[0].rotation.x=turn;
-    });
-    model.steering.rotation.y=-1.6*steer;
-    model.chassis.rotation.z=steer*speed*.004;
+    moving=turn!==lastTurn||yaw!==lastYaw||steer!==lastSteer||speed!==lastSpeed;
+    if(turn!==lastTurn)for(const wheel of model.wheels)wheel.children[0].rotation.x=turn;
+    if(steer!==lastSteer){
+      model.wheels[0].rotation.y=model.wheels[1].rotation.y=-steer*.42;
+      model.steering.rotation.y=-1.6*steer;
+    }
+    if(steer!==lastSteer||speed!==lastSpeed)model.chassis.rotation.z=steer*speed*.004;
     sync();
+    // Resolve the view before the same frame's game actions use the reticle.
+    if(squad.seated)camera(step);
+    else observer=null;
   }
-  function camera(){
-    if(!model||!squad.active||squad.active.seat<0)return false;
-    const c=Math.cos(yaw),s=Math.sin(yaw);
-    view.copy(pos);view.y+=2.08;
-    arm.set(5.56*s,1.87,5.56*c);
-    const full=arm.length();arm.multiplyScalar(1/full);
-    const hit=world.raycast(view,arm,full);
-    const allowed=hit?clamp((hit.dist-.26)/full,0,1):1;
-    camArm=Math.min(allowed,camArm+.05);
-    n.camera.position.copy(view).addScaledVector(arm,full*camArm);
-    look.set(pos.x-2.5*s,pos.y+1.11,pos.z-2.5*c);
-    n.camera.lookAt(look);n.camera.updateMatrixWorld(true);
+  function camera(dt=0){
+    const me=squad.active;
+    if(!model||!me||me.seat<0)return false;
+    const p=n.player,input=n.input,cam=n.camera;
+    const rest=-.16;
+    if(observer!==me){
+      // Retain the world-space orbit across seat handovers. A fresh boarding
+      // starts behind the car, including when restoring a saved trip.
+      if(observer&&observer.seat>=0){
+        p.yaw=viewYaw;p.pitch=viewPitch;
+      }else{
+        freeLook=obstructed=0;camArm=boom;
+        p.yaw=viewYaw=yaw;p.pitch=viewPitch=rest;
+      }
+      observer=me;
+    }else if(!dt)return true; // afterFrame also runs on the frame of boarding
+    const ads=clamp(n.weapon.ads||0,0,1);
+    const {dx,dy}=input.look;
+    input.assist=1;
+    if(!squad.selecting&&me.alive){
+      if(input.ads||input.fire||Math.abs(dx)+Math.abs(dy)>.0001)freeLook=1.65;
+      else freeLook=Math.max(0,freeLook-dt);
+      if(freeLook){
+        const gain=1-.43*ads;
+        p.yaw-=dx*gain;
+        p.pitch=clamp(p.pitch-dy*gain,-.76,1.2);
+      }else if(Math.abs(speed)>.05||destination&&driver()!==me){
+        // AI can turn in place. A speed gate here used to accumulate half a
+        // turn and then swing the entire camera around on the first throttle.
+        const rate=2.7*dt;
+        p.yaw+=clamp(delta(yaw,p.yaw)*(1-Math.exp(-10*dt)),-rate,rate);
+        p.pitch+=(rest-p.pitch)*(1-Math.exp(-3.3*dt));
+      }
+    }
+    p.yaw=delta(p.yaw,0);
+    const swivel=delta(p.yaw,viewYaw);
+    viewYaw=me.yaw=p.yaw;viewPitch=me.pitch=p.pitch;
+    p.seatedView(dt);
+    // One line for the follow camera and both action types. The pivot stays
+    // on the vehicle, even when a wall shortens the camera boom.
+    sight.copy(pos);sight.y+=2.65;
+    arm.set(0,0,1).applyQuaternion(cam.quaternion);
+    const full=boom*(1-ads)*clamp(1+arm.y*5,0,1);
+    const hit=full>.001&&world.raycast(sight,arm,full);
+    let allowed=hit?Math.max(0,hit.dist-.26):boom;
+    if(dt&&moving&&full>1&&allowed>1){
+      // Preview the boom just ahead of the next turn. Only the actual trace
+      // can hard-stop the camera. Use the forecast to ease it in beforehand.
+      const lead=.1,a=clamp(swivel/dt,-2.7,2.7)*lead,c=Math.cos(a),s=Math.sin(a);
+      view.copy(sight);view.x-=Math.sin(yaw)*speed*lead;view.z-=Math.cos(yaw)*speed*lead;
+      probe.set(c*arm.x+s*arm.z,arm.y,c*arm.z-s*arm.x);
+      const next=world.raycast(view,probe,full);
+      if(next)allowed=Math.min(allowed,Math.max(next.dist-.26,camArm-dt*10));
+    }
+    if(allowed<camArm){camArm=allowed;obstructed=.075}
+    else if(obstructed>0)obstructed-=dt;
+    else camArm+=Math.min(dt*4.5,(allowed-camArm)*(1-Math.exp(-7*dt)));
+    cam.position.copy(sight).addScaledVector(arm,Math.min(full,camArm));
+    cam.updateMatrixWorld(true);
     return true;
   }
+  function aimOrigin(out=new K()){return out.copy(sight)}
+  function aimMuzzle(out=new K()){
+    return out.set(.12,-.16,-.34).applyQuaternion(n.camera.quaternion).add(sight)
+  }
   return {reset,clear,update,camera,board,exit,ride,stop,canBoard,pos,save,restore,sync,
+    aimOrigin,aimMuzzle,
+    get moving(){return moving},
     get steering(){return steer},get chassis(){return model?.chassis},
     get driver(){return driver()},get yaw(){return yaw},get ready(){return !!model},
     get waiting(){return !!request||!!invitations.length},get speed(){return speed},
@@ -46159,9 +47092,8 @@ function slColdCaseMesh(T){
 // T03. One authoritative cargo location: a marked spot, a crew ID or the car.
 function slCrewCold(n,squad,finish,delivered){
   const T=n.THREE,run=n.game.run,car=squad.car,hud=n.hud;
-  // Use the west loading bay and the rail apron. Keep the parked rover
-  // beside each case, with a clear landing point between the two.
-  const cold=new K(-26.2,0,-42.6),rail=new K(-17,0,33),dock=new K(22,0,30);
+  const site=([x,z])=>new K(x,0,z);
+  const cold=site(slColdSites.freezer),rail=site(slColdSites.intermodal),dock=site(slColdSites.dock);
   const boat=n.level.extraction.pos,ground=cold.clone(),root=new T.Group();
   root.name='T03 / Cold chain';n.scene.add(root);
   const coldCase=slColdCaseMesh(T),box=coldCase.root,seal=new T.Group(),geo=new T.BoxGeometry();
@@ -46192,7 +47124,7 @@ function slCrewCold(n,squad,finish,delivered){
   const say=s=>hud.message(s,2.8);
   const near=(a,b,d)=>Math.hypot(a.x-b.x,a.z-b.z)<=d&&Math.abs(a.y-b.y)<2.7;
   function title(){
-    if(stage==='collect')return delivered?'铁路货场 · 取第二箱':'冷链货站 · 取首箱';
+    if(stage==='collect')return delivered?'南港货场 · 取第二箱':'北港冷库 · 取首箱';
     if(stage==='deliver')return '运至码头 · '+label();
     if(stage==='choice'||stage==='call')return '码头 · 呼叫接应';
     if(stage==='hold')return inside?'守住码头':'返回码头范围';
@@ -46242,9 +47174,50 @@ function slCrewCold(n,squad,finish,delivered){
     const mark=stage+'/'+showRover();
     if(mark!==lastMarker){lastMarker=mark;markers()}
   }
-  function wave(types){
-    types.forEach((type,i)=>run.queue.push({type,at:run.time+1+i*1.8,until:run.time+20+i*2}));
-    run.waveHot=20
+  // The outer port spans multiple districts. Populate the
+  // current leg and its adjacent districts instead of simulating the whole
+  // harbour. Keep the session's device and density cap for every wave.
+  const encounters=new Set();
+  const tier=()=>n.enemies?.TUNE?.reefTier||0;
+  const density=()=>(slDn[n.game.menus.settings.density]||slDn.normal).mul;
+  const scale=()=>Math.sqrt(density())*(.48+.13*squad.members.length)*(1+.14*tier());
+  let scan=1;
+  function patrol(){
+    if(delivered||n.enemies?.stub)return;
+    const posts=[
+      ['gull',-68,-32],['hound',-70,-24],['gull',-43,-52],['hound',-81,-51],
+      ['mech',-43,-65],['wasp',-83,-23],['hound',-69,-56],['gull',-94,5],
+      ['mech',-60,24],['wasp',-43,31],['gull',-56,-81]
+    ];
+    const count=Math.min(slPortLimit(n,xi.maxAlive)-1,Math.max(2,Math.round(6*scale())));
+    for(const [type,x,z] of posts.slice(0,count)){
+      const air=type==='gull'||type==='wasp';
+      if(!air&&!n.physics.nav.isWalkable(x,z))continue;
+      n.enemies.spawn(type,new K(x,air?10:0,z),{state:'patrol'})
+    }
+  }
+  function wave(key,types){
+    if(encounters.has(key))return;
+    encounters.add(key);
+    const count=Math.max(1,Math.round(types.length*scale()));
+    const duration=stage==='hold'?14:10;
+    for(let i=0;i<count;i++){
+      const type=types[i%types.length],at=run.time+1+i*1.7;
+      run.queue.push({type,at,until:at+duration})
+    }
+    run.waveHot=duration+count*1.7
+  }
+  function respond(dt){
+    if((scan-=dt)>0)return;
+    scan=.65;
+    n.enemies?.releaseDistant?.(squad.members);
+    const pos=n.player.pos;
+    if(stage==='collect'){
+      if(!delivered&&near(pos,cold,55))wave('freezer',['gull','hound','mech']);
+      if(delivered&&near(pos,rail,55))wave('intermodal',['wasp','gull','hound','mech']);
+    }
+    if(stage==='deliver'&&near(pos,dock,56))
+      wave('approach'+delivered,delivered?['gull','mech','wasp']:['hound','gull','wasp'])
   }
   function drop(member){
     if(squad.cargo!==member.id)return;
@@ -46253,7 +47226,7 @@ function slCrewCold(n,squad,finish,delivered){
   }
   function take(){
     setCargo(squad.active.id);stage='deliver';sync();
-    wave(['gull','hound','mech']);say('已取箱 · 上车自动装载，或步行交付')
+    wave('take'+delivered,['gull','hound','mech']);say('已取箱 · 上车自动装载，或步行交付')
   }
   function deliver(){
     delivered++;setCargo('delivered');stage=delivered===1?'choice':'call';
@@ -46262,19 +47235,23 @@ function slCrewCold(n,squad,finish,delivered){
   }
   function second(){
     ground.copy(rail);stage='collect';setCargo('ground');
-    say('前往铁路货场。返回码头可放弃支线。');sync()
+    wave('return',['gull','hound']);
+    say('前往南港货场。返回码头可放弃支线。');sync()
   }
   function call(){
     stage='hold';setCargo('delivered');timer=0;
-    wave(['gull','mech','hound','wasp']);hud.warn('接应船将在 45 秒后抵达',3);sync()
+    run.queue.length=0;
+    wave('hold1',['gull','mech','hound','wasp']);hud.warn('接应船将在 45 秒后抵达',3);sync()
   }
   function update(dt){
+    respond(dt);
     if(stage!=='hold')return;
     inside=squad.members.some(m=>m.alive&&m.seat<0&&near(m.pos,dock,9));
     if(!inside)return;
     const old=timer;timer=Math.min(45,timer+dt);
-    if(old<21&&timer>=21)wave(['hound','gull','mech','wasp']);
-    if(timer>=45-1e-6){timer=45;stage='escape';hud.warn('接应船已靠岸 · 步行登船',4)}
+    if(old<16&&timer>=16)wave('hold2',['hound','gull','mech','wasp']);
+    if(old<32&&timer>=32)wave('hold3',['wasp','hound','gull']);
+    if(timer>=45-1e-6){timer=45;stage='escape';run.queue.length=0;hud.warn('接应船已靠岸 · 步行登船',4)}
   }
   const drive=fn=>()=>{fn();if(car.message)say(car.message)};
   function action(){
@@ -46313,8 +47290,10 @@ function slCrewCold(n,squad,finish,delivered){
     if(squad.seated){
       const speed=Math.round(Math.abs(car.speed)*3.6)+' km/h';
       if(car.waiting)return '等待队友上车';
-      return squad.active.seat===0?(n.input.touch?'摇杆驾驶':'方向控制 · 空格制动')+'   '+speed:
-        (car.destination?'队友驾驶':'已停靠')+'   '+speed
+      const driver=squad.active.seat===0;
+      if(n.input.device==='pad')return (driver?'A 制动':'乘坐中')+' · B 装填 · RT 开火   '+speed;
+      if(n.input.touch)return (driver?'驾驶中':car.destination?'乘坐中':'已停靠')+'  '+speed;
+      return (driver?'方向控制 · 空格制动':car.destination?'队友驾驶':'已停靠')+' · 鼠标瞄射   '+speed
     }
     if(stage==='choice'&&near(squad.active.pos,dock,4))return '呼叫后关闭支线';
     if(stage==='collect'&&delivered&&near(squad.active.pos,dock,5))return '离车可放弃支线';
@@ -46327,7 +47306,7 @@ function slCrewCold(n,squad,finish,delivered){
     zone.geometry.dispose();zone.material.dispose();hud.setMarkers([])
   }
   return {get stage(){return stage},get delivered(){return delivered},get timer(){return timer},
-    target,title,action,hint,update,sync,clear,drop,markers,dock}
+    target,title,action,hint,update,sync,clear,drop,markers,dock,patrol}
 }
 // Local controller. IDs, inventory, orders and animation timers live on the
 // actors. Only the selected actor is bound to the full first-person rig.
@@ -46336,7 +47315,7 @@ function slSquad(n){
   const calls=['海风','远帆','潮生','夜航'];
   const settings=game.menus.settings;
   const api={members:[],active:null,enabled:false,epoch:0,selecting:false,busy:false,
-    start,clear,choose,command,capture,fall,update,afterFrame,cancel,regroup,pad,
+    start,clear,choose,command,capture,fall,update,afterFrame,cancel,regroup,pad,rigFor,
     lineup:refresh=>slCrewSetup(n,api,calls,refresh),
     settingUp:false,
     get seated(){return api.enabled&&api.active?.seat>=0},
@@ -46359,10 +47338,16 @@ function slSquad(n){
   const usable=m=>m&&m.alive&&!m.retired;
   const playing=()=>api.enabled&&game.state==='playing';
   const show=text=>hud.message(text,2.4);
-  function kit(index){
-    const data=w.saveKit();
-    data.current=w.slots[index]?.id||w.slots[0].id;
-    return data
+  function kit(pair,config){
+    const slots=pair.map((art,index)=>{
+      const spec=rc6ByKey.get(art);
+      return {id:rc6Slots[index],art,ammo:(config.tune[art]||spec.base).magSize,reserve:spec.reserve}
+    });
+    return {slots,current:slots[0].id,cooldown:0,autoReload:-1,animation:null,pending:null}
+  }
+  function rigFor(m){
+    const slot=m.kit.slots.find(s=>s.id===m.kit.current);
+    return w.crewRig(slot.art)
   }
   function orbData(){
     const {stock,selected,cooldown,charges,recover}=orb;
@@ -46393,14 +47378,18 @@ function slSquad(n){
     api.enabled=true;api.epoch++;initialView=view();
     const roles=slCrewRoles(settings);
     const origin=cold?new K(-46,0,-15):p.pos.clone();
-    const slots=settings.crewSlots||[0,1,2,3];
+    const config=n.armory.state;
     for(let id=0;id<count;id++){
+      const pair=slCrewPair(roles[id],id,settings,config);
+      const supplies=orbData();
+      supplies.stock[supplies.selected]=2+Number(rc7Bonus(pair));
       const prev=saved?copyRecord(saved.members[id]):null;
-      const pos=prev?new K().fromArray(prev.pos):newPosition(origin,id);
+      const pos=prev?new K().fromArray(prev.pos):id===0?origin.clone():
+        slCrewSpawn(n,origin,id,cold?-.94:p.yaw,api.members)||newPosition(origin,id);
       const m={id,team:'salt',name:calls[id],role:roles[id],health:100,maxHealth:100,alive:true,
         seat:-1,down:0,retired:false,revived:false,order:'follow',busy:false,assisted:0,
         yaw:cold?-.94:p.yaw,pitch:0,onGround:true,crouching:false,regen:10,
-        kit:kit(slots[id]??id),orbs:orbData(),view:view(),
+        kit:kit(pair,config),orbs:supplies,view:view(),
         ...prev,pos,eye:pos.clone(),vel:new K(),safe:pos.clone(),
         damage(amount,from){
           if(!playing()||!m.alive||!(amount>0))return;
@@ -46411,6 +47400,7 @@ function slSquad(n){
       };
       m.eye.y+=zi.eye;api.members.push(m)
     }
+    w.beginSquad(api.members);
     api.active=api.members[saved?.active||0];
     checkpoint=saved||null;
     if(!crew)crew=slCrewHUD(n,api);
@@ -46459,7 +47449,7 @@ function slSquad(n){
     orb.cancel();w.loadKit(m.kit);
     Object.assign(orb,{selected:m.orbs.selected,charges:m.orbs.charges,
       recover:m.orbs.recover,cooldown:m.orbs.cooldown});
-    orb.stock.splice(0,orb.stock.length,...m.orbs.stock);orb.sync();
+    orb.stock.splice(0,orb.stock.length,...m.orbs.stock);orb.syncMember();
     p.takeControl(m);n.hero12.handoff(m.view);
     frameSeat=m.seat>=0;w.setVisible(!frameSeat&&m.alive);
     hud.setPrompt(null);hud.clearRadio?.();
@@ -46508,6 +47498,7 @@ function slSquad(n){
     api.car=api.mission=mission=checkpoint=null;api.cargo=null;
     api.epoch++;api.busy=false;frameSeat=false;wait=0;
     seatHUD();
+    w.endSquad();
     n.hero12.handoff(initialView);hud.setPrompt(null)
   }
   function savePoint(){
@@ -46578,7 +47569,7 @@ function slSquad(n){
         if(transition.phase==='draw'&&transition.t>=oa.draw)kit.pending=null
       }
       if(!kit.pending&&!kit.animation&&kit.autoReload>=0&&(kit.autoReload-=dt)<0){
-        const slot=kit.slots.find(s=>s.id===kit.current),rig=w.rigs[kit.current];
+        const slot=kit.slots.find(s=>s.id===kit.current),rig=rigFor(m);
         if(slot.ammo<rig.slot.magSize&&slot.reserve>0){
           const empty=slot.ammo===0;
           kit.animation={t:0,T:rig.reloadTime(empty),empty,seated:false,f:{}}
@@ -46588,7 +47579,7 @@ function slSquad(n){
         const a=kit.animation;
         if((a.t+=dt)>=a.T){
           const s=kit.slots.find(s=>s.id===kit.current);
-          if(!a.seated){const add=Math.min(w.rigs[s.id].slot.magSize-s.ammo,s.reserve);s.ammo+=add;s.reserve-=add}
+          if(!a.seated){const add=Math.min(rigFor(m).slot.magSize-s.ammo,s.reserve);s.ammo+=add;s.reserve-=add}
           kit.animation=null
         }
       }
@@ -46647,8 +47638,12 @@ function slSquad(n){
       }else if(!api.selecting&&alternate&&input.pressed("alternate"))doAlternate()
     }else {kind='';hold=0}
     ui.hidden=!playing()||(!hint&&!alternate);
-    aux.textContent=hint||'';altButton.hidden=!alternate;
-    if(alternate)altButton.textContent=(input.touch?'':input.device==='pad'?'R3  ':'F  ')+alternate.text;
+    if(aux.textContent!==(hint||''))aux.textContent=hint||'';
+    if(altButton.hidden!==!alternate)altButton.hidden=!alternate;
+    if(alternate){
+      const label=(input.touch?'':input.device==='pad'?'R3  ':'F  ')+alternate.text;
+      if(altButton.textContent!==label)altButton.textContent=label
+    }
   }
   function update(dt){
     capture();
@@ -46705,122 +47700,15 @@ function slCrewRoles(settings){
   return roles
 }
 
-// In the first release each actor selects a starting slot from the player's
-// five saved presets. Switching never mutates the armory or its global role.
-function slCrewSetup(n,squad,names,refresh){
-  if(squad.settingUp||n.game.state!=='title')return;
-  const settings=n.game.menus.settings,cold=settings.mode==='cold';
-  const key=cold?'coldCrew':'crew',loadouts=n.weapon.slots;
-  let count=settings[key]??(cold?4:1);
-  const slots=Array.from({length:4},(_,i)=>settings.crewSlots?.[i]??i);
-  const roles=slCrewRoles(settings),panel=si('dialog','sl-lineup');
-  const icon=slTitleStack().icon;
-  const mode=cold?'冷链抢运':settings.mode==='holdout'?'无尽固守':'任务行动';
-  panel.setAttribute('aria-labelledby','lu-title');
-  panel.setAttribute('aria-describedby','lu-help');
-  panel.innerHTML='<header><div class="lu-title">'+icon('crew')+
-    '<h2 id="lu-title" tabindex="-1" autofocus>小队编成</h2><small aria-live="polite"></small></div>'+
-    '<div class="sl-count" role="group" aria-label="出发人数"></div></header>'+
-    '<section><div class="lu-head"><span>行动队员</span><span>角色</span><span>首选装备</span></div>'+
-    '<div class="sl-rows"></div></section>'+
-    '<footer><p id="lu-help">队长沿用首页角色，点箭头切换角色和装备。</p>'+
-    '<button type="button" value="cancel">取消</button>'+
-    '<button type="button" value="ok">确认编队'+icon('deploy')+'</button></footer>';
-  const counts=panel.querySelector('.sl-count'),rows=panel.querySelector('.sl-rows');
-  const note=panel.querySelector('.lu-title small');
-  // Distinct visors and accents use the same suit IDs as the in-game strip.
-  const visor=[
-    'M12 17h20l-4 6H16Z','M11 17h9v6h-6Zm13 0h9l-3 6h-6Z',
-    'M11 17h22l-7 6h-8Zm9-9h4v7h-4Z','M10 17h24l-2 4H12Zm6 6h12v2H16Z',
-    'M9 17h26l-13 6ZM5 12h3v12H5Z','M10 17h9l3 3 3-3h9l-4 6H14Z'
-  ];
-  function portrait(role){
-    return '<svg aria-hidden="true" viewBox="0 0 44 44" data-suit="'+role+'">'+
-      '<path fill="#496476" d="m3 39 2-6 9-5h16l9 5 2 6-9 3H12Z"/>'+
-      '<path fill="#24394b" stroke="#9fb8c4" d="m7 15 6-9 9-3 9 3 6 9-1 11-5 3-4 7H17l-4-7-5-3Z"/>'+
-      '<path fill="#819baa" d="M9 15l5-8 7-3-4 9Zm26 0-5-8-7-3 4 9ZM9 24l5 3 2 5-7-6Zm26 0-5 3-2 5 7-6Z"/>'+
-      '<path fill="#04111d" d="M8 15h28l-3 9-9 4h-4l-9-4Z"/>'+
-      '<path fill="currentColor" d="'+visor[+role-1]+'"/>'+
-      '<path fill="none" stroke="#bacbd4" stroke-width="1.5" d="M18 30h8m-7 3h6M5 34l9 4m25-4-9 4"/></svg>';
-  }
-  function choice(row,kind,who,change){
-    const box=si('span','lu-choice');
-    const previous=si('button','lu-prev',icon('arrow'));
-    const next=si('button',kind,'<span></span>'+icon('arrow'));
-    const art=kind==='lu-loadout'?si('img'):null;
-    if(art){art.alt='';art.draggable=false;next.prepend(art)}
-    previous.type=next.type='button';
-    const what=art?'首选装备':'角色';
-    previous.setAttribute('aria-label',who+' 上一个'+what);
-    function step(dir){
-      const option=change(dir),value=art?option.short:option;
-      if(art){
-        const url=rc6Icon(option.art,option.optic);
-        art.hidden=!url;
-        if(url)art.src=url;
-      }
-      next.querySelector('span').textContent=value;
-      next.setAttribute('aria-label',who+' '+what+' '+value+'，切换到下一个');
-    }
-    previous.onclick=()=>step(-1);
-    next.onclick=()=>step(1);
-    box.onkeydown=ev=>{
-      if(ev.key!=='ArrowLeft'&&ev.key!=='ArrowRight')return;
-      ev.preventDefault();ev.stopPropagation();
-      if(!ev.repeat)step(ev.key==='ArrowLeft'?-1:1);
-    };
-    box.append(previous,next);row.append(box);step(0);
-  }
-  function draw(){
-    for(const btn of counts.children)btn.setAttribute('aria-pressed',String(+btn.value===count));
-    note.textContent=mode+'　/　'+(count===1?'独自出发':(count-1)+' 名 AI 队友');
-    rows.replaceChildren();
-    for(let i=0;i<count;i++){
-      const row=si('div'),who=names[i];
-      const badge=si('span','lu-member','<i>0'+(i+1)+'</i><span class="lu-face"></span><b></b><small>'+(i?'AI':'队长')+'</small>');
-      badge.querySelector('b').textContent=who;
-      const face=badge.querySelector('.lu-face');
-      face.innerHTML=portrait(roles[i]);
-      row.append(badge);
-      if(i){
-        choice(row,'sl-job',who,dir=>{
-          if(dir){
-            const options=slHeroRoster.map(r=>r.id).filter(id=>id===roles[i]||!roles.slice(0,count).includes(id));
-            const next=options[(options.indexOf(roles[i])+dir+options.length)%options.length];
-            const duplicate=roles.indexOf(next);
-            if(duplicate>=count)roles[duplicate]=roles[i];
-            roles[i]=next;
-            face.innerHTML=portrait(next);
-          }
-          return slRoleIndex.get(roles[i]).name;
-        });
-      }else{
-        const leader=si('span','sl-job','<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 9V6a4 4 0 0 1 8 0v3M4 9h12v9H4zm6 3v3"/></svg>');
-        leader.append(slRoleIndex.get(roles[i]).name);
-        row.append(leader);
-      }
-      choice(row,'lu-loadout',who,dir=>{
-        slots[i]=(slots[i]+dir+loadouts.length)%loadouts.length;
-        return loadouts[slots[i]];
-      });
-      rows.append(row);
-    }
-  }
-  for(let i=1;i<=4;i++){
-    const btn=si('button');
-    btn.type='button';btn.textContent=i===1?'单人':i+' 人';btn.value=i;
-    btn.onclick=()=>{count=i;draw()};
-    counts.append(btn);
-  }
-  panel.querySelector('[value=ok]').onclick=()=>{
-    settings[key]=count;settings.crewSlots=slots;settings.crewRoles=roles;cc(settings);refresh();panel.close();
-  };
-  panel.querySelector('[value=cancel]').onclick=()=>panel.close();
-  panel.onclose=()=>{squad.settingUp=false;panel.remove()};
-  draw();
-  squad.settingUp=true;
-  (document.fullscreenElement||document.webkitFullscreenElement||document.body).appendChild(panel);
-  panel.showModal();
+// The role determines slot 1. Slot 2 is a per-member choice from the full
+// library. Older saves refer to an armory slot, never overwrite that preset.
+const slCrewStandard={'01':'fx3','02':'fx1','03':'bt9','04':'fx5','05':'fx4','06':'bt86'};
+function slCrewPair(role,id,settings,config){
+  const base=slCrewStandard[role];
+  const prefs=[settings.crewPicks?.[id],config.ids[settings.crewSlots?.[id]],
+    id===0?config.ids.find(k=>rc6ByKey.get(k)?.group===5):null,
+    ['g5','bt4','bt12','bt40'][id],...config.ids];
+  return [base,prefs.find(art=>art!==base&&rc6ByKey.has(art))]
 }
 function pT(n){
   let e=n.render&&n.render.post||{},t=typeof e.saturation=="number"?e.saturation:1,i=n.player,s=n.level,o=n.hud,r=n.input,a=(Y,he,...V)=>{
@@ -46833,8 +47721,8 @@ function pT(n){
   },l=hT(n,{
     difficulty(Y){
       h(Y)
-    },scenario(Y){
-      slSwitchScenario(n,Y)
+    },scenario(Y,coldPort=false){
+      slSwitchScenario(n,Y,coldPort)
     },deploy(){
       if(n.display?.deferPlay?.(()=>{r.requestLock();G({})})){
         a(n.audio,"resume");return
@@ -46974,12 +47862,7 @@ function pT(n){
       n.squad?.clear();s=n.level,H(),F.t=0;
       salvage.clear();
       orbs.clear();
-      // Keep the mesh and its HUD anchor together when reusing crates across maps.
-      for(const crate of slSupplies){
-        const site=s.supplies.find(point=>point.id===crate.id);
-        crate.pos.copy(site.pos);
-        crate.label=site.label
-      }
+      slFitSupplies();
       slResetSupplies()
     },start(Y={}){
       G({
@@ -47039,6 +47922,7 @@ function pT(n){
     N(F.pos,ne,L),N(F.look,ne,U),L.x+=Math.sin(Te*.31)*.05,L.y+=Math.sin(Te*.43+1.7)*.035,L.z+=Math.sin(Te*.27+.6)*.05,U.y+=Math.sin(Te*.19)*.12,U.x+=Math.sin(Te*.13+2)*.2,ye.position.copy(L),ye.lookAt(U),ye.rotation.z+=Math.sin(Te*.21)*.006,!n.params.fov&&Math.abs(ye.fov-xi.titleFov)>.01&&(ye.fov=xi.titleFov,ye.updateProjectionMatrix()),e.fade=0
   }
   const slSupRoot=new At,slSupplies=[];
+  let slFitSupplies;
   slSupRoot.name="tactical-supplies";
   n.scene&&n.scene.add(slSupRoot);
   (function(){
@@ -47075,9 +47959,8 @@ function pT(n){
     paint.push(part(.24,.009,.062,0,.546,0),part(.062,.011,.214,0,.546,0));
     const bodyGeo=Jr(shell),frameGeo=Jr(fittings),paintGeo=Jr(paint);
     const badge=Jr([part(.061,.218,.029,0,0,0),...[-1,1].map(d=>part(.081,.061,.029,d*.071,0,0))]);
-    for(const sp of s.supplies){
+    function createSupply(){
       const grp=new At;
-      grp.position.copy(sp.pos);
       let base=new ht(bodyGeo,mBody),lid=new ht(frameGeo,mDark),stripe=new ht(paintGeo,mTrim);
       base.castShadow=base.receiveShadow=lid.castShadow=lid.receiveShadow=stripe.receiveShadow=true;
       grp.add(base,lid,stripe);
@@ -47090,9 +47973,26 @@ function pT(n){
         beacon.quaternion.copy(camera.quaternion);
         beacon.updateMatrixWorld();
       };
-      grp.add(beacon);     slSupRoot.add(grp);     slSupplies.push({
-        id:sp.id,label:sp.label,pos:grp.position,grp,beacon,bMat,ready:!0,cd:0,t:0
-      });   } })(); function slResetSupplies(){   for(let c0 of slSupplies){
+      grp.add(beacon);slSupRoot.add(grp);
+      return {pos:grp.position,grp,beacon,bMat,ready:true,cd:0,t:0}
+    }
+    // Seven crates in the original maps, ten on the outer route. Keep
+    // inactive meshes out of interaction checks and checkpoint records.
+    const pool=[];
+    slFitSupplies=()=>{
+      slSupplies.length=0;
+      while(pool.length<s.supplies.length)pool.push(createSupply());
+      pool.forEach((crate,index)=>{
+        const site=s.supplies[index];
+        crate.grp.visible=!!site;
+        if(!site)return;
+        crate.id=site.id;crate.label=site.label;crate.pos.copy(site.pos);
+        slSupplies.push(crate)
+      })
+    };
+    slFitSupplies()
+  })();
+  function slResetSupplies(){   for(let c0 of slSupplies){
       c0.ready=!0;
       c0.cd=0;
       c0.t=0;
@@ -47170,7 +48070,7 @@ function pT(n){
   function G({
     skipIntro:Y=!1,quick:he=!1,keepRetries:V=!1,mode:ne=null,checkpoint=null
   }={}){
-    if(g.mode=ne||(V||he?g.mode:l.settings.mode)||"mission",g.scenario=g.mode==="cold"?"classic":(V||he?g.scenario:l.settings.scenario)||"expanded",n.level&&n.level.scenario!==g.scenario&&slSwitchScenario(n,g.scenario),V||(g.retries=0),l.show("none"),l.locationCard(!1),a(n.audio,"setPaused",!1),Q(checkpoint),a(n.weapon,"setVisible",!0),R=!1,Y){
+    if(g.mode=ne||(V||he?g.mode:l.settings.mode)||"mission",g.scenario=g.mode==="cold"?"classic":(V||he?g.scenario:l.settings.scenario)||"expanded",n.level&&slSwitchScenario(n,g.scenario,g.mode==="cold"),V||(g.retries=0),l.show("none"),l.locationCard(!1),a(n.audio,"setPaused",!1),Q(checkpoint),a(n.weapon,"setVisible",!0),R=!1,Y){
       e.fade=0,te();
       return
     }
@@ -47245,6 +48145,7 @@ function pT(n){
     return ne
   }
   function ue(){
+    if(g.mode==="cold")return n.squad?.mission?.patrol();
     const density=(slDn[l.settings?.density]||slDn.normal).mul;
     const budget=limit();
     const patrol=slPortPatrol(s,xi.patrol,density,Math.max(3,budget-1));
@@ -47556,7 +48457,7 @@ let slSupNear=null;
     if(X())return false;
     switch(C.state){
       case"title":return Z(Y),!1;
-      case"intro":return e.fade=1-ou(.05,Math.min(M,1.3),E),!_&&E>.25&&(_=!0,l.locationCard(!0)),!T&&E>.9&&(T=!0,o.radio&&o.radio(g.mode==="cold"?"车已到位。去冷链货站取箱，也可以步行前往。":p()?"守住泊位，迎击来袭机群。利用波次间隙补充物资。":rv().intro,4.2)),r.pressed("pause")?(le(),!1):(E>=M&&(l.locationCard(!1),e.fade=0,te()),!0);
+      case"intro":return e.fade=1-ou(.05,Math.min(M,1.3),E),!_&&E>.25&&(_=!0,l.locationCard(!0)),!T&&E>.9&&(T=!0,o.radio&&o.radio(g.mode==="cold"?"车已到位。前往北港冷库取箱，乘车时也能开火。":p()?"守住泊位，迎击来袭机群。利用波次间隙补充物资。":rv().intro,4.2)),r.pressed("pause")?(le(),!1):(E>=M&&(l.locationCard(!1),e.fade=0,te()),!0);
       case"playing":{
         if(g.time+=Y,e.fade=j0(e.fade||0,0,6,Y),w>0&&(w-=Y),r.pressed("pause"))return le(),!1;
         if(n.squad?.enabled)n.squad.update(Y);
@@ -47776,7 +48677,9 @@ async function cL(){
     }else if(x){
       const squad=t.squad;
       if(!squad?.seated)h("player",m);
-      if(!squad?.seated&&(!squad?.enabled||t.player.alive))h("weapon",m);
+      // While riding only the first-person meshes are hidden. Keep the
+      // selected member's normal actions, cooldowns and inventory active.
+      if(!squad?.enabled||t.player.alive&&(!squad.seated||t.game.state==="playing"&&!squad.selecting))h("weapon",m);
       squad?.capture();
       h("enemies",m);h("explosives",m);
       squad?.afterFrame()

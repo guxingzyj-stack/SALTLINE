@@ -75,7 +75,8 @@ function check(scenario) {
     scene: new T.Scene(), mats: Sr.mats() };
   n.physics = v_(n);
   n.props = fv(n);
-  n.level = Pg(n, scenario);
+  const cold=scenario==='cold';
+  n.level = Pg(n, cold?'classic':scenario, cold);
   const { stream, root } = n.level, { stats } = stream;
   const entries = root.getObjectByName('level-merged').children.map(snapshot);
   const camera = new T.PerspectiveCamera(74, 16 / 9, .08, 900);
@@ -83,7 +84,7 @@ function check(scenario) {
   let reduced = 0;
   for (let i = 0; i < 32; i++) {
     const angle = i * Math.PI / 16, tier = ['low', 'medium', 'high', 'ultra'][i % 4];
-    camera.position.set(-23 + Math.cos(angle) * 49, i % 3 ? 1.6 : 28, Math.sin(angle) * 52);
+    camera.position.set((cold?-57:-23) + Math.cos(angle) * (cold?78:49), i % 3 ? 1.6 : 28, Math.sin(angle) * (cold?98:52));
     camera.lookAt(Math.sin(angle * 2) * 19, 2 + Math.sin(angle * 6) * 4, Math.cos(angle * 3) * 26);
     camera.updateMatrixWorld(true);
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -117,3 +118,4 @@ function check(scenario) {
 
 check('classic');
 check('expanded');
+check('cold');

@@ -196,7 +196,9 @@ async function cL(){
     }else if(x){
       const squad=t.squad;
       if(!squad?.seated)h("player",m);
-      if(!squad?.seated&&(!squad?.enabled||t.player.alive))h("weapon",m);
+      // While riding only the first-person meshes are hidden. Keep the
+      // selected member's normal actions, cooldowns and inventory active.
+      if(!squad?.enabled||t.player.alive&&(!squad.seated||t.game.state==="playing"&&!squad.selecting))h("weapon",m);
       squad?.capture();
       h("enemies",m);h("explosives",m);
       squad?.afterFrame()

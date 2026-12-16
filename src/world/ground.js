@@ -34,6 +34,12 @@ Pw.push(
   [-63,-34,4,1.2,.2],[-37,-32,4.6,1.5,.27],[-14,-34,6,1.4,.22],[9,-32.5,4.2,1.5,.21],[24,-47,2.5,4.8,.23],
   [-62,30,3.4,1.4,.23],[-31,32,6,1.3,.24],[-6,30,4.5,1.5,.22],[13,31,4,1.6,.23],[23,43,2,3.7,.24]
 );
+function slFitApron(){
+  Object.assign(Ha,{x0:Kn.min.x,z0:Kn.min.z,w:Kn.quayX-Kn.min.x,h:Kn.max.z-Kn.min.z});
+  Fi.size=Math.max(Ha.w,Ha.h)+16;
+  Fi.x0=Ha.x0+(Ha.w-Fi.size)/2;
+  Fi.z0=Ha.z0+(Ha.h-Fi.size)/2
+}
 function SP(n,e,pools=Pw){
   let t=.5+(ps(n/8.5,e/8.5,11,4)-.47)*.3+(ps(n/2.4,e/2.4,23,3)-.5)*.14;
   for(let i=0;
@@ -246,6 +252,19 @@ function Fw(n,e=1){
   }
   for(const z of [-38.44,36.1]){
     for(const dx of [-27,-4])m(dx,z,dx+4,z+.92,r,.84,.13);
+  }
+  if(Kn.max.z>60){
+    for(const [x,z,len,vertical] of slColdRoads)serviceRoad(x,z,len,vertical,6.4);
+    for(const [x,z,name] of [[-106,-80,"N4"],[-102,80,"S6"],[-106,4,"W5"],[23,-87,"02"],[23,87,"06"]]){
+      d(name,x,z,2.36,z>60?Math.PI:0,a)
+    }
+    for(const side of [-1,1]){
+      m(-121,side*84-2,-118,side*84+2,r,1.1,.16);
+      for(let x=-79;x<17;x+=24)for(let j=0;j<6;j++){
+        const z=side*66;
+        f(x+j*.54,z-2.8,x+j*.54,z+2.8,.24,a)
+      }
+    }
   }
   let g=new Rs(t);
   return g.flipY=!1,g.colorSpace=ci,g.wrapS=g.wrapT=Vi,g.minFilter=yn,g.magFilter=x0,g.generateMipmaps=!0,g.anisotropy=e,g.needsUpdate=!0,g
@@ -670,7 +689,7 @@ function Dv(n,e,t,i,s){
 function Ow(n,e){
   // Keep the wave grid uniform along every accessible berth. Coarsen it
   // beyond the new ends of the pier to stay within the previous vertex budget.
-  const end=Math.ceil(Math.max(-Kn.min.z,Kn.max.z))+4;
+  const end=112; // Shared across all scenarios, including the outer harbour.
   let t=Kn.seaY,i=Dv(27.5,880,.75,1.075,120),s=Dv(end,880,1,1.125,120);
   let r=s.map(_=>-_).reverse().concat(Dv(-end+1,end-1,1,1,1),s),a=i.length,l=r.length,c=12,u=new Float32Array((a*l+c)*3),f=[],h=0;
   for(let _=0;
@@ -954,6 +973,7 @@ function Gw(n,e){
   }
 }
 async function Vg(n){
+  slFitApron();
   let e=["high","ultra","test"].includes(n.quality.name),t=Math.min(8,n.renderer.capabilities.getMaxAnisotropy?n.renderer.capabilities.getMaxAnisotropy():1),i=512,s=Dw(i),o=Hg(s,i,{
     repeat:!1,aniso:2
   }),r=512,{
@@ -1009,13 +1029,21 @@ function bakeGroundContacts(){
   contactMap.needsUpdate=true;
 }
 function syncGround(){
+  const resized=Ha.x0!==Kn.min.x;
+  if(resized){
+    slFitApron();
+    s.set(Dw(i));o.needsUpdate=true;
+    m.uniforms.uMaskRect.value.set(Fi.x0,Fi.z0,1/Fi.size);
+    v.splash.material.uniforms.uMaskRect.value.copy(m.uniforms.uMaskRect.value);
+    m.uniforms.uMarkRect.value.set(Ha.x0,Ha.z0,1/Ha.w,1/Ha.h)
+  }
   if(lastGroundLevel!==n.level)bakeGroundContacts();
   const name=n.quality.name,q=name==="ultra"?3:name==="high"||name==="test"?2:name==="low"?0:1;
   const wet=Math.min(1.2,Math.max(0,n.quality.rain??.5)),size=q>=2?2048:1024;
   m.uniforms.uGroundTier.value=q;
   v.rain.geometry.instanceCount=260+Math.round(9000*wet);
   v.splash.geometry.instanceCount=Math.round(900*wet);
-  if(m.uniforms.uMarkRes.value!==size){
+  if(resized||m.uniforms.uMarkRes.value!==size){
     const prev=f;
     f=Fw(size,t);
     m.uniforms.uMarks.value=p.marks=f;

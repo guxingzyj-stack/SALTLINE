@@ -147,9 +147,8 @@ function slColdCaseMesh(T){
 // T03. One authoritative cargo location: a marked spot, a crew ID or the car.
 function slCrewCold(n,squad,finish,delivered){
   const T=n.THREE,run=n.game.run,car=squad.car,hud=n.hud;
-  // Use the west loading bay and the rail apron. Keep the parked rover
-  // beside each case, with a clear landing point between the two.
-  const cold=new K(-26.2,0,-42.6),rail=new K(-17,0,33),dock=new K(22,0,30);
+  const site=([x,z])=>new K(x,0,z);
+  const cold=site(slColdSites.freezer),rail=site(slColdSites.intermodal),dock=site(slColdSites.dock);
   const boat=n.level.extraction.pos,ground=cold.clone(),root=new T.Group();
   root.name='T03 / Cold chain';n.scene.add(root);
   const coldCase=slColdCaseMesh(T),box=coldCase.root,seal=new T.Group(),geo=new T.BoxGeometry();
@@ -180,7 +179,7 @@ function slCrewCold(n,squad,finish,delivered){
   const say=s=>hud.message(s,2.8);
   const near=(a,b,d)=>Math.hypot(a.x-b.x,a.z-b.z)<=d&&Math.abs(a.y-b.y)<2.7;
   function title(){
-    if(stage==='collect')return delivered?'铁路货场 · 取第二箱':'冷链货站 · 取首箱';
+    if(stage==='collect')return delivered?'南港货场 · 取第二箱':'北港冷库 · 取首箱';
     if(stage==='deliver')return '运至码头 · '+label();
     if(stage==='choice'||stage==='call')return '码头 · 呼叫接应';
     if(stage==='hold')return inside?'守住码头':'返回码头范围';
@@ -230,9 +229,50 @@ function slCrewCold(n,squad,finish,delivered){
     const mark=stage+'/'+showRover();
     if(mark!==lastMarker){lastMarker=mark;markers()}
   }
-  function wave(types){
-    types.forEach((type,i)=>run.queue.push({type,at:run.time+1+i*1.8,until:run.time+20+i*2}));
-    run.waveHot=20
+  // The outer port spans multiple districts. Populate the
+  // current leg and its adjacent districts instead of simulating the whole
+  // harbour. Keep the session's device and density cap for every wave.
+  const encounters=new Set();
+  const tier=()=>n.enemies?.TUNE?.reefTier||0;
+  const density=()=>(slDn[n.game.menus.settings.density]||slDn.normal).mul;
+  const scale=()=>Math.sqrt(density())*(.48+.13*squad.members.length)*(1+.14*tier());
+  let scan=1;
+  function patrol(){
+    if(delivered||n.enemies?.stub)return;
+    const posts=[
+      ['gull',-68,-32],['hound',-70,-24],['gull',-43,-52],['hound',-81,-51],
+      ['mech',-43,-65],['wasp',-83,-23],['hound',-69,-56],['gull',-94,5],
+      ['mech',-60,24],['wasp',-43,31],['gull',-56,-81]
+    ];
+    const count=Math.min(slPortLimit(n,xi.maxAlive)-1,Math.max(2,Math.round(6*scale())));
+    for(const [type,x,z] of posts.slice(0,count)){
+      const air=type==='gull'||type==='wasp';
+      if(!air&&!n.physics.nav.isWalkable(x,z))continue;
+      n.enemies.spawn(type,new K(x,air?10:0,z),{state:'patrol'})
+    }
+  }
+  function wave(key,types){
+    if(encounters.has(key))return;
+    encounters.add(key);
+    const count=Math.max(1,Math.round(types.length*scale()));
+    const duration=stage==='hold'?14:10;
+    for(let i=0;i<count;i++){
+      const type=types[i%types.length],at=run.time+1+i*1.7;
+      run.queue.push({type,at,until:at+duration})
+    }
+    run.waveHot=duration+count*1.7
+  }
+  function respond(dt){
+    if((scan-=dt)>0)return;
+    scan=.65;
+    n.enemies?.releaseDistant?.(squad.members);
+    const pos=n.player.pos;
+    if(stage==='collect'){
+      if(!delivered&&near(pos,cold,55))wave('freezer',['gull','hound','mech']);
+      if(delivered&&near(pos,rail,55))wave('intermodal',['wasp','gull','hound','mech']);
+    }
+    if(stage==='deliver'&&near(pos,dock,56))
+      wave('approach'+delivered,delivered?['gull','mech','wasp']:['hound','gull','wasp'])
   }
   function drop(member){
     if(squad.cargo!==member.id)return;
@@ -241,7 +281,7 @@ function slCrewCold(n,squad,finish,delivered){
   }
   function take(){
     setCargo(squad.active.id);stage='deliver';sync();
-    wave(['gull','hound','mech']);say('已取箱 · 上车自动装载，或步行交付')
+    wave('take'+delivered,['gull','hound','mech']);say('已取箱 · 上车自动装载，或步行交付')
   }
   function deliver(){
     delivered++;setCargo('delivered');stage=delivered===1?'choice':'call';
@@ -250,19 +290,23 @@ function slCrewCold(n,squad,finish,delivered){
   }
   function second(){
     ground.copy(rail);stage='collect';setCargo('ground');
-    say('前往铁路货场。返回码头可放弃支线。');sync()
+    wave('return',['gull','hound']);
+    say('前往南港货场。返回码头可放弃支线。');sync()
   }
   function call(){
     stage='hold';setCargo('delivered');timer=0;
-    wave(['gull','mech','hound','wasp']);hud.warn('接应船将在 45 秒后抵达',3);sync()
+    run.queue.length=0;
+    wave('hold1',['gull','mech','hound','wasp']);hud.warn('接应船将在 45 秒后抵达',3);sync()
   }
   function update(dt){
+    respond(dt);
     if(stage!=='hold')return;
     inside=squad.members.some(m=>m.alive&&m.seat<0&&near(m.pos,dock,9));
     if(!inside)return;
     const old=timer;timer=Math.min(45,timer+dt);
-    if(old<21&&timer>=21)wave(['hound','gull','mech','wasp']);
-    if(timer>=45-1e-6){timer=45;stage='escape';hud.warn('接应船已靠岸 · 步行登船',4)}
+    if(old<16&&timer>=16)wave('hold2',['hound','gull','mech','wasp']);
+    if(old<32&&timer>=32)wave('hold3',['wasp','hound','gull']);
+    if(timer>=45-1e-6){timer=45;stage='escape';run.queue.length=0;hud.warn('接应船已靠岸 · 步行登船',4)}
   }
   const drive=fn=>()=>{fn();if(car.message)say(car.message)};
   function action(){
@@ -301,8 +345,10 @@ function slCrewCold(n,squad,finish,delivered){
     if(squad.seated){
       const speed=Math.round(Math.abs(car.speed)*3.6)+' km/h';
       if(car.waiting)return '等待队友上车';
-      return squad.active.seat===0?(n.input.touch?'摇杆驾驶':'方向控制 · 空格制动')+'   '+speed:
-        (car.destination?'队友驾驶':'已停靠')+'   '+speed
+      const driver=squad.active.seat===0;
+      if(n.input.device==='pad')return (driver?'A 制动':'乘坐中')+' · B 装填 · RT 开火   '+speed;
+      if(n.input.touch)return (driver?'驾驶中':car.destination?'乘坐中':'已停靠')+'  '+speed;
+      return (driver?'方向控制 · 空格制动':car.destination?'队友驾驶':'已停靠')+' · 鼠标瞄射   '+speed
     }
     if(stage==='choice'&&near(squad.active.pos,dock,4))return '呼叫后关闭支线';
     if(stage==='collect'&&delivered&&near(squad.active.pos,dock,5))return '离车可放弃支线';
@@ -315,5 +361,5 @@ function slCrewCold(n,squad,finish,delivered){
     zone.geometry.dispose();zone.material.dispose();hud.setMarkers([])
   }
   return {get stage(){return stage},get delivered(){return delivered},get timer(){return timer},
-    target,title,action,hint,update,sync,clear,drop,markers,dock}
+    target,title,action,hint,update,sync,clear,drop,markers,dock,patrol}
 }

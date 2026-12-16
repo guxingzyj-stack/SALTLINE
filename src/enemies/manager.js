@@ -1600,6 +1600,19 @@ let bt=[makeBossTitan(0)];
         }),N._raycast(k,C,A,F))
       }
       return F&&F.enemy?F:null
+    },releaseDistant(members){
+      // A long cargo route can leave several patrols in previous districts.
+      // Recycle only off-screen units that no crew member is near; this does
+      // not emit a kill, create a wreck or credit a player.
+      for(let j=t.length-1;j>=0;j--){
+        const unit=t[j];
+        if(!unit.alive||unit.isBoss||unit.passive||unit.mode==="engage")continue;
+        if(members.some(m=>m.alive&&!m.retired&&m.pos.distanceToSquared(unit.pos)<74**2))continue;
+        const clip=unit.pos.clone().project(n.camera);
+        if(clip.z>=-1&&clip.z<=1&&Math.abs(clip.x)<1.1&&Math.abs(clip.y)<1.1)continue;
+        f.releaseToken(unit);
+        f.retire(unit);
+      }
     },aliveCount(){
       let k=0;
       for(let C of t)C.alive&&k++;

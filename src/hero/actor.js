@@ -1,4 +1,4 @@
-function slHeroModel(T,field=false,crop,theme){
+function slHeroModel(T,field=false,crop,theme,initialRole=slHeroSelected(),initialParts=null){
  const V=T.Vector3,Q=T.Quaternion,vec=(x=0,y=0,z=0)=>new V(x,y,z),pt=(x,y,z=0)=>new V(x,1088-y,z),rot=(x=0,y=0,z=0)=>new Q().setFromEuler(new T.Euler(x,y,z,"YXZ")),
  root=new T.Group(),parts={},bound=crop||{value:new T.Vector4(0,0,32768,32768)};
  const clipping=field?"":"if(any(lessThan(gl_FragCoord.xy,clip12.xy))||any(greaterThan(gl_FragCoord.xy,clip12.zw)))discard;";
@@ -110,12 +110,15 @@ function slHeroModel(T,field=false,crop,theme){
     ${field?'gl_FragColor.rgb=pow(signalColor.rgb,vec3(2.1))*1.65;\n#include <tonemapping_fragment>\n#include <colorspace_fragment>':''}
    }`
  });
- function setRole(id){
+ // Optional reduced pieces are owned by the current squad. The keyed
+ // originals continue through the normal gallery/field reference counter.
+ let borrowed=null;
+ function setRole(id,shared=null){
   const info=slRoleIndex.get(id);
-  if(!info||disposed||id===role)return role;
+  if(!info||disposed||(id===role&&shared===borrowed))return role;
   const pending={};
   try{
-   for(const k of Object.keys(parts))pending[k]=slRolePart(T,k,info.parts[k]);
+   for(const k of Object.keys(parts))pending[k]=shared?.[k]||slRolePart(T,k,info.parts[k]);
    if(info.parts.holo)pending.holo=slRolePart(T,'holo',info.parts.holo);
   }catch(error){
    for(const g of Object.values(pending))slReleasePart(g);
@@ -133,14 +136,14 @@ function slHeroModel(T,field=false,crop,theme){
    display=new T.Mesh(pending.holo,screenMaterial);display.name='Wrist display';
    parts.foreL.add(display);
   }
-  role=id;
+  role=id;borrowed=shared;
   root.name=id+'  /  '+info.name;
   const [trim,shell]=slSuitColors[id];
   pigment.slRole.value=Number(id);pigment.slTrim.value.fromArray(trim);pigment.slShell.value.fromArray(shell);
   shadows?.fit();
   return role;
  }
- setRole(slHeroSelected());
+ setRole(initialRole,initialParts);
  const start=vec(),support=vec();
  let key="",small=false,art=null,style=slHandlingStyles.rifle,table=ft;
  function equip(geo,entry,mat){
