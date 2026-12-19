@@ -311,17 +311,22 @@ if(gm&&gm.relays){
           ...V,cEl:ne,wEl:ye,cDist:ne.querySelector("span"),wDist:ye.querySelector("span"),lastD:-1,lastC:1e9,lastW:"",vis:null
         }
       })
-    },setPrompt(he,V=0){
+    },setPrompt(he,V=0,paired=false){
       let ne=!!he;
-      if(ne!==oe.promptOn&&(oe.promptOn=ne,E.classList.toggle("on",ne),n.input.setPrompt&&n.input.setPrompt(ne)),!ne)return;
+      if(ne!==oe.promptOn||paired!==oe.paired){
+        oe.promptOn=ne;oe.paired=paired;
+        E.classList.toggle("on",ne&&!paired);
+        n.input.setPrompt?.(ne,paired)
+      }
+      if(!ne)return;
       let ye=n.input.touch?"互动":n.input.device==="pad"?"X":"E";
       ye!==oe.promptKey&&(oe.promptKey=ye,_.textContent=ye,_.classList.toggle("wide",ye.length>1));
-      let Te=n.input.touch?"长按"+he:"长按 "+ye+"  "+he;
+      let Te=paired?"上车，点乘坐，长按驾驶":n.input.touch?"长按"+he:"长按 "+ye+"  "+he;
 if(Te!==oe.promptText){oe.promptText=Te;T.textContent=Te;
  if(n.input.touch){
           let b=document.querySelector(".t-interact span");
           if(b){
-            b.textContent=n.squad?.enabled?"长按"+he.slice(0,2):he.startsWith("领取")?"长按领取":"长按切断";
+            b.textContent=paired?"上车":n.squad?.enabled?"长按"+he.slice(0,2):he.startsWith("领取")?"长按领取":"长按切断";
             b.parentElement.setAttribute("aria-label",Te)
           }
         }
@@ -413,7 +418,13 @@ if(Te!==oe.promptText){oe.promptText=Te;T.textContent=Te;
           }
         }
         sn=Math.round((ce.x*.5+.5)*G),P0=Math.round((-ce.y*.5+.5)*te);
-        let Sn=!$t&&Math.hypot(ce.x,ce.y*.6)<.16,bi=sn+","+P0+($t?"o":"")+(vi<3?"n":"")+(Sn?"d":"");
+        const slot=$t&&Ke.id==="cold"&&n.input.touch&&Math.abs(ce.x)>.89&&n.input.routeSlot?.(ce.x>0);
+        if(slot){sn=Math.round(slot.x);P0=Math.round(slot.y)}
+        let Sn=!$t&&Math.hypot(ce.x,ce.y*.6)<.16,bi=sn+","+P0+($t?"o":"")+(vi<3?"n":"")+(Sn?"d":"")+(slot?"s":"");
+        if(bi!==Ke.lastW&&Ke.id==="cold"){
+          Ke.wEl.classList.toggle("route-side",!!slot);
+          Ke.wEl.classList.toggle("route-right",!!slot&&ce.x>0)
+        }
         bi!==Ke.lastW&&(Ke.lastW=bi,Ke.wEl.style.transform=`translate3d(${sn
         }px,${P0
         }px,0)`,Ke.wEl.classList.toggle("offscreen",$t),Ke.wEl.classList.toggle("near",vi<3),Ke.wEl.classList.toggle("dim",Sn))

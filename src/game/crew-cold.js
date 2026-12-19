@@ -321,7 +321,7 @@ function slCrewCold(n,squad,finish,delivered){
   }
   function take(){
     setCargo(squad.active.id);stage='deliver';sync();
-    wave('take'+delivered,['gull','hound','mech']);say('已取箱 · 上车自动装载，或步行交付')
+    wave('take'+delivered,['gull','hound','mech']);say(n.input.touch?'已取箱 · 上车自动装载':'已取箱 · 上车自动装载，或步行交付')
   }
   function deliver(){
     delivered++;setCargo('delivered');stage=delivered===1?'choice':'call';
@@ -390,6 +390,10 @@ function slCrewCold(n,squad,finish,delivered){
     const me=squad.active,pos=me.pos;
     if(me.seat>=0){
       const move=Math.abs(car.speed)>.12;
+      // One immediate passenger stop, never a hold that turns into an exit
+      // when the AI reaches its destination under the player's finger.
+      if(n.input.touch&&move&&me.seat>0)
+        return {key:'stop',text:'停车',run:drive(car.stop),alt:{text:'请求停车',run:drive(car.stop)}};
       const alt=me.seat===0?null:(car.destination||car.waiting)?
         {text:'请求停车',run:drive(car.stop)}:{text:'请队友开车',run:drive(car.ride)};
       return {key:'exit',text:move?'停车':'下车',run:drive(car.exit),alt}
@@ -411,7 +415,7 @@ function slCrewCold(n,squad,finish,delivered){
           alt:stage==='choice'?{text:'去取第二箱',run:second}:null};
     }
     if(car.canBoard()){
-      let alt=squad.members.length>1?{text:'乘坐 · AI 驾驶',run:drive(car.ride)}:null;
+      let alt=squad.members.length>1?{key:'ride',text:'乘坐 · AI 驾驶',run:drive(car.ride)}:null;
       if(squad.cargo==='car'&&!near(car.pos,dock,5))
         alt={text:'取下货箱',run:()=>{setCargo(me.id);sync();say('已取下货箱，步行运往码头')}};
       return {key:'board',text:'驾驶',run:drive(car.board),alt}

@@ -16,16 +16,18 @@ function slThumbLayout(W,H,safe={},cfg={},custom=null){
  const side=Math.min(1.19,Math.max(1,w/855)),rise=Math.min(1.26,Math.max(1,h/416));
  const joy=key("stick",116*side,h-96*rise,116);
  const run={x:clamp(joy.x,L+55*u,L+uw-55*u),y:Math.max(T+19*u,joy.y-joy.h/2-27*u),w:106*u,h:36*u};
- key("fireL",claw?69:55*side,claw?65:h-251*rise,claw?80:64);
- key("fire",w-121*side,h-140*rise,82);
- key("ads",w-48*side,h-217*rise,60);
- key("jump",w-40*side,h-128*rise,54);
- key("crouch",w-57*side,h-49*rise,55);
- key("reload",w-134*side,h-47*rise,52);
- key("interact",w-214*side,h-141*rise,66);
- key("toss",w-126*side,h-228*rise,63,.7);
- key("kits",w-198*side,h-228*rise,53,.65);
- key("phase",w-268*side,h-228*rise,58,.65);
+ // Two thumb lanes. Leave the centre free for tracking while firing.
+ const aim=w-126*side,outer=w-44*side;
+ key("fireL",claw?69:116*side,claw?65:h-250*rise-Math.max(0,mult-1)*59,claw?80:64);
+ key("fire",aim,h-134*rise,82);
+ key("ads",aim,h-220*rise,60);
+ key("jump",outer,h-142*rise,54);
+ key("crouch",outer,h-55*rise,55);
+ key("reload",w-143*side,h-47*rise,52);
+ key("interact",w-220*side,h-129*rise,66);
+ key("toss",w-49*side,h-229*rise,62,.7);
+ key("kits",w-202*side,h-228*rise,53,.65);
+ key("phase",w-272*side,h-228*rise,58,.65);
  key("pause",w-126,35,45,.55);
  key("gyro",w-191,35,44,.55);
  const camera=box(w-159.5,85,115,42);
@@ -47,7 +49,44 @@ function slThumbLayout(W,H,safe={},cfg={},custom=null){
      }
    }
  }
- return {keys,u,run,mirror,claw,camera,radar:box(w-52,51,84,84),belt:belt,
+ // The board action replaces the interaction disk. Honour a saved anchor
+ // and fit a compact card locally without writing back to the layout.
+ const radar=box(w-52,51,84,84),anchor=keys.interact;
+ const card=box(w-Math.min(252*side,w/2-125),h-108*rise,116*Math.sqrt(mult),50*Math.sqrt(mult));
+ if(custom?.interact){card.x=anchor.x;card.y=anchor.y}
+ card.h=Math.max(minTap,card.h);
+ const fixed=[run,belt,camera,radar,box(w/2,h/2,84,66)];
+ function fits(b){
+   if(b.x-b.w/2<L+3||b.y-b.h/2<T+3||b.x+b.w/2>L+uw-3||b.y+b.h/2>T+uh-3)return false;
+   if(fixed.some(a=>Math.abs(a.x-b.x)<(a.w+b.w)/2+2&&Math.abs(a.y-b.y)<(a.h+b.h)/2+2))return false;
+   for(const k in keys){
+     let a=keys[k];
+     if(k!=="interact"&&Math.hypot(Math.max(0,Math.abs(a.x-b.x)-b.w/2),Math.max(0,Math.abs(a.y-b.y)-b.h/2))<a.w/2+3)return false
+   }
+   return true
+ }
+ let board=card;
+ if(!fits(card)){
+   const compact={...card,w:Math.max(62,76*u)};
+   board=anchor;
+   search:for(let i=0;i<=16;i++)for(const b of [card,compact])for(let j=0;j<(i?16:1);j++){
+     const next={...b,x:b.x+Math.cos(j*Math.PI/8)*i*8*u,y:b.y+Math.sin(j*Math.PI/8)*i*8*u};
+     if(fits(next)){board=next;break search}
+   }
+ }
+ // A short, off-screen objective label sits between the two action rows.
+ // Pick a clear slot once per layout change, never query the DOM per frame.
+ const clear=(a,b)=>Math.abs(a.x-b.x)>(a.w+b.w)/2+2||Math.abs(a.y-b.y)>(a.h+b.h)/2+2;
+ function routeSlot(aimSide){
+   for(const [x,y] of (aimSide?[[46,98],[218,181],[218,179],[265,182]]:[[218,180],[242,206],[228,145]])){
+     const b=box(aimSide?w-x*side:x*side,h-y*rise,Math.max(80,82*u)/u,Math.max(17,20*u)/u);
+     if(fits(b)&&clear(b,board)&&clear(b,anchor))return b
+   }
+   return null
+ }
+ const route=[routeSlot(false),routeSlot(true)];
+ if(mirror)route.reverse();
+ return {keys,u,run,mirror,claw,camera,radar,belt,board,route,
   obj:box(claw?122:14,15,Math.min(claw?186:242,w*.5-(claw?244:150)),60),
   safe:{L,T,uw,uh},mid:L+uw/2,joyDist:joy.w*.374,
   edit:box(w/2,34,Math.min(302,w-467),51),side:mirror?-1:1};

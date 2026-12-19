@@ -167,6 +167,7 @@ function slSquad(n){
     n.events.emit('squad:change',{from:before.id,to:next.id,epoch:api.epoch})
   }
   function cancel(){
+    input.cancelBoard?.();
     crew?.cancel();request=null;padTime=0;api.selecting=false;
     held=false;kind='';hold=0;alternate=null;
     if(ui)ui.hidden=true
@@ -315,22 +316,26 @@ function slSquad(n){
     alternate=null;api.busy=!!action;
     if(!input.down('interact'))held=false;
     const hint=me.alive?mission?.hint():wait>0?'选择队友接手 · 自动切换  '+Math.ceil(wait)+' 秒':'';
+    const paired=input.touch&&action?.key==='board'&&action.alt?.key==='ride';
+    const gesture=paired&&!api.selecting&&playing()?input.boardGesture?.(me):input.cancelBoard?.();
     if(action){
       if(action.key!==kind){hold=0;kind=action.key}
       if(!input.down('interact')||held||api.selecting)hold=0;
       else hold+=dt;
       const duration=action.duration||.55;
-      hud.setPrompt(action.text,action.progress??Math.min(1,hold/duration));
+      if(action.key==='stop')hud.setPrompt(null);
+      else hud.setPrompt(action.text,action.progress??Math.min(1,hold/duration),paired);
       alternate=action.alt;
-      if(action.run&&hold+1e-6>=duration){
+      if(action.run&&(gesture==='drive'||hold+1e-6>=duration)){
         held=true;hold=0;alternate=null;action.run();input.handoff();
         hud.setPrompt(null)
-      }else if(!api.selecting&&alternate&&input.pressed("alternate"))doAlternate()
+      }else if(!api.selecting&&alternate&&(gesture==='ride'||input.pressed("alternate")))doAlternate()
     }else {kind='';hold=0}
-    ui.hidden=!playing()||(!hint&&!alternate);
+    const showAlt=!!alternate&&!paired;
+    ui.hidden=!playing()||(!hint&&!showAlt);
     if(aux.textContent!==(hint||''))aux.textContent=hint||'';
-    if(altButton.hidden!==!alternate)altButton.hidden=!alternate;
-    if(alternate){
+    if(altButton.hidden!==!showAlt)altButton.hidden=!showAlt;
+    if(showAlt){
       const label=(input.touch?'':input.device==='pad'?'R3  ':'F  ')+alternate.text;
       if(altButton.textContent!==label)altButton.textContent=label
     }

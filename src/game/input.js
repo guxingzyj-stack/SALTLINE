@@ -49,8 +49,17 @@ function gE(n){
         if(R)slApplyLayout(slCur)
       }else y();
       R?.root.classList.toggle("on",r&&m.touch)
-    },setPrompt(ne){
-      p=!!ne,R&&R.btn.interact.classList.toggle("on",!!ne)
+    },routeSlot(right){return slPad?.route[right?1:0]},
+    boardGesture:slBoardGesture,cancelBoard:slCancelBoard,setPrompt(ne,paired=false){
+      p=!!ne;
+      if(!R)return;
+      const b=R.btn.interact;
+      if(paired!==b.classList.contains("board")){
+        slCancelBoard();
+        if(slOwner.delete("interact")){v("touch","interact",false);b.classList.remove("active")}
+        b.classList.toggle("board",paired)
+      }
+      b.classList.toggle("on",p)
     },onModeChange(ne){
       f.push(ne)
     },describeMode(){
@@ -199,6 +208,7 @@ function slStopRun(){
  if(R){R.sprintPill.classList.remove("on");R.sprintTag.classList.remove("locked")}
 }
 function slNoTouch(){
+ slCancelBoard();
  m.orbUI?.cancelAll?.();n.game?.orbs?.cancel();
  slOwner.clear();slClearFire();slStopRun();slGyroLast=null;
  W=slCrouch=false;A=slAdsId=-1;oe();
@@ -216,6 +226,7 @@ function slMount(ui){
   let b=ui.btn[id];b.insertAdjacentHTML("afterbegin",slPadSvg(id));b.type="button";
  }
  ui.hint.classList.add("t-btn");ui.hint.dataset.a="stick";
+ ui.btn.interact.insertAdjacentHTML("beforeend",'<small>点乘坐<i> · </i>长按驾驶</small>');
  ui.hint.innerHTML=slPadSvg("stick")+'<b></b><span>移动</span>';
  ui.sprintTag.innerHTML=slPadSvg("run")+'<span>上推锁定</span>';
  ui.run=document.createElement("div");ui.run.className="t-run-hint";ui.run.innerHTML=slPadSvg("run")+'<span>上推疾跑</span>';ui.root.appendChild(ui.run);
@@ -332,9 +343,10 @@ function slBindFire(id,node){
   p.x=pt.clientX;p.y=pt.clientY;
   if(dx||dy)G(dx,dy)
  }
- function finish(){
+ function finish(cancelled=false){
   slFireContacts.delete(id);node.classList.remove("active");
-  v("touch","fire",slFireContacts.size>0)
+  v("touch","fire",slFireContacts.size>0);
+  if(cancelled&&!i.has("fire"))s.delete("fire")
  }
  function pointer(ev){
   const p=slFireContacts.get(id);
@@ -342,7 +354,7 @@ function slBindFire(id,node){
   if(ev.type==="pointermove"){
    if(ev.pointerType==="mouse"&&ev.buttons===0){finish();return}
    move(p,ev)
-  }else finish();
+  }else finish(ev.type!=="pointerup");
   consume(ev)
  }
  node.addEventListener("pointerdown",ev=>{
@@ -369,7 +381,7 @@ function slBindFire(id,node){
   if(!p||p.kind!=="touch")return;
   for(const pt of ev.changedTouches)if(pt.identifier===p.token){
    if(ev.type==="touchmove")move(p,pt);
-   else finish();
+   else finish(ev.type==="touchcancel");
    consume(ev);break
   }
  };
@@ -520,6 +532,29 @@ function slMountOrbKeys(ui){
  sync()
 }
 
+// A single finger owns boarding. Never inject a generic interact/alternate
+// press: the target can become cargo, a casualty or the exit before release.
+let slBoard=null;
+const slDriveMs=550;
+function slCancelBoard(){
+ if(!slBoard)return;
+ slBoard=null;slOwner.delete("interact");
+ R.btn.interact.classList.remove("active")
+}
+function slBoardInside(pt){
+ const b=slBoard.rect;
+ return pt.clientX>=b.left-6&&pt.clientX<=b.right+6&&pt.clientY>=b.top-6&&pt.clientY<=b.bottom+6
+}
+function slBoardGesture(me){
+ if(!slBoard)return;
+ if(!r||slEdit||document.hidden||me!==slBoard.me)return slCancelBoard();
+ const age=slBoard.elapsed??(performance.now()-slBoard.start);
+ if(slBoard.elapsed==null&&age<slDriveMs)return;
+ slCancelBoard();
+ if(age>=slDriveMs){slHap(18);return "drive"}
+ // A nearly completed hold is a cancelled drive, never a passenger tap.
+ if(age<360)return "ride"
+}
 function slButtons(Te){
  for(let id in Te.btn){
   if(id==="stick"||id==="phase"||id==="toss"||id==="kits")continue;
@@ -528,7 +563,7 @@ function slButtons(Te){
   b.addEventListener("touchstart",ev=>{
    ev.preventDefault();ev.stopPropagation();
    let pt=ev.changedTouches[0];
-   if(!r||slEdit||!pt||slOwner.has(id))return;
+   if(!r||slEdit||!pt||slOwner.has(id)||id==="interact"&&slBoard)return;
    z=performance.now();d("touch");slOwner.set(id,pt.identifier);slHap(7);
    if(id==="gyro"){slToggleGyro(b);return}
    if(id==="ads"){
@@ -542,6 +577,10 @@ function slButtons(Te){
     b.classList.toggle("active",slCrouch);return
    }
    b.classList.add("active");
+   if(id==="interact"&&b.classList.contains("board")){
+    slBoard={me:n.squad.active,start:performance.now(),stamp:ev.timeStamp,rect:b.getBoundingClientRect()};
+    return
+   }
    v("touch",id,true)
   },{passive:false});
   const release=ev=>{
@@ -553,6 +592,11 @@ function slButtons(Te){
     if(id==="gyro"||id==="crouch")return;
     if(id==="ads"){slAdsId=-1;if(slHold||ev.type==="touchcancel"){W=false;b.classList.remove("active")}return}
     b.classList.remove("active");
+    if(id==="interact"&&slBoard){
+     if(ev.type==="touchcancel"||!slBoardInside(pt))slCancelBoard();
+     else slBoard.elapsed=ev.timeStamp-slBoard.stamp;
+     return
+    }
     v("touch",id,false)
    }
   };
@@ -561,6 +605,7 @@ function slButtons(Te){
   b.addEventListener("touchmove",ev=>{
    ev.preventDefault();ev.stopPropagation();if(!r||slEdit)return;
    for(let pt of ev.changedTouches){
+    if(id==="interact"&&slBoard&&pt.identifier===slOwner.get(id)&&!slBoardInside(pt))slCancelBoard();
     if(id==="ads"&&pt.identifier===slAdsId){G(pt.clientX-slAdsX,pt.clientY-slAdsY);slAdsX=pt.clientX;slAdsY=pt.clientY}
    }
   },{passive:false});
@@ -667,6 +712,7 @@ e.addEventListener("touchcancel",ee,{passive:false});
 let slLefty=!1,slEdit=!1,slCur=null,slDrag=null,slWake=null;
 function slZone(X){let xx=slPad?(X-slPad.safe.L)/slPad.safe.uw:X/innerWidth;return slLefty?xx>.565:xx<.435}
 function slApplyLayout(layout){
+ slCancelBoard();
  slCur=layout||null;
  if(!R)return;
  const doc=document.documentElement,Wd=innerWidth,Ht=innerHeight;
@@ -681,6 +727,15 @@ function slApplyLayout(layout){
   st.setProperty("--pad-w",px(b.w));st.setProperty("--pad-h",px(b.h));
  };
  for(let id in R.btn)place(R.btn[id],grid.keys[id]);
+ const card=grid.board;
+ prop("board-x",card.x-card.w/2);prop("board-y",card.y-card.h/2);
+ prop("board-w",card.w);prop("board-h",card.h);
+ const gap=Math.abs(card.x-grid.mid)-card.w/2;
+ const shift=Math.max(0,Math.min(82*grid.u,105*grid.u-gap));
+ prop("notice-x",grid.mid+(card.x>grid.mid?-shift:shift));
+ prop("notice-w",Math.max(108*grid.u,2*(gap+shift-6*grid.u)));
+ R.btn.interact.classList.toggle("compact",card.w<Math.max(89,92*grid.u));
+ R.btn.interact.style.setProperty("--drive-ms",slDriveMs+"ms");
  place(R.cameraSlot,grid.camera);
  prop("camx",grid.camera.x-grid.camera.w/2);prop("camy",grid.camera.y-grid.camera.h/2);
  place(R.belt,grid.belt);place(R.run,grid.run);place(R.sprintPill,grid.run);place(R.root.querySelector(".t-edit-bar"),grid.edit);
@@ -969,7 +1024,7 @@ let le={
     }
     // A short tap can start and end between two mobile renders.
     m.move.x=ye;m.move.y=Te;
-    m.fire=r&&(i.has("fire")||!!n.squad?.seated&&s.has("fire"));
+    m.fire=r&&(i.has("fire")||(m.touch||n.squad?.seated)&&s.has("fire"));
     m.ads=r&&(i.has("ads")||W);m.sprint=r&&Re;m.crouch=r&&(i.has("crouch")||slCrouch)
   }
   function V(){

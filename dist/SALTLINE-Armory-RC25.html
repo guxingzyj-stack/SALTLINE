@@ -847,6 +847,23 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
 :root .sl-pad .t-btn.t-interact span{font-size:clamp(9px,calc(.165 * var(--pad-w)),13px)}
 :root .touch.sl-pad .t-btn.active{color:white;background:#be7326bd;border-color:#ffd083;box-shadow:0 0 0 3px #ffb34747,inset 0 0 12px #ffb34736;transform:scale(.96)}
 :root .sl-pad .t-btn:is(.t-gyro,.t-ads,.t-crouch).active{background:#1e625fbd;border-color:#a8ffec;box-shadow:0 0 0 3px #99efdc40}
+.sl-pad .t-interact small{display:none}
+:root .touch.sl-pad:not(.edit) .t-btn.t-interact.board{
+ left:var(--tp-board-x)!important;top:var(--tp-board-y)!important;width:var(--tp-board-w)!important;height:var(--tp-board-h)!important;
+ flex-direction:column;gap:3px;overflow:hidden;border:1px solid #93e4dacf;border-radius:calc(7 * var(--tp-u));
+ background:linear-gradient(150deg,#12434aee,#092b35eb);color:#adfff0;box-shadow:inset 0 0 0 1px #b6fffa16,0 2px 7px #04141a59
+}
+:root .sl-pad:not(.edit) .t-interact.board svg{display:none}
+:root .sl-pad:not(.edit) .t-btn.t-interact.board span{font-size:clamp(14px,calc(16 * var(--tp-u)),21px);letter-spacing:.05em}
+.sl-pad:not(.edit) .t-interact.board small{display:block;font:600 clamp(10px,calc(10.5 * var(--tp-u)),14px)/1.15 var(--f-label);white-space:nowrap;color:#e3fffa}
+.sl-pad .t-interact.board small i{font-style:normal;color:#84d3c5}
+.sl-pad:not(.edit) .t-interact.board.compact span{display:none!important}
+.sl-pad:not(.edit) .t-interact.board.compact i{display:block!important;font-size:0;height:3px}
+:root .touch.sl-pad:not(.edit) .t-btn.t-interact.board.active{border-color:#aaffeb;background:#195b60f5;box-shadow:0 0 0 3px #99efdc40}
+.sl-pad:not(.edit) .t-interact.board.active::after{
+ content:"";position:absolute;inset:auto 0 0;height:3px;background:#a3ffed;transform-origin:left;animation:sl-drive var(--drive-ms) linear both
+}
+@keyframes sl-drive{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 :root .touch.sl-pad .t-stick-hint{pointer-events:none;background:radial-gradient(closest-side,#0d1b2452,#14212930 68%,#06131b63);border:1.3px solid #e6edf387;box-shadow:inset 0 0 0 5px #a4c9df14}
 :root .touch.sl-pad .t-stick-hint svg{width:92%;height:92%;position:absolute;color:#f9f8f2bd}
 :root .touch.sl-pad .t-stick-hint b,.sl-pad .t-nub{width:40%;height:40%;border-radius:50%;border:1.25px solid #fff9;background:radial-gradient(circle at 46% 36%,#fff7,#e5eff24a 65%);box-shadow:0 2px 8px #0003}
@@ -943,6 +960,14 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
 :root.is-touch .h-prompt .h-plabel{padding:4px 6px;font-size:clamp(10px,calc(12 * var(--tp-u)),16px);letter-spacing:.05em}
 :root.is-touch .hud .h-msg{top:auto;bottom:calc(var(--tp-bh) + 24 * var(--tp-u));left:var(--tp-mid);font-size:clamp(10px,calc(12 * var(--tp-u)),15px);line-height:1.3;max-width:var(--tp-bw);padding:3px 6px;letter-spacing:.02em}
 :root.is-touch .hud:has(.h-prompt.on) .h-msg{opacity:0}
+:root.is-touch #ui:has(.t-interact.on.board) .hud .h-msg{left:var(--tp-notice-x);max-width:min(var(--tp-bw),var(--tp-notice-w));text-wrap:balance}
+:root.is-touch .h-wm.route-side{
+ display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;height:max(17px,calc(20 * var(--tp-u)));
+ translate:-50% -50%;padding:0 5px;background:#081822ce;border-radius:3px;color:#ffe0ab;white-space:nowrap;opacity:1
+}
+:root.is-touch .h-wm.route-side :is(i,b,span){position:static;width:auto;font-size:clamp(9px,calc(10.5 * var(--tp-u)),14px);letter-spacing:0}
+:root.is-touch .h-wm.route-side i{width:6px;height:6px;background:none;border-width:0 0 2px 2px;margin-left:1px}
+:root.is-touch .h-wm.route-right i{order:1;border-width:2px 2px 0 0;margin:0 1px 0 0}
 :root.is-touch .hud .h-warn{top:calc(var(--tp-top) + 72 * var(--tp-u));left:var(--tp-mid);font-size:clamp(10px,calc(13 * var(--tp-u)),15px);letter-spacing:.06em}
 :root.is-touch .comms{bottom:auto;top:calc(var(--tp-top) + 92 * var(--tp-u));left:var(--tp-mid);width:min(47vw,460px);font-size:0;line-height:1;text-align:center}
 :root.is-touch .comms-who{display:inline;margin:0 4px 0 0;font-size:clamp(9px,calc(11 * var(--tp-u)),13px);letter-spacing:.07em}
@@ -26611,16 +26636,18 @@ function slThumbLayout(W,H,safe={},cfg={},custom=null){
  const side=Math.min(1.19,Math.max(1,w/855)),rise=Math.min(1.26,Math.max(1,h/416));
  const joy=key("stick",116*side,h-96*rise,116);
  const run={x:clamp(joy.x,L+55*u,L+uw-55*u),y:Math.max(T+19*u,joy.y-joy.h/2-27*u),w:106*u,h:36*u};
- key("fireL",claw?69:55*side,claw?65:h-251*rise,claw?80:64);
- key("fire",w-121*side,h-140*rise,82);
- key("ads",w-48*side,h-217*rise,60);
- key("jump",w-40*side,h-128*rise,54);
- key("crouch",w-57*side,h-49*rise,55);
- key("reload",w-134*side,h-47*rise,52);
- key("interact",w-214*side,h-141*rise,66);
- key("toss",w-126*side,h-228*rise,63,.7);
- key("kits",w-198*side,h-228*rise,53,.65);
- key("phase",w-268*side,h-228*rise,58,.65);
+ // Two thumb lanes. Leave the centre free for tracking while firing.
+ const aim=w-126*side,outer=w-44*side;
+ key("fireL",claw?69:116*side,claw?65:h-250*rise-Math.max(0,mult-1)*59,claw?80:64);
+ key("fire",aim,h-134*rise,82);
+ key("ads",aim,h-220*rise,60);
+ key("jump",outer,h-142*rise,54);
+ key("crouch",outer,h-55*rise,55);
+ key("reload",w-143*side,h-47*rise,52);
+ key("interact",w-220*side,h-129*rise,66);
+ key("toss",w-49*side,h-229*rise,62,.7);
+ key("kits",w-202*side,h-228*rise,53,.65);
+ key("phase",w-272*side,h-228*rise,58,.65);
  key("pause",w-126,35,45,.55);
  key("gyro",w-191,35,44,.55);
  const camera=box(w-159.5,85,115,42);
@@ -26642,7 +26669,44 @@ function slThumbLayout(W,H,safe={},cfg={},custom=null){
      }
    }
  }
- return {keys,u,run,mirror,claw,camera,radar:box(w-52,51,84,84),belt:belt,
+ // The board action replaces the interaction disk. Honour a saved anchor
+ // and fit a compact card locally without writing back to the layout.
+ const radar=box(w-52,51,84,84),anchor=keys.interact;
+ const card=box(w-Math.min(252*side,w/2-125),h-108*rise,116*Math.sqrt(mult),50*Math.sqrt(mult));
+ if(custom?.interact){card.x=anchor.x;card.y=anchor.y}
+ card.h=Math.max(minTap,card.h);
+ const fixed=[run,belt,camera,radar,box(w/2,h/2,84,66)];
+ function fits(b){
+   if(b.x-b.w/2<L+3||b.y-b.h/2<T+3||b.x+b.w/2>L+uw-3||b.y+b.h/2>T+uh-3)return false;
+   if(fixed.some(a=>Math.abs(a.x-b.x)<(a.w+b.w)/2+2&&Math.abs(a.y-b.y)<(a.h+b.h)/2+2))return false;
+   for(const k in keys){
+     let a=keys[k];
+     if(k!=="interact"&&Math.hypot(Math.max(0,Math.abs(a.x-b.x)-b.w/2),Math.max(0,Math.abs(a.y-b.y)-b.h/2))<a.w/2+3)return false
+   }
+   return true
+ }
+ let board=card;
+ if(!fits(card)){
+   const compact={...card,w:Math.max(62,76*u)};
+   board=anchor;
+   search:for(let i=0;i<=16;i++)for(const b of [card,compact])for(let j=0;j<(i?16:1);j++){
+     const next={...b,x:b.x+Math.cos(j*Math.PI/8)*i*8*u,y:b.y+Math.sin(j*Math.PI/8)*i*8*u};
+     if(fits(next)){board=next;break search}
+   }
+ }
+ // A short, off-screen objective label sits between the two action rows.
+ // Pick a clear slot once per layout change, never query the DOM per frame.
+ const clear=(a,b)=>Math.abs(a.x-b.x)>(a.w+b.w)/2+2||Math.abs(a.y-b.y)>(a.h+b.h)/2+2;
+ function routeSlot(aimSide){
+   for(const [x,y] of (aimSide?[[46,98],[218,181],[218,179],[265,182]]:[[218,180],[242,206],[228,145]])){
+     const b=box(aimSide?w-x*side:x*side,h-y*rise,Math.max(80,82*u)/u,Math.max(17,20*u)/u);
+     if(fits(b)&&clear(b,board)&&clear(b,anchor))return b
+   }
+   return null
+ }
+ const route=[routeSlot(false),routeSlot(true)];
+ if(mirror)route.reverse();
+ return {keys,u,run,mirror,claw,camera,radar,belt,board,route,
   obj:box(claw?122:14,15,Math.min(claw?186:242,w*.5-(claw?244:150)),60),
   safe:{L,T,uw,uh},mid:L+uw/2,joyDist:joy.w*.374,
   edit:box(w/2,34,Math.min(302,w-467),51),side:mirror?-1:1};
@@ -27278,8 +27342,17 @@ function gE(n){
         if(R)slApplyLayout(slCur)
       }else y();
       R?.root.classList.toggle("on",r&&m.touch)
-    },setPrompt(ne){
-      p=!!ne,R&&R.btn.interact.classList.toggle("on",!!ne)
+    },routeSlot(right){return slPad?.route[right?1:0]},
+    boardGesture:slBoardGesture,cancelBoard:slCancelBoard,setPrompt(ne,paired=false){
+      p=!!ne;
+      if(!R)return;
+      const b=R.btn.interact;
+      if(paired!==b.classList.contains("board")){
+        slCancelBoard();
+        if(slOwner.delete("interact")){v("touch","interact",false);b.classList.remove("active")}
+        b.classList.toggle("board",paired)
+      }
+      b.classList.toggle("on",p)
     },onModeChange(ne){
       f.push(ne)
     },describeMode(){
@@ -27428,6 +27501,7 @@ function slStopRun(){
  if(R){R.sprintPill.classList.remove("on");R.sprintTag.classList.remove("locked")}
 }
 function slNoTouch(){
+ slCancelBoard();
  m.orbUI?.cancelAll?.();n.game?.orbs?.cancel();
  slOwner.clear();slClearFire();slStopRun();slGyroLast=null;
  W=slCrouch=false;A=slAdsId=-1;oe();
@@ -27445,6 +27519,7 @@ function slMount(ui){
   let b=ui.btn[id];b.insertAdjacentHTML("afterbegin",slPadSvg(id));b.type="button";
  }
  ui.hint.classList.add("t-btn");ui.hint.dataset.a="stick";
+ ui.btn.interact.insertAdjacentHTML("beforeend",'<small>点乘坐<i> · </i>长按驾驶</small>');
  ui.hint.innerHTML=slPadSvg("stick")+'<b></b><span>移动</span>';
  ui.sprintTag.innerHTML=slPadSvg("run")+'<span>上推锁定</span>';
  ui.run=document.createElement("div");ui.run.className="t-run-hint";ui.run.innerHTML=slPadSvg("run")+'<span>上推疾跑</span>';ui.root.appendChild(ui.run);
@@ -27561,9 +27636,10 @@ function slBindFire(id,node){
   p.x=pt.clientX;p.y=pt.clientY;
   if(dx||dy)G(dx,dy)
  }
- function finish(){
+ function finish(cancelled=false){
   slFireContacts.delete(id);node.classList.remove("active");
-  v("touch","fire",slFireContacts.size>0)
+  v("touch","fire",slFireContacts.size>0);
+  if(cancelled&&!i.has("fire"))s.delete("fire")
  }
  function pointer(ev){
   const p=slFireContacts.get(id);
@@ -27571,7 +27647,7 @@ function slBindFire(id,node){
   if(ev.type==="pointermove"){
    if(ev.pointerType==="mouse"&&ev.buttons===0){finish();return}
    move(p,ev)
-  }else finish();
+  }else finish(ev.type!=="pointerup");
   consume(ev)
  }
  node.addEventListener("pointerdown",ev=>{
@@ -27598,7 +27674,7 @@ function slBindFire(id,node){
   if(!p||p.kind!=="touch")return;
   for(const pt of ev.changedTouches)if(pt.identifier===p.token){
    if(ev.type==="touchmove")move(p,pt);
-   else finish();
+   else finish(ev.type==="touchcancel");
    consume(ev);break
   }
  };
@@ -27749,6 +27825,29 @@ function slMountOrbKeys(ui){
  sync()
 }
 
+// A single finger owns boarding. Never inject a generic interact/alternate
+// press: the target can become cargo, a casualty or the exit before release.
+let slBoard=null;
+const slDriveMs=550;
+function slCancelBoard(){
+ if(!slBoard)return;
+ slBoard=null;slOwner.delete("interact");
+ R.btn.interact.classList.remove("active")
+}
+function slBoardInside(pt){
+ const b=slBoard.rect;
+ return pt.clientX>=b.left-6&&pt.clientX<=b.right+6&&pt.clientY>=b.top-6&&pt.clientY<=b.bottom+6
+}
+function slBoardGesture(me){
+ if(!slBoard)return;
+ if(!r||slEdit||document.hidden||me!==slBoard.me)return slCancelBoard();
+ const age=slBoard.elapsed??(performance.now()-slBoard.start);
+ if(slBoard.elapsed==null&&age<slDriveMs)return;
+ slCancelBoard();
+ if(age>=slDriveMs){slHap(18);return "drive"}
+ // A nearly completed hold is a cancelled drive, never a passenger tap.
+ if(age<360)return "ride"
+}
 function slButtons(Te){
  for(let id in Te.btn){
   if(id==="stick"||id==="phase"||id==="toss"||id==="kits")continue;
@@ -27757,7 +27856,7 @@ function slButtons(Te){
   b.addEventListener("touchstart",ev=>{
    ev.preventDefault();ev.stopPropagation();
    let pt=ev.changedTouches[0];
-   if(!r||slEdit||!pt||slOwner.has(id))return;
+   if(!r||slEdit||!pt||slOwner.has(id)||id==="interact"&&slBoard)return;
    z=performance.now();d("touch");slOwner.set(id,pt.identifier);slHap(7);
    if(id==="gyro"){slToggleGyro(b);return}
    if(id==="ads"){
@@ -27771,6 +27870,10 @@ function slButtons(Te){
     b.classList.toggle("active",slCrouch);return
    }
    b.classList.add("active");
+   if(id==="interact"&&b.classList.contains("board")){
+    slBoard={me:n.squad.active,start:performance.now(),stamp:ev.timeStamp,rect:b.getBoundingClientRect()};
+    return
+   }
    v("touch",id,true)
   },{passive:false});
   const release=ev=>{
@@ -27782,6 +27885,11 @@ function slButtons(Te){
     if(id==="gyro"||id==="crouch")return;
     if(id==="ads"){slAdsId=-1;if(slHold||ev.type==="touchcancel"){W=false;b.classList.remove("active")}return}
     b.classList.remove("active");
+    if(id==="interact"&&slBoard){
+     if(ev.type==="touchcancel"||!slBoardInside(pt))slCancelBoard();
+     else slBoard.elapsed=ev.timeStamp-slBoard.stamp;
+     return
+    }
     v("touch",id,false)
    }
   };
@@ -27790,6 +27898,7 @@ function slButtons(Te){
   b.addEventListener("touchmove",ev=>{
    ev.preventDefault();ev.stopPropagation();if(!r||slEdit)return;
    for(let pt of ev.changedTouches){
+    if(id==="interact"&&slBoard&&pt.identifier===slOwner.get(id)&&!slBoardInside(pt))slCancelBoard();
     if(id==="ads"&&pt.identifier===slAdsId){G(pt.clientX-slAdsX,pt.clientY-slAdsY);slAdsX=pt.clientX;slAdsY=pt.clientY}
    }
   },{passive:false});
@@ -27896,6 +28005,7 @@ e.addEventListener("touchcancel",ee,{passive:false});
 let slLefty=!1,slEdit=!1,slCur=null,slDrag=null,slWake=null;
 function slZone(X){let xx=slPad?(X-slPad.safe.L)/slPad.safe.uw:X/innerWidth;return slLefty?xx>.565:xx<.435}
 function slApplyLayout(layout){
+ slCancelBoard();
  slCur=layout||null;
  if(!R)return;
  const doc=document.documentElement,Wd=innerWidth,Ht=innerHeight;
@@ -27910,6 +28020,15 @@ function slApplyLayout(layout){
   st.setProperty("--pad-w",px(b.w));st.setProperty("--pad-h",px(b.h));
  };
  for(let id in R.btn)place(R.btn[id],grid.keys[id]);
+ const card=grid.board;
+ prop("board-x",card.x-card.w/2);prop("board-y",card.y-card.h/2);
+ prop("board-w",card.w);prop("board-h",card.h);
+ const gap=Math.abs(card.x-grid.mid)-card.w/2;
+ const shift=Math.max(0,Math.min(82*grid.u,105*grid.u-gap));
+ prop("notice-x",grid.mid+(card.x>grid.mid?-shift:shift));
+ prop("notice-w",Math.max(108*grid.u,2*(gap+shift-6*grid.u)));
+ R.btn.interact.classList.toggle("compact",card.w<Math.max(89,92*grid.u));
+ R.btn.interact.style.setProperty("--drive-ms",slDriveMs+"ms");
  place(R.cameraSlot,grid.camera);
  prop("camx",grid.camera.x-grid.camera.w/2);prop("camy",grid.camera.y-grid.camera.h/2);
  place(R.belt,grid.belt);place(R.run,grid.run);place(R.sprintPill,grid.run);place(R.root.querySelector(".t-edit-bar"),grid.edit);
@@ -28198,7 +28317,7 @@ let le={
     }
     // A short tap can start and end between two mobile renders.
     m.move.x=ye;m.move.y=Te;
-    m.fire=r&&(i.has("fire")||!!n.squad?.seated&&s.has("fire"));
+    m.fire=r&&(i.has("fire")||(m.touch||n.squad?.seated)&&s.has("fire"));
     m.ads=r&&(i.has("ads")||W);m.sprint=r&&Re;m.crouch=r&&(i.has("crouch")||slCrouch)
   }
   function V(){
@@ -47400,17 +47519,22 @@ if(gm&&gm.relays){
           ...V,cEl:ne,wEl:ye,cDist:ne.querySelector("span"),wDist:ye.querySelector("span"),lastD:-1,lastC:1e9,lastW:"",vis:null
         }
       })
-    },setPrompt(he,V=0){
+    },setPrompt(he,V=0,paired=false){
       let ne=!!he;
-      if(ne!==oe.promptOn&&(oe.promptOn=ne,E.classList.toggle("on",ne),n.input.setPrompt&&n.input.setPrompt(ne)),!ne)return;
+      if(ne!==oe.promptOn||paired!==oe.paired){
+        oe.promptOn=ne;oe.paired=paired;
+        E.classList.toggle("on",ne&&!paired);
+        n.input.setPrompt?.(ne,paired)
+      }
+      if(!ne)return;
       let ye=n.input.touch?"互动":n.input.device==="pad"?"X":"E";
       ye!==oe.promptKey&&(oe.promptKey=ye,_.textContent=ye,_.classList.toggle("wide",ye.length>1));
-      let Te=n.input.touch?"长按"+he:"长按 "+ye+"  "+he;
+      let Te=paired?"上车，点乘坐，长按驾驶":n.input.touch?"长按"+he:"长按 "+ye+"  "+he;
 if(Te!==oe.promptText){oe.promptText=Te;T.textContent=Te;
  if(n.input.touch){
           let b=document.querySelector(".t-interact span");
           if(b){
-            b.textContent=n.squad?.enabled?"长按"+he.slice(0,2):he.startsWith("领取")?"长按领取":"长按切断";
+            b.textContent=paired?"上车":n.squad?.enabled?"长按"+he.slice(0,2):he.startsWith("领取")?"长按领取":"长按切断";
             b.parentElement.setAttribute("aria-label",Te)
           }
         }
@@ -47502,7 +47626,13 @@ if(Te!==oe.promptText){oe.promptText=Te;T.textContent=Te;
           }
         }
         sn=Math.round((ce.x*.5+.5)*G),P0=Math.round((-ce.y*.5+.5)*te);
-        let Sn=!$t&&Math.hypot(ce.x,ce.y*.6)<.16,bi=sn+","+P0+($t?"o":"")+(vi<3?"n":"")+(Sn?"d":"");
+        const slot=$t&&Ke.id==="cold"&&n.input.touch&&Math.abs(ce.x)>.89&&n.input.routeSlot?.(ce.x>0);
+        if(slot){sn=Math.round(slot.x);P0=Math.round(slot.y)}
+        let Sn=!$t&&Math.hypot(ce.x,ce.y*.6)<.16,bi=sn+","+P0+($t?"o":"")+(vi<3?"n":"")+(Sn?"d":"")+(slot?"s":"");
+        if(bi!==Ke.lastW&&Ke.id==="cold"){
+          Ke.wEl.classList.toggle("route-side",!!slot);
+          Ke.wEl.classList.toggle("route-right",!!slot&&ce.x>0)
+        }
         bi!==Ke.lastW&&(Ke.lastW=bi,Ke.wEl.style.transform=`translate3d(${sn
         }px,${P0
         }px,0)`,Ke.wEl.classList.toggle("offscreen",$t),Ke.wEl.classList.toggle("near",vi<3),Ke.wEl.classList.toggle("dim",Sn))
@@ -48095,7 +48225,7 @@ var sL=`
   </dl>`,rL=`
   <dl class="keys">
     <div><dt>切换队员</dt><dd>点头像接手，长按头像切换留守或跟随</dd></div>
-    <div><dt>冷链抢运</dt><dd>长按金色键互动或救援，点青色键乘坐或选择支线。车上可开火</dd></div>
+    <div><dt>冷链抢运</dt><dd>点「上车」让队友驾驶，长按则自驾。车上可开火。长按金色键互动或救援，点青色选项接支线</dd></div>
     <div><dt>移动</dt><dd>左下拖动摇杆，默认跟随手指</dd></div>
     <div><dt>疾跑</dt><dd>向上推到底，提示变金后松手锁定。再碰摇杆或点「停止疾跑」解除</dd></div>
     <div><dt>转向</dt><dd>在右侧空白区滑动</dd></div>
@@ -51468,7 +51598,7 @@ function slCrewCold(n,squad,finish,delivered){
   }
   function take(){
     setCargo(squad.active.id);stage='deliver';sync();
-    wave('take'+delivered,['gull','hound','mech']);say('已取箱 · 上车自动装载，或步行交付')
+    wave('take'+delivered,['gull','hound','mech']);say(n.input.touch?'已取箱 · 上车自动装载':'已取箱 · 上车自动装载，或步行交付')
   }
   function deliver(){
     delivered++;setCargo('delivered');stage=delivered===1?'choice':'call';
@@ -51537,6 +51667,10 @@ function slCrewCold(n,squad,finish,delivered){
     const me=squad.active,pos=me.pos;
     if(me.seat>=0){
       const move=Math.abs(car.speed)>.12;
+      // One immediate passenger stop, never a hold that turns into an exit
+      // when the AI reaches its destination under the player's finger.
+      if(n.input.touch&&move&&me.seat>0)
+        return {key:'stop',text:'停车',run:drive(car.stop),alt:{text:'请求停车',run:drive(car.stop)}};
       const alt=me.seat===0?null:(car.destination||car.waiting)?
         {text:'请求停车',run:drive(car.stop)}:{text:'请队友开车',run:drive(car.ride)};
       return {key:'exit',text:move?'停车':'下车',run:drive(car.exit),alt}
@@ -51558,7 +51692,7 @@ function slCrewCold(n,squad,finish,delivered){
           alt:stage==='choice'?{text:'去取第二箱',run:second}:null};
     }
     if(car.canBoard()){
-      let alt=squad.members.length>1?{text:'乘坐 · AI 驾驶',run:drive(car.ride)}:null;
+      let alt=squad.members.length>1?{key:'ride',text:'乘坐 · AI 驾驶',run:drive(car.ride)}:null;
       if(squad.cargo==='car'&&!near(car.pos,dock,5))
         alt={text:'取下货箱',run:()=>{setCargo(me.id);sync();say('已取下货箱，步行运往码头')}};
       return {key:'board',text:'驾驶',run:drive(car.board),alt}
@@ -51760,6 +51894,7 @@ function slSquad(n){
     n.events.emit('squad:change',{from:before.id,to:next.id,epoch:api.epoch})
   }
   function cancel(){
+    input.cancelBoard?.();
     crew?.cancel();request=null;padTime=0;api.selecting=false;
     held=false;kind='';hold=0;alternate=null;
     if(ui)ui.hidden=true
@@ -51908,22 +52043,26 @@ function slSquad(n){
     alternate=null;api.busy=!!action;
     if(!input.down('interact'))held=false;
     const hint=me.alive?mission?.hint():wait>0?'选择队友接手 · 自动切换  '+Math.ceil(wait)+' 秒':'';
+    const paired=input.touch&&action?.key==='board'&&action.alt?.key==='ride';
+    const gesture=paired&&!api.selecting&&playing()?input.boardGesture?.(me):input.cancelBoard?.();
     if(action){
       if(action.key!==kind){hold=0;kind=action.key}
       if(!input.down('interact')||held||api.selecting)hold=0;
       else hold+=dt;
       const duration=action.duration||.55;
-      hud.setPrompt(action.text,action.progress??Math.min(1,hold/duration));
+      if(action.key==='stop')hud.setPrompt(null);
+      else hud.setPrompt(action.text,action.progress??Math.min(1,hold/duration),paired);
       alternate=action.alt;
-      if(action.run&&hold+1e-6>=duration){
+      if(action.run&&(gesture==='drive'||hold+1e-6>=duration)){
         held=true;hold=0;alternate=null;action.run();input.handoff();
         hud.setPrompt(null)
-      }else if(!api.selecting&&alternate&&input.pressed("alternate"))doAlternate()
+      }else if(!api.selecting&&alternate&&(gesture==='ride'||input.pressed("alternate")))doAlternate()
     }else {kind='';hold=0}
-    ui.hidden=!playing()||(!hint&&!alternate);
+    const showAlt=!!alternate&&!paired;
+    ui.hidden=!playing()||(!hint&&!showAlt);
     if(aux.textContent!==(hint||''))aux.textContent=hint||'';
-    if(altButton.hidden!==!alternate)altButton.hidden=!alternate;
-    if(alternate){
+    if(altButton.hidden!==!showAlt)altButton.hidden=!showAlt;
+    if(showAlt){
       const label=(input.touch?'':input.device==='pad'?'R3  ':'F  ')+alternate.text;
       if(altButton.textContent!==label)altButton.textContent=label
     }

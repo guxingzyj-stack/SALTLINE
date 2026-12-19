@@ -49,10 +49,31 @@ function installDOM(ctx) {
 
 function checkLayout(slThumbLayout) {
   let count=0;
-  for(const [w,h,inset] of [[568,320,0],[720,360,0],[844,390,35],[1024,768,0],[1366,768,0]]){
+  for(const [w,h,inset,bottom=0] of [[568,320,0],[640,320,0],[667,375,0],[720,360,0],
+    [740,328,32,14],[800,360,0],[844,390,35],[844,390,0],[896,414,0],[932,430,44,21],
+    [1024,768,0],[1366,768,0]]){
     for(const lefty of [true,false]) for(const size of ['sm','md','lg']) for(const grip of ['duo','claw']){
-      const {camera,keys,radar}=slThumbLayout(w,h,{left:inset,right:inset},{size,lefty,grip});
+      const safe={left:inset,right:inset,bottom};
+      const {camera,keys,radar,board,run,belt,route}=slThumbLayout(w,h,safe,{size,lefty,grip});
       assert.equal(camera.x<w/2,lefty);
+      assert.equal(keys.stick.x>w/2,lefty);
+      assert.equal(keys.ads.x,keys.fire.x);
+      assert.equal(keys.jump.x,keys.crouch.x);
+      if(grip==='duo')assert.equal(keys.fireL.x,keys.stick.x);
+      assert(board.w>=84&&board.h>=44&&board.x-board.w/2>=inset&&board.x+board.w/2<=w-inset);
+      assert(board.y+board.h/2<=h-bottom&&board.y-board.h/2>=0);
+      assert(route[0]?.x<w/2&&route[1]?.x>w/2,'任务方向 '+w+'×'+h+' '+size);
+      for(const [name,b] of Object.entries(keys)){
+        for(const [id,c] of Object.entries(keys))if(id!==name){
+          assert(Math.hypot(c.x-b.x,c.y-b.y)>=(c.w+b.w)/2,'遮挡 '+id+' / '+name+' @ '+w+'×'+h)
+        }
+        for(const a of [run,belt,radar,board,...route]){
+          if(name==='interact'&&a===board)continue;
+          const dx=Math.max(0,Math.abs(a.x-b.x)-a.w/2);
+          const dy=Math.max(0,Math.abs(a.y-b.y)-a.h/2);
+          assert(Math.hypot(dx,dy)>=b.w/2,'提示遮挡 '+name+' @ '+w+'×'+h)
+        }
+      }
       for(const [name,b] of Object.entries({...keys,radar})){
         const dx=Math.max(0,Math.abs(camera.x-b.x)-camera.w/2);
         const dy=Math.max(0,Math.abs(camera.y-b.y)-camera.h/2);
@@ -60,7 +81,7 @@ function checkLayout(slThumbLayout) {
       }
       // A pre-RC24 custom button can already occupy the new default position.
       const {x,y}=keys.phase;
-      const moved=slThumbLayout(w,h,{left:inset,right:inset},{size,lefty,grip},{kits:{x:x/w,y:y/h}}).keys;
+      const moved=slThumbLayout(w,h,safe,{size,lefty,grip},{kits:{x:x/w,y:y/h}}).keys;
       assert(Math.hypot(moved.kits.x-x,moved.kits.y-y)<.01,'旧布局被修改');
       for(const layout of [keys,moved]){
         const p=layout.phase;
@@ -72,7 +93,15 @@ function checkLayout(slThumbLayout) {
       count++;
     }
   }
-  console.log('通过   '+count+' 种横屏触控布局的镜头、榴弹按键与旧布局避让');
+  const custom={fire:{x:.64,y:.67}},saved=JSON.stringify(custom);
+  for(const [w,h] of [[844,390],[667,375]]){
+    const {board,keys:{fire}}=slThumbLayout(w,h,{}, {},custom);
+    assert.equal(JSON.stringify(custom),saved);
+    assert.equal(fire.x,w*.64);
+    assert(Math.hypot(Math.max(0,Math.abs(board.x-fire.x)-board.w/2),
+      Math.max(0,Math.abs(board.y-fire.y)-board.h/2))>=fire.w/2,'上车键遮挡自定义开火');
+  }
+  console.log('通过   '+count+' 种横屏触控布局、方向标记、上车键与旧布局避让');
 }
 
 function check({ ctx, T, BM, su, Sr, v_, gE, pT, slHeroPlay, slThumbLayout }) {

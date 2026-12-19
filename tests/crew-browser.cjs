@@ -43,12 +43,18 @@ async function exercise(browser,phone){
     if(g.state!=='playing'||g.run.mode!=='cold')throw Error('deployment failed '+g.state)
   });
   await step(2);await shot('team');
-  await page.evaluate(()=>{
+  await page.evaluate(mobile=>{
     const prompt=document.querySelector('.h-prompt').getBoundingClientRect();
     const alt=document.querySelector('.sl-alternate').getBoundingClientRect();
+    if(mobile){
+      const button=document.querySelector('.t-interact.on.board');
+      if(!button?.offsetWidth||alt.width||document.querySelector('.h-prompt.on')||!button.innerText.includes('长按驾驶'))
+        throw Error('expected one touch boarding action');
+      return
+    }
     if(!alt.width||!prompt.width||alt.left<prompt.right&&alt.right>prompt.left&&alt.top<prompt.bottom&&alt.bottom>prompt.top)
       throw Error('overlap '+JSON.stringify([prompt,alt]))
-  });
+  },phone);
   if(phone)await tap('.crew-row [data-member="1"]');
   else{
     await page.keyboard.down('Tab');await page.keyboard.press('ArrowRight');
@@ -62,7 +68,7 @@ async function exercise(browser,phone){
   }
   await step();
   assert.equal(await page.evaluate(()=>__G.squad.active.id),0);
-  if(phone)await tap('.sl-alternate');else await page.keyboard.press('f');
+  if(phone)await tap('.t-interact.board');else await page.keyboard.press('f');
   await step(2);await shot('ride');
   assert.ok(await page.evaluate(()=>__G.squad.active.seat>0));
   const live=await page.evaluate(()=>{
@@ -212,14 +218,29 @@ async function exercise(browser,phone){
     use();check(q.mission.stage==='hold','call');
     const before=q.mission.timer;game.pause();tick(20);
     check(q.mission.timer===before,'hold paused');game.resume();
-    tick(100);check(q.mission.timer>before&&q.mission.timer<=before+4.01,'single clock');
+    // Squad AI keeps firing even in these service-only ticks. Its kills
+    // advance the dock on the next tick, independently of the run clock.
+    const clockStart=game.run.time,dockPos=q.mission.dock;
+    let defeats=0,bonus=0;
+    const off=n.events.on('enemy:killed',ev=>{
+      const pos=ev.pos||ev.enemy?.pos;
+      if(pos&&Math.hypot(pos.x-dockPos.x,pos.z-dockPos.z)<=36)defeats++
+    });
+    for(let frame=1;frame<=100;frame++){
+      bonus=Math.min(6,defeats*2);
+      tick();
+      const expected=before+frame*.04+bonus;
+      check(Math.abs(game.run.time-clockStart-frame*.04)<1e-6,'single run clock '+frame);
+      check(Math.abs(q.mission.timer-expected)<1e-6,'dock clock '+frame+' expected '+expected+' actual '+q.mission.timer)
+    }
+    off();
     station('shore',1);wipe();retry();
     check(q.delivered===2&&q.mission.stage==='call'&&!q.mission.online&&!q.mission.timer,'wipe during defense');
     use();dock();
     p.pos.copy(n.level.extraction.pos);tick();check(game.state==='playing','require manual confirmation');
     use();check(game.state==='complete','complete');
     tick(90);
-    return {routes,issues:window.__errors}
+    return {routes,bonus,issues:window.__errors}
   });
   console.log(tag,live,report);assert.deepEqual(report.issues,[]);
   await step();await shot('complete');
