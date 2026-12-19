@@ -108,6 +108,25 @@ async function exercise(browser,phone){
       document.querySelector('[data-act="retry"]').click();
       tick(95);check(game.state==='playing'&&game.run.retries===retries+1,'retry')
     }
+    // Isolate the handoff rules here. Full real-time routes are checked
+    // separately with keyboard/touch events in an unmodified game.
+    function station(name,count){
+      p.pos.copy(q.target());tick();
+      check(q.mission.action()?.key===name,'station '+name);
+      key('KeyE',true);tick(15);key('KeyE',false);tick();
+      key('KeyE',true);tick(15);
+      check(q.mission.online===count-1,'must hold continuously');
+      tick(14);key('KeyE',false);input.endFrame();tick();
+      check(q.mission.online===count,'connected '+name)
+    }
+    function dock(){
+      tick(1130);
+      check(q.mission.stage==='hold'&&q.mission.timer===15,'waiting cannot skip shore');
+      station('shore',1);tick(400);
+      check(q.mission.timer===30&&q.mission.stage==='hold','waiting cannot skip beacon');
+      station('lamp',2);tick(380);
+      check(q.mission.stage==='escape'&&q.delivered===q.checkpoint.delivered,'boat arrived')
+    }
     const start=()=>{game.start({mode:'cold',skipIntro:true});tick()};
     check(q.enabled&&q.members.length===4&&game.run.scenario==='classic','start');
     const a=q.active,b=q.members[1],origin=p.pos.clone();
@@ -178,7 +197,7 @@ async function exercise(browser,phone){
     q.members[1].kit.slots[0].ammo=0;
     check(JSON.stringify(pointA.members[1].kit)===kit,'checkpoint alias');
     use();check(q.mission.stage==='hold','first delivery branch');
-    tick(1130);check(q.mission.stage==='escape','single box escape');
+    dock();
     p.pos.copy(n.level.extraction.pos);use();
     check(game.state==='complete'&&q.delivered===1,'first box ending');
     tick(90);start();alt();arrive();use();alt();arrive();use();
@@ -194,7 +213,9 @@ async function exercise(browser,phone){
     const before=q.mission.timer;game.pause();tick(20);
     check(q.mission.timer===before,'hold paused');game.resume();
     tick(100);check(q.mission.timer>before&&q.mission.timer<=before+4.01,'single clock');
-    tick(1030);check(q.mission.stage==='escape','boat arrived');
+    station('shore',1);wipe();retry();
+    check(q.delivered===2&&q.mission.stage==='call'&&!q.mission.online&&!q.mission.timer,'wipe during defense');
+    use();dock();
     p.pos.copy(n.level.extraction.pos);tick();check(game.state==='playing','require manual confirmation');
     use();check(game.state==='complete','complete');
     tick(90);

@@ -83,7 +83,7 @@ function slTitleStack(){
  </header>`;
  const word=`<svg viewBox="0 0 756 132" fill="currentColor" aria-hidden="true"><use href="#sl-wordmark"/></svg><span>盐线</span>`;
  function brief(scenario,mode){
-   if(mode==='cold')return '从外港运回货箱，守住码头后登船。';
+   if(mode==='cold')return '运回冷链箱，接通岸电，点亮引航灯后登船。';
    if(mode==='holdout')return '守住泊位，抵御连续进攻，波次间可补给。';
    return scenario==='classic'?'切断四处中继，返回码头，登船撤离。':
      '切断五处中继，击败指挥官，登船撤离。';
@@ -881,7 +881,7 @@ if(J.dataset.tsize){
       if(cold){J=n.squad.delivered;G=2}
       if(retry)retry.textContent=cold&&n.squad?.checkpoint?"从检查点继续":"重试";
       const titleNode=o(".m-dead .m-h");
-      if(titleNode)titleNode.textContent=n.squad?.enabled?"全队失去行动能力":"信号中断";
+      if(titleNode)titleNode.textContent=cold?"全员倒地":n.squad?.enabled?"全队失去行动能力":"信号中断";
       c("dead-time").textContent=Z(W),c("dead-relays").textContent=`${J
       }/${G
       }`,te&&(c("dead-wave").textContent=String(te.waves),c("dead-kills").textContent=String(te.kills),c("dead-score").textContent=te.score.toLocaleString("en-US"),c("dead-best").textContent=te.best.toLocaleString("en-US")+(te.record?"  新纪录":""))

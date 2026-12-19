@@ -37,7 +37,7 @@ console.log('通过   冷链陆地 37,800 m²，新增 '+outerCount+' 个可走�
 const blank=()=>{},run={time:0,queue:[]},active={id:0,seat:-1,alive:true,pos:n.level.playerStart.pos.clone()};
 const roster=[active,{},{},{}],patrol=[];
 n.input={};n.player=active;n.hud={setTally:blank,setMarkers:blank,setObjective:blank,message:blank,warn:blank};
-n.game={run,menus:{settings:{density:'normal'}}};n.enemies={spawn:(type,pos)=>patrol.push({type,pos})};
+n.game={run,state:'playing',menus:{settings:{density:'normal'}}};n.enemies={spawn:(type,pos)=>patrol.push({type,pos})};
 const car={ready:false,canBoard:()=>false},squad={members:roster,active,enabled:true,car,save:blank};
 const mission=slCrewCold(n,squad,blank,0);
 mission.patrol();
@@ -67,15 +67,53 @@ arrive('intermodal');arrive('south');
 assert.equal(mission.delivered,2);
 mission.action().run();
 assert.equal(mission.stage,'hold');
-let previous=0;
-for(let i=0;i<45;i++){
-  mission.update(1);
-  if(i===0||i===15||i===31){
-    assert(run.queue.length>previous);previous=run.queue.length
-  }
-}
+const tick=(count)=>{for(let i=0;i<count;i++){run.time++;mission.update(1);mission.sync()}};
+const first=run.queue.length;
+assert(first>0);
+const shore=mission.target();
+assert.equal(seen[tile(shore)],2);
+assert(shore.distanceTo(mission.dock)<9&&nav.findPath(active.pos,shore)?.length);
+// A driver or an absent squad cannot hold the dock. A squadmate can cover
+// the circle, but cannot bypass a station or press it for the player.
+active.seat=0;tick(2);assert.equal(mission.timer,0);
+active.seat=-1;active.pos.set(-43,0,-17);tick(2);assert.equal(mission.timer,0);
+Object.assign(roster[1],{alive:true,seat:-1,pos:shore.clone()});
+tick(60);
+assert.equal(mission.timer,15);assert.equal(mission.online,0);
+assert.equal(run.queue.length,first);assert.equal(mission.action(),null);
+active.pos.copy(shore);car.canBoard=()=>true;
+const panel=mission.action();assert.equal(panel.key,'shore');
+active.pos.copy(mission.dock);panel.run();assert.equal(mission.online,0);
+active.pos.copy(shore);panel.run();panel.run();assert.equal(mission.online,1);
+car.canBoard=()=>false;tick(1);
+const second=run.queue.length,lamp=mission.target();
+assert(second>first&&lamp.distanceTo(shore)>5&&lamp.distanceTo(mission.dock)<9);
+assert.equal(seen[tile(lamp)],2);assert(nav.findPath(shore,lamp)?.length);
+tick(60);assert.equal(mission.timer,30);assert.equal(mission.stage,'hold');
+assert.equal(run.queue.length,second);assert.equal(mission.action(),null);
+active.pos.copy(lamp);assert.equal(mission.action().key,'lamp');
+mission.action().run();tick(1);assert.equal(mission.online,2);
+assert(run.queue.length>second);assert(nav.findPath(lamp,n.level.extraction.pos)?.length);
+tick(14);assert.equal(mission.timer,44);
+tick(1);
 assert.equal(mission.stage,'escape');assert.equal(run.queue.length,0);
 mission.clear();
+// Rebuild from B. No old marker, pending action or queued combat credit.
+active.pos.set(22,0,30);
+const retry=slCrewCold(n,squad,blank,2);
+assert.equal(retry.stage,'call');assert.equal(retry.online,0);
+retry.action().run();
+function hit(pos){n.events.emit('enemy:killed',{pos})}
+hit(shore.clone().set(-106,0,-84));n.game.state='paused';hit(shore);n.game.state='playing';
+retry.update(.5);assert.equal(retry.timer,.5);
+for(let i=0;i<9;i++)hit(shore);
+retry.update(.5);assert.equal(retry.timer,7);
+hit(shore);retry.update(1);assert.equal(retry.timer,8);
+active.pos.copy(shore);retry.action().run();retry.update(7);
+assert.equal(retry.timer,15);assert.equal(retry.target().distanceTo(lamp),0);
+hit(lamp);retry.update(1);assert.equal(retry.timer,18);
+retry.clear();
+console.log('通过   双节点阻断、无人停表、乘车限制、操作优先级、队友守圈、三波独立加速、重试复位');
 console.log('通过   四段 AI 路程约 '+lengths.join(' / ')+' 米，首箱、支线、码头三批接应与撤离');
 n.physics.boxes.length=0;n.physics.spatial.invalidate();
 n.level=Pg(n,'classic');n.physics.build();

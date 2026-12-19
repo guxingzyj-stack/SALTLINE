@@ -47758,7 +47758,7 @@ var lT="saltline.settings.v1",tL={
 },scLoc={
   classic:["4 号泊位 · 经典泊位 · 05:42","切断四处中继，返回码头。顺序不限"],expanded:["盐线要塞 · 4 号泊位扩展区 · 18:17","切断五处中继，返回码头。顺序不限"]
 },nLC={
-  cold:"到外港货站取箱，运回码头。首箱送达后可选择再取一箱，或呼叫接应。",
+  cold:"首箱送达后可再取一箱。叫船后到黄圈接通岸电、点亮引航灯，留在青圈掩护靠岸。",
   mission:"前往冷链货站、机修车间、铁路货场和临海码头，按任意顺序切断四处中继。",holdout:"在任意区域迎战机动编队。每波结束后可前往补给点休整。"
 },cT=[[1,"贴身"],[2,"四分之三"],[3,"紧凑"]],uT=[["cold","冷链抢运"],["mission","任务"],["holdout","固守"]],nL={
   mission:"前往潮汐电站、净水工区、雷达中心、北哨高台和指挥塔顶，按任意顺序切断五处中继。",holdout:"在任意区域迎战机动编队。每波结束后可前往补给点休整。"
@@ -48136,7 +48136,7 @@ function slTitleStack(){
  </header>`;
  const word=`<svg viewBox="0 0 756 132" fill="currentColor" aria-hidden="true"><use href="#sl-wordmark"/></svg><span>盐线</span>`;
  function brief(scenario,mode){
-   if(mode==='cold')return '从外港运回货箱，守住码头后登船。';
+   if(mode==='cold')return '运回冷链箱，接通岸电，点亮引航灯后登船。';
    if(mode==='holdout')return '守住泊位，抵御连续进攻，波次间可补给。';
    return scenario==='classic'?'切断四处中继，返回码头，登船撤离。':
      '切断五处中继，击败指挥官，登船撤离。';
@@ -48934,7 +48934,7 @@ if(J.dataset.tsize){
       if(cold){J=n.squad.delivered;G=2}
       if(retry)retry.textContent=cold&&n.squad?.checkpoint?"从检查点继续":"重试";
       const titleNode=o(".m-dead .m-h");
-      if(titleNode)titleNode.textContent=n.squad?.enabled?"全队失去行动能力":"信号中断";
+      if(titleNode)titleNode.textContent=cold?"全员倒地":n.squad?.enabled?"全队失去行动能力":"信号中断";
       c("dead-time").textContent=Z(W),c("dead-relays").textContent=`${J
       }/${G
       }`,te&&(c("dead-wave").textContent=String(te.waves),c("dead-kills").textContent=String(te.kills),c("dead-score").textContent=te.score.toLocaleString("en-US"),c("dead-best").textContent=te.best.toLocaleString("en-US")+(te.record?"  新纪录":""))
@@ -51314,6 +51314,40 @@ function slCrewCold(n,squad,finish,delivered){
   zone.rotation.x=-Math.PI/2;zone.position.copy(dock);zone.position.y+=.07;root.add(zone);
   let stage=delivered?(delivered===1?'choice':'call'):'collect',timer=0,inside=false;
   let lastTitle='',lastCount='',lastMarker='';
+  // Flush deck fittings leave the parking lane and walking mesh unchanged.
+  // The illuminated footprint is the actual interaction radius.
+  const stations=[
+    {key:'shore',name:'岸电',task:'接通岸电',pos:site([24,36])},
+    {key:'lamp',name:'引航灯',task:'点亮引航灯',pos:site([27.5,29])}
+  ];
+  const reach=2.3,leg=15,arrival=leg*3;
+  const rim=new T.RingGeometry(reach-.075,reach,48);
+  const hub=new T.CylinderGeometry(.55,.64,.11,12);
+  const lens=new T.CylinderGeometry(.34,.39,.06,12);
+  const casing=new T.MeshStandardMaterial({color:0x29424d,roughness:.48,metalness:.45});
+  for(const station of stations){
+    const base=new T.Mesh(hub,casing),light=new T.MeshBasicMaterial({color:0xffba4e});
+    const band=new T.Mesh(rim,light),cap=new T.Mesh(lens,light);
+    base.position.copy(station.pos);base.position.y=.065;
+    band.rotation.x=-Math.PI/2;band.position.y=.012;cap.position.y=.085;
+    base.add(band,cap);root.add(base);base.visible=false;
+    Object.assign(station,{base,light,band})
+  }
+  let phase=0,online=0,boost=0,flashUntil=0;
+  const pending=()=>stage==='hold'&&online===phase?stations[phase]||null:null;
+  const limit=()=>(phase+1)*leg;
+  const blocked=()=>pending()&&timer>=limit();
+  const onDeck=m=>m.alive&&!m.retired&&m.seat<0&&near(m.pos,dock,9);
+  function deckLights(){
+    for(let i=0;i<stations.length;i++){
+      const s=stations[i],live=i<online;
+      s.base.visible=stage==='hold'||stage==='escape';
+      if(!s.base.visible)continue;
+      s.band.visible=s===pending();
+      s.light.color.setHex(live?0x65f2dc:s.band.visible?0xffb042:0x436478);
+      if(s.band.visible)s.light.color.multiplyScalar(.85+.25*Math.sin(run.time*4))
+    }
+  }
   squad.cargo=delivered?'delivered':'ground';
   function setCargo(next){
     // Interactions run after the vehicle tick. Remove the rack copy now,
@@ -51329,12 +51363,17 @@ function slCrewCold(n,squad,finish,delivered){
     if(stage==='collect')return delivered?'南港货场 · 取第二箱':'北港冷库 · 取首箱';
     if(stage==='deliver')return '运至码头 · '+label();
     if(stage==='choice'||stage==='call')return '码头 · 呼叫接应';
-    if(stage==='hold')return inside?'守住码头':'返回码头范围';
+    if(stage==='hold'){
+      if(squad.seated)return '下车守住码头';
+      if(!inside&&!pending())return '返回码头范围';
+      return pending()?.task||['守住供电区','守住引航灯','掩护接应船靠岸'][phase]
+    }
     return '步行登船撤离'
   }
   function target(){
     if(stage==='escape')return boat;
     if(stage==='collect')return ground;
+    if(pending())return pending().pos;
     return dock
   }
   function showRover(){
@@ -51342,7 +51381,7 @@ function slCrewCold(n,squad,finish,delivered){
       car.pos.distanceToSquared(n.player.pos)>36&&car.pos.distanceToSquared(target())>25
   }
   function markers(){
-    const items=[{id:'cold',short:stage==='collect'?'货箱':stage==='escape'?'接应船':'码头',
+    const items=[{id:'cold',short:stage==='collect'?'货箱':stage==='escape'?'接应船':pending()?.name||'码头',
       pos:target(),kind:'extract'}];
     if(showRover())
       items.push({id:'rover',short:'越野车',pos:car.pos,kind:'relay'});
@@ -51367,13 +51406,14 @@ function slCrewCold(n,squad,finish,delivered){
       box.position.set(0,526,geometry.boundingBox.min.z-.38*scale)
     }
     seal.visible=['deliver','choice','call'].includes(stage);zone.visible=stage==='hold';
+    deckLights();
     const text=title();
     if(text!==lastTitle){lastTitle=text;hud.setObjective(text)}
     const owner=loc==='car'?'车载':Number.isInteger(loc)?squad.members[loc].name+'携带':'';
-    const tally=stage==='hold'?'接应倒计时  '+Math.ceil(45-timer)+' 秒':
+    const tally=stage==='hold'?holdStatus():
       '已交付 '+delivered+' / 2'+(owner?'  ·  '+owner:'');
     if(lastCount!==tally){hud.setTally(tally);lastCount=tally}
-    const mark=stage+'/'+showRover();
+    const mark=stage+'/'+showRover()+'/'+(pending()?.key||'');
     if(mark!==lastMarker){lastMarker=mark;markers()}
   }
   // The outer port spans multiple districts. Populate the
@@ -51442,18 +51482,55 @@ function slCrewCold(n,squad,finish,delivered){
   }
   function call(){
     stage='hold';setCargo('delivered');timer=0;
-    run.queue.length=0;
-    wave('hold1',['gull','mech','hound','wasp']);hud.warn('接应船将在 45 秒后抵达',3);sync()
+    inside=squad.members.some(onDeck);run.queue.length=0;
+    wave('hold1',['gull','mech','hound','wasp']);
+    hud.warn('接通岸电 · 击退来敌可加快接应',3);sync()
+  }
+  function holdStatus(){
+    if(blocked())return '等待'+pending().name+' · 已暂停';
+    if(!inside)return '圈内无人 · 已暂停';
+    const note=run.time<flashUntil?'击退 −2秒':online+'/2 已启用';
+    return '接应 '+Math.ceil(arrival-timer)+'秒 · '+note
+  }
+  function connect(station){
+    if(station!==pending()||!onDeck(squad.active)||!near(squad.active.pos,station.pos,reach))return;
+    online++;
+    n.events.emit('objective:done',{id:station.key,index:online,total:stations.length});
+    say(station.name+'已启用 · 留在青圈内掩护');sync()
+  }
+  // Kills help, but never require spawns or substitute for a manual handoff.
+  // Apply the credit in the mission tick so wave changes never occur inside
+  // an enemy death callback. No credits carry across a gate.
+  let credit=0;
+  const offKill=n.events.on('enemy:killed',event=>{
+    if(stage!=='hold'||n.game.state!=='playing'||!squad.members.some(onDeck)||
+       boost+credit>=6||timer+credit+2>limit())return;
+    const p=event?.pos||event?.enemy?.pos;
+    if(p&&Math.hypot(p.x-dock.x,p.z-dock.z)<=36)credit+=2
+  });
+  function useStation(pos){
+    const s=pending();
+    if(s&&onDeck(squad.active)&&near(pos,s.pos,reach))
+      return {key:s.key,text:s.task,duration:1.1,run:()=>connect(s)}
   }
   function update(dt){
     respond(dt);
     if(stage!=='hold')return;
-    inside=squad.members.some(m=>m.alive&&m.seat<0&&near(m.pos,dock,9));
-    if(!inside)return;
-    const old=timer;timer=Math.min(45,timer+dt);
-    if(old<16&&timer>=16)wave('hold2',['hound','gull','mech','wasp']);
-    if(old<32&&timer>=32)wave('hold3',['wasp','hound','gull']);
-    if(timer>=45-1e-6){timer=45;stage='escape';run.queue.length=0;hud.warn('接应船已靠岸 · 步行登船',4)}
+    inside=squad.members.some(onDeck);
+    if(!inside){credit=0;return}
+    if(credit){boost+=credit;timer+=credit;credit=0;flashUntil=run.time+1.3}
+    timer+=dt;
+    if(timer<limit()-1e-6)return;
+    timer=limit();
+    if(pending())return;
+    phase++;boost=0;
+    if(phase===1){
+      wave('hold2',['hound','gull','mech','wasp']);hud.warn('岸电稳定 · 点亮引航灯',3)
+    }else if(phase===2){
+      wave('hold3',['wasp','hound','gull']);hud.warn('航道已确认 · 掩护靠岸',3)
+    }else{
+      stage='escape';run.queue.length=0;hud.warn('接应船已靠岸 · 步行登船',4)
+    }
   }
   const drive=fn=>()=>{fn();if(car.message)say(car.message)};
   function action(){
@@ -51469,6 +51546,8 @@ function slCrewCold(n,squad,finish,delivered){
       return {key:'abandon',text:'放弃支线并接应',duration:1.25,run:call};
     if(stage==='escape'&&near(pos,boat,n.level.extraction.radius||2.5))
       return {key:'leave',text:'确认登船',run:finish};
+    const station=useStation(pos);
+    if(station)return station;
     if(stage==='collect'&&near(pos,ground,2.4))return {key:'take',text:'提取'+label(),run:take};
     if(near(pos,dock,4)){
       const owner=squad.cargo;
@@ -51504,10 +51583,12 @@ function slCrewCold(n,squad,finish,delivered){
     return ''
   }
   function clear(){
+    offKill();rim.dispose();hub.dispose();lens.dispose();casing.dispose();
+    for(const station of stations)station.light.dispose();
     coldCase.dispose();root.removeFromParent();geo.dispose();marking.dispose();
     zone.geometry.dispose();zone.material.dispose();hud.setMarkers([])
   }
-  return {get stage(){return stage},get delivered(){return delivered},get timer(){return timer},
+  return {get stage(){return stage},get delivered(){return delivered},get timer(){return timer},get online(){return online},
     target,title,action,hint,update,sync,clear,drop,markers,dock,patrol}
 }
 // Local controller. IDs, inventory, orders and animation timers live on the
